@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   defaults,
   evaluate,
@@ -10,11 +10,13 @@ import {
   type Settings,
   type WallMode,
 } from './solver/optimize.ts'
+import { autosaver, restore } from './autosave.ts'
 import { example } from './plans.ts'
 import { straighten, type Layout } from './solver/straighten.ts'
 
 export type Project = { plan: Plan; settings: Settings; frames: Frame[]; cursor: number; moments?: Moments }
-function initial(): Project {
+const autosave = autosaver()
+function modernHouse(): Project {
   const sample = example()
   return { ...sample, settings: defaults, cursor: sample.frames.length - 1 }
 }
@@ -23,6 +25,10 @@ function reset(plan: Plan, settings: Settings, finished = false): Project {
   const frame: Frame = { xy: plan.xy, owner: plan.owner, loss: raw.loss }
   if (finished) frame.finish = straighten(plan, raw)
   return { plan, settings, frames: [frame], cursor: 0 }
+}
+function initial(): Project {
+  const saved = restore()
+  return saved ? reset(saved.plan, saved.settings, saved.finished) : modernHouse()
 }
 export type Studio = ReturnType<typeof useStudio>
 export function useStudio() {
@@ -97,6 +103,33 @@ export function useStudio() {
     setGoal(null)
     play(true)
   }
+  // Save only changes made here, so an untouched tab can't overwrite another tab's work.
+  const seen = useRef(doc)
+  useEffect(() => {
+    if (doc === seen.current) return
+    seen.current = doc
+    const shown = doc.frames[doc.cursor]
+    autosave.change({
+      plan: planAt(doc.plan, shown),
+      settings: doc.settings,
+      finished: shown.finish !== undefined || undefined,
+    })
+  }, [doc])
+  useEffect(() => {
+    const hide = () => {
+      if (document.visibilityState === 'hidden') autosave.flush()
+    }
+    // Ask before leaving only when the browser could not store the latest change.
+    const leave = (e: BeforeUnloadEvent) => {
+      if (!autosave.flush()) e.preventDefault()
+    }
+    document.addEventListener('visibilitychange', hide)
+    window.addEventListener('beforeunload', leave)
+    return () => {
+      document.removeEventListener('visibilitychange', hide)
+      window.removeEventListener('beforeunload', leave)
+    }
+  }, [])
   // Advance at playback speed or fast-forward to an explicitly requested frame.
   // Only one batch is in flight. A checkpoint stores Adam's moments at the end
   // of the recorded timeline, so pauses and speed changes don't alter the solve.
@@ -195,6 +228,6 @@ export function useStudio() {
     canUndo: !!undoStack.current.length,
     canRedo: !!redoStack.current.length,
     load: (plan?: Plan, options: Settings = defaults, finished = false) =>
-      push(plan ? reset(plan, options, finished) : initial()),
+      push(plan ? reset(plan, options, finished) : modernHouse()),
   }
 }

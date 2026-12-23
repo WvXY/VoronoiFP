@@ -16,7 +16,7 @@ npm run build
 npm run preview
 ```
 
-`npm test` checks numerical gradients, clipping, convergence, adjacency, pinned rooms, deterministic checkpoint/replay, and project validation. `npm run build` type-checks the app and emits the static site and its worker into `dist/`.
+`npm test` checks numerical gradients, clipping, convergence, adjacency, pinned rooms, deterministic checkpoint/replay, project validation, and browser autosave. `npm run build` type-checks the app and emits the static site and its worker into `dist/`.
 
 ## Cloudflare Pages
 
@@ -31,7 +31,7 @@ For a Git-connected **Pages** project, use the repository root, framework preset
 - **Space** starts/pauses, arrow keys step, and the timeline and loss plot replay previous iterations. Edits start a new timeline from the visible layout. Undo/redo restores earlier edits and their histories. Use the layer menu to inspect cells and toggle annotations.
 - **Merge nearby sites** is off by default. Enable it in **Parameters**, choose a **Merge distance** (default 0.75 m), and start optimization. Press **S** to see the cells; the panel reports how many sites remain and how many merged. To compare runs from the same starting layout, rewind to iteration 0 before toggling. Changing the switch or distance starts a new timeline from the visible frame, just like the loss weights.
 - **Straight walls** defaults to **At end**. On the final iteration, neighboring rooms share fitted horizontal or vertical walls wherever possible. Choose **On pause** to preview the fit at any iteration or **Off** to see the raw Voronoi walls. The optional cells and site overlays show the underlying generators.
-- **Export → Editable project** saves the current layout and settings as JSON; open it from the plan menu. SVG and PNG export the drawing. Work stays in the tab unless exported. Project files do not include the animation or undo stack.
+- **Export → Editable project** saves the current layout and settings as JSON; open it from the plan menu. SVG and PNG export the drawing. The latest plan is also saved in this browser and reopens after a reload or a closed tab; if several tabs are edited, the last change wins. If the browser can't store it, the editor asks before you leave. Missing, corrupt or outdated saved data opens **Modern House** instead. Neither project files nor the browser copy include the animation or undo stack.
 
 ## Solver and limitations
 
