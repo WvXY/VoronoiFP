@@ -23,7 +23,7 @@ import { Canvas } from './Canvas.tsx'
 import { Rooms } from './Rooms.tsx'
 import { Parameters } from './Parameters.tsx'
 import { Modal, Popover } from './common.tsx'
-import { preset, presets, rectangle, seedPlan } from './plans.ts'
+import { preset, presetPreviews, rectangle, seedPlan } from './plans.ts'
 import { useStudio } from './useStudio.ts'
 import { readPlan, save } from './files.ts'
 import '@fontsource-variable/geist/index.css'
@@ -159,20 +159,17 @@ function App() {
               </button>
               <hr />
               <div className="menu-title">Example plans</div>
-              {presets.map((name, i) => (
+              {presetPreviews.map(({ name, points, viewBox, strokeWidth }, i) => (
                 <button
                   key={i}
+                  className={plan.name === name ? 'active' : undefined}
                   onClick={() => {
                     studio.load(i ? preset(i) : undefined)
                     refresh()
                   }}
                 >
-                  <svg viewBox="-1 -1 17 16" fill="none" stroke="currentColor" strokeWidth="1.25">
-                    <polygon
-                      points={preset(i)
-                        .outline.map((p) => `${p.x},${p.y}`)
-                        .join(' ')}
-                    />
+                  <svg viewBox={viewBox} fill="none" stroke="currentColor">
+                    <polygon points={points} strokeWidth={strokeWidth} />
                   </svg>
                   {name}
                 </button>

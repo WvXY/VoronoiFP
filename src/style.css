@@ -916,6 +916,12 @@ input[type='range']::-moz-range-thumb {
   color: #8a8f95;
   font-weight: 520;
 }
+.projects {
+  max-height: calc(100dvh - var(--header) - 20px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #dadde0 transparent;
+}
 .export-menu,
 .speeds {
   right: 0;
