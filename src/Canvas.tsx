@@ -15,18 +15,10 @@ import {
 } from 'lucide-react'
 import { percent, Popover } from './common.tsx'
 import { Drawing, layers, type Layers } from './Drawing.tsx'
-import {
-  area,
-  bounds,
-  clamp,
-  distance,
-  inside,
-  nearestOnLine,
-  validOutline,
-  type Point,
-} from './solver/geometry.ts'
+import { area, bounds, clamp, distance, nearestOnLine, validOutline, type Point } from './solver/geometry.ts'
 import { constrain, type Plan } from './solver/optimize.ts'
 import type { Studio } from './useStudio.ts'
+import { roomAt } from './solver/straighten.ts'
 
 const tools = ['select', 'pan', 'outline', 'sites'] as const
 type Tool = (typeof tools)[number]
@@ -250,8 +242,7 @@ export function Canvas({
     }
   })
   function hitTest(p: Point) {
-    const i = scene.cells.findIndex((c) => inside(p, c.vertices)),
-      id = owner[i] ?? -1
+    const id = roomAt(plan, scene, p)
     const wall = scene.walls.find((e) => distance(p, nearestOnLine(p, e.a, e.b)) * scale < 6)
     return { id, wall }
   }
@@ -273,7 +264,7 @@ export function Canvas({
     if (d.mode === 'select') {
       if (wall) {
         d.mode = 'wall'
-        d.ids = [wall.i, wall.j].filter((i) => !rooms[owner[i]].locked)
+        d.ids = (wall.sites ?? [wall.i, wall.j]).filter((i) => !rooms[owner[i]].locked)
       } else if (id >= 0) d.ids = owner.flatMap((r, i) => (r === id && !rooms[id].locked ? [i] : []))
       else {
         select(-1)

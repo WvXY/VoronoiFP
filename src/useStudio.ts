@@ -2,21 +2,27 @@ import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   defaults,
   evaluate,
+  planAt,
   type Batch,
   type Frame,
   type Moments,
   type Plan,
   type Settings,
+  type WallMode,
 } from './solver/optimize.ts'
 import { example } from './plans.ts'
+import { straighten, type Layout } from './solver/straighten.ts'
 
 export type Project = { plan: Plan; settings: Settings; frames: Frame[]; cursor: number; moments?: Moments }
 function initial(): Project {
   const sample = example()
   return { ...sample, settings: defaults, cursor: sample.frames.length - 1 }
 }
-function reset(plan: Plan, settings: Settings): Project {
-  return { plan, settings, frames: [{ xy: plan.xy, loss: evaluate(plan, settings).loss }], cursor: 0 }
+function reset(plan: Plan, settings: Settings, finished = false): Project {
+  const raw = evaluate(plan, settings)
+  const frame: Frame = { xy: plan.xy, owner: plan.owner, loss: raw.loss }
+  if (finished) frame.finish = straighten(plan, raw)
+  return { plan, settings, frames: [frame], cursor: 0 }
 }
 export type Studio = ReturnType<typeof useStudio>
 export function useStudio() {
@@ -29,11 +35,17 @@ export function useStudio() {
   const undoStack = useRef<Project[]>([]),
     redoStack = useRef<Project[]>([])
   const { frames, cursor, settings } = doc
-  const plan = useMemo(
-    () => draft ?? { ...doc.plan, xy: frames[cursor].xy },
-    [draft, doc.plan, frames, cursor],
-  )
-  const scene = useMemo(() => evaluate(plan, settings), [plan, settings])
+  const plan = useMemo(() => draft ?? planAt(doc.plan, frames[cursor]), [draft, doc.plan, frames, cursor])
+  const frame = frames[cursor]
+  const wallMode = settings.wallMode ?? 'auto'
+  const finished = frame.finish !== undefined
+  const showFit = !draft && wallMode !== 'off' && (finished || (!running && wallMode === 'paused'))
+  const raw = useMemo(() => evaluate(plan, settings), [plan, settings])
+  const scene = useMemo<Layout>(() => {
+    if (!showFit) return raw
+    const fit = frame.finish === undefined ? straighten(plan, raw) : frame.finish
+    return fit ? { ...raw, ...fit } : raw
+  }, [showFit, raw, plan, frame])
   const pause = useCallback(() => {
     play(false)
     setGoal(null)
@@ -51,6 +63,10 @@ export function useStudio() {
   }
   function edit(change: Plan, options = settings) {
     push(reset(change, options))
+  }
+  function setWallMode(mode: WallMode) {
+    pause()
+    setDoc({ ...doc, settings: { ...settings, wallMode: mode } })
   }
   function rename(name: string) {
     push({ ...doc, plan: { ...doc.plan, name } })
@@ -134,7 +150,7 @@ export function useStudio() {
               setDoc(snapshot)
             }
             worker.postMessage({
-              plan: { ...snapshot.plan, xy: snapshot.frames[snapshot.cursor].xy },
+              plan: planAt(snapshot.plan, snapshot.frames[snapshot.cursor]),
               settings,
               start: snapshot.cursor,
               moments: snapshot.moments,
@@ -159,6 +175,10 @@ export function useStudio() {
   return {
     plan,
     scene,
+    finished,
+    wallMode,
+    setWallMode,
+    fitSkipped: showFit && !scene.faces,
     doc,
     edit,
     rename,
@@ -174,6 +194,7 @@ export function useStudio() {
     undo,
     canUndo: !!undoStack.current.length,
     canRedo: !!redoStack.current.length,
-    load: (plan?: Plan, options = defaults) => push(plan ? reset(plan, options) : initial()),
+    load: (plan?: Plan, options: Settings = defaults, finished = false) =>
+      push(plan ? reset(plan, options, finished) : initial()),
   }
 }

@@ -128,7 +128,7 @@ export function residence(): Plan {
 export function example() {
   const plan = residence(),
     step = optimizer(plan, defaults)
-  const frames: Frame[] = [{ xy: plan.xy, loss: evaluate(plan, defaults).loss }]
+  const frames: Frame[] = [{ xy: plan.xy, owner: plan.owner, loss: evaluate(plan, defaults).loss }]
   for (let i = 0; i < 64; i++) frames.push(step())
   return { plan, frames, moments: step.moments }
 }

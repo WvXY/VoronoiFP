@@ -1,7 +1,7 @@
 import { ArrowDownRight, ArrowUpRight, CircleHelp, RotateCcw } from 'lucide-react'
 import { useState } from 'react'
 import { NumberBox, percent } from './common.tsx'
-import { defaults } from './solver/optimize.ts'
+import { defaults, defaultMergeDistance, type WallMode } from './solver/optimize.ts'
 import type { Studio } from './useStudio.ts'
 
 const params = [
@@ -193,6 +193,59 @@ export function Parameters({ studio: s }: { studio: Studio }) {
               onChange={(v) => s.edit(s.plan, { ...settings, iterations: v })}
             />
           </label>
+          <div className="site-merge">
+            <label>
+              <span>
+                Merge nearby sites{' '}
+                <span
+                  className="hint"
+                  tabIndex={0}
+                  data-help="Combine close Voronoi sites in the same unlocked room during optimization. Rewind to restore earlier sites."
+                >
+                  <CircleHelp />
+                </span>
+              </span>
+              <input
+                type="checkbox"
+                role="switch"
+                aria-label="Merge nearby sites"
+                checked={!!settings.mergeSites}
+                onChange={(e) => s.edit(s.plan, { ...settings, mergeSites: e.target.checked })}
+              />
+            </label>
+            {settings.mergeSites && (
+              <>
+                <label>
+                  Merge distance (m)
+                  <NumberBox
+                    label="Merge distance (m)"
+                    value={settings.mergeDistance ?? defaultMergeDistance}
+                    digits={2}
+                    min={0.05}
+                    max={10}
+                    step={0.05}
+                    onChange={(mergeDistance) => s.edit(s.plan, { ...settings, mergeDistance })}
+                  />
+                </label>
+                <div className="site-count">
+                  {s.plan.owner.length} sites · {s.doc.plan.owner.length - s.plan.owner.length} merged
+                </div>
+              </>
+            )}
+          </div>
+          <label>
+            Straight walls
+            <select
+              aria-label="Straight walls"
+              value={s.wallMode}
+              onChange={(e) => s.setWallMode(e.target.value as WallMode)}
+            >
+              <option value="auto">At end</option>
+              <option value="paused">On pause</option>
+              <option value="off">Off</option>
+            </select>
+          </label>
+          {s.fitSkipped && <small className="fit-note">Original walls kept to preserve the layout.</small>}
         </div>
       </section>
       <Loss s={s} />

@@ -1,7 +1,8 @@
 import { LockKeyhole } from 'lucide-react'
 import { RoomIcon } from './common.tsx'
-import { bounds, distance, inside, nearestOnLine, type Point, type Segment } from './solver/geometry.ts'
-import type { Diagram, Plan } from './solver/optimize.ts'
+import { bounds, distance, inside, nearestOnLine, type Point } from './solver/geometry.ts'
+import type { Plan } from './solver/optimize.ts'
+import { contains, roomAt, type Layout, type Wall } from './solver/straighten.ts'
 
 export const layers = {
   labels: true,
@@ -50,11 +51,11 @@ function Dimension({
 
 // Find the longest space for each requested doorway. The arcs and glazing
 // are a drawing overlay, not extra inputs to the optimizer.
-function Openings({ plan, scene, s }: { plan: Plan; scene: Diagram; s: number }) {
+function Openings({ plan, scene, s }: { plan: Plan; scene: Layout; s: number }) {
   const { outline, owner } = plan
-  const doors: Pick<Segment, 'a' | 'b' | 'i' | 'j' | 'length'>[] = []
+  const doors: Wall[] = []
   for (const [r, t] of plan.links) {
-    let best: Segment | undefined
+    let best: Wall | undefined
     for (const e of scene.walls) {
       if (!((owner[e.i] === r && owner[e.j] === t) || (owner[e.j] === r && owner[e.i] === t))) continue
       if (e.length > (best?.length ?? 0.93)) best = e
@@ -89,12 +90,12 @@ function Openings({ plan, scene, s }: { plan: Plan; scene: Diagram; s: number })
         const along = (d: number) => ({ x: a.x + ((b.x - a.x) * d) / l, y: a.y + ((b.y - a.y) * d) / l })
         const p = along((from + to) / 2)
         p.y -= 0.002
-        const room = owner[scene.cells.findIndex((c) => inside(p, c.vertices))]
+        const room = roomAt(plan, scene, p)
         if (room === entry) {
           const d = len < 3.7 ? (from + to) / 2 : from + 0.92
           doors.push({
-            a: { ...along(d + 0.67), edge: 0 },
-            b: { ...along(d - 0.67), edge: 0 },
+            a: along(d + 0.67),
+            b: along(d - 0.67),
             length: 1.34,
             i: -1,
             j: -1,
@@ -138,28 +139,33 @@ function Openings({ plan, scene, s }: { plan: Plan; scene: Diagram; s: number })
   )
 }
 
-function labelPoint(plan: Plan, scene: Diagram, id: number) {
+function labelPoint(plan: Plan, scene: Layout, id: number) {
+  const rings = scene.faces?.[id]
   const cells = scene.cells.filter((c, i) => plan.owner[i] === id && c.area > 1e-7)
+  const rawArea = cells.reduce((v, c) => v + c.area, 0)
   const mean = cells.reduce(
     (p, c) => ({
-      x: p.x + (c.area * c.center.x) / scene.areas[id],
-      y: p.y + (c.area * c.center.y) / scene.areas[id],
+      x: p.x + (c.area * c.center.x) / rawArea,
+      y: p.y + (c.area * c.center.y) / rawArea,
     }),
     { x: 0, y: 0 },
   )
-  const borders = scene.walls
-    .filter((e) => plan.owner[e.i] === id || plan.owner[e.j] === id)
-    .map(({ a, b }) => ({ a, b }))
-  for (const c of cells)
-    c.vertices.forEach((p, i, v) => {
-      if (p.edge < 0) borders.push({ a: v[(i + v.length - 1) % v.length], b: p })
-    })
+  const borders: { a: Point; b: Point }[] = []
+  if (rings) {
+    for (const ring of rings) ring.forEach((a, i) => borders.push({ a, b: ring[(i + 1) % ring.length] }))
+  } else {
+    for (const e of scene.walls) if (plan.owner[e.i] === id || plan.owner[e.j] === id) borders.push(e)
+    for (const c of cells)
+      c.vertices.forEach((p, i, v) => {
+        if (p.edge < 0) borders.push({ a: v[(i + v.length - 1) % v.length], b: p })
+      })
+  }
   const points = [mean, ...cells.flatMap((c) => [c.center, center(mean, c.center)])]
   let clearance = 0,
     best = -Infinity,
     point = mean
   function score(p: Point) {
-    if (!cells.some((c) => inside(p, c.vertices))) return
+    if (rings ? !contains(rings, p) : !cells.some((c) => inside(p, c.vertices))) return
     let radius = Infinity
     for (const { a, b } of borders) radius = Math.min(radius, distance(p, nearestOnLine(p, a, b)))
     const score = radius - 0.54 * distance(p, mean)
@@ -189,7 +195,7 @@ export function Drawing({
   selected = -1,
 }: {
   plan: Plan
-  scene: Diagram
+  scene: Layout
   scale: number
   view: Layers
   highlight?: number
@@ -197,6 +203,11 @@ export function Drawing({
 }) {
   const { outline, rooms, owner } = plan,
     box = bounds(outline)
+  const paths = rooms.map((_, id) =>
+    scene.faces
+      ? scene.faces[id].map(path).join('')
+      : scene.cells.map((c, i) => (owner[i] === id ? path(c.vertices) : '')).join(''),
+  )
   const s = 1 / scale,
     w = Math.min(s, 0.044)
   return (
@@ -214,23 +225,21 @@ export function Drawing({
       </defs>
       <g clipPath="url(#footprint)">
         {rooms.map((room, id) => {
-          const d = scene.cells.map((c, i) => (owner[i] === id ? path(c.vertices) : '')).join('')
-          return <path key={id} data-room={id} d={d} fill={room.color} />
+          return <path key={id} data-room={id} d={paths[id]} fill={room.color} fillRule="evenodd" />
         })}
-        <g strokeWidth={s * 1.5} strokeLinecap="round">
-          {scene.edges.map((e, i) =>
-            owner[e.i] === owner[e.j] ? <path key={i} d={line(e)} stroke={rooms[owner[e.i]].color} /> : null,
-          )}
-        </g>
+        {!scene.faces && (
+          <g strokeWidth={s * 1.5} strokeLinecap="round">
+            {scene.edges.map((e, i) =>
+              owner[e.i] === owner[e.j] ? (
+                <path key={i} d={line(e)} stroke={rooms[owner[e.i]].color} />
+              ) : null,
+            )}
+          </g>
+        )}
         <path d={path(outline)} fill="white" fillOpacity=".24" />
         {rooms.map((room, id) =>
           id === highlight || id === selected ? (
-            <path
-              key={id}
-              d={scene.cells.map((c, i) => (owner[i] === id ? path(c.vertices) : '')).join('')}
-              fill={room.color}
-              fillOpacity=".52"
-            />
+            <path key={id} d={paths[id]} fillRule="evenodd" fill={room.color} fillOpacity=".52" />
           ) : null,
         )}
       </g>

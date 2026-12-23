@@ -1,4 +1,6 @@
 import { area, diagram, project, distance, type Point } from './geometry.ts'
+import { mergeNearby } from './merge.ts'
+import type { Finish } from './straighten.ts'
 
 export type Room = { name: string; icon: string; color: string; target: number; locked?: boolean }
 export type Link = [number, number]
@@ -11,8 +13,15 @@ export type Plan = {
   owner: number[]
 }
 export const defaults = { area: 1, wall: 0.2, topology: 1, lloyd: 0.1, learningRate: 0.05, iterations: 250 }
-export type Settings = typeof defaults
-export type Frame = { xy: number[]; loss: number }
+export type WallMode = 'auto' | 'paused' | 'off'
+export const defaultMergeDistance = 0.75
+export type Settings = typeof defaults & { wallMode?: WallMode; mergeSites?: boolean; mergeDistance?: number }
+export type Frame = { xy: number[]; owner: number[]; loss: number; finish?: Finish | null }
+// Site indices can change during a run. Coordinates and ownership must always
+// be restored from the same frame for replay, editing, and worker restarts.
+export function planAt(plan: Plan, frame: Frame): Plan {
+  return { ...plan, xy: frame.xy, owner: frame.owner }
+}
 export type Diagram = ReturnType<typeof evaluate>
 
 // Backpropagate a force at a Voronoi vertex through the intersection of
@@ -160,7 +169,17 @@ export function evaluate(plan: Plan, settings: Settings, xy = plan.xy) {
     return chunks[0]
   })
   for (const [a, b] of links) if (adjoining[a][b] < span * 0.01) attract(main[a], main[b])
-  return { cells, edges, walls, areas, adjoining, loss, grad, total }
+  return {
+    cells,
+    edges,
+    walls,
+    areas,
+    adjoining,
+    loss,
+    grad,
+    total,
+    components: parts.map((bucket) => bucket.size),
+  }
 }
 
 export function constrain(xy: number[], outline: Point[], fixed: boolean[] = []) {
@@ -200,12 +219,39 @@ export function optimizer(plan: Plan, settings: Settings, start = 0, resume?: Mo
   let xy = plan.xy,
     state = evaluate(plan, settings),
     step = 0
-  const first = resume?.first.slice() ?? xy.map(() => 0),
-    second = resume?.second.slice() ?? xy.map(() => 0)
-  const pinned = plan.owner.map((id) => !!plan.rooms[id].locked)
+  const moments = {
+    first: resume?.first.slice() ?? xy.map(() => 0),
+    second: resume?.second.slice() ?? xy.map(() => 0),
+  }
+  let pinned = plan.owner.map((id) => !!plan.rooms[id].locked)
   const scale = Math.sqrt(state.total) / 12
   function next(): Frame {
     const t = (start + step) / settings.iterations
+    // Use the absolute iteration so pausing or changing speed cannot alter
+    // the merge schedule. Leave the last 10% for the new sites to settle.
+    if (settings.mergeSites && (start + step) % 5 === 0 && t < 0.9) {
+      const merged = mergeNearby(
+        { ...plan, xy },
+        state,
+        settings.mergeDistance ?? defaultMergeDistance,
+        moments,
+      )
+      if (merged) {
+        const trial = evaluate(merged.plan, settings)
+        const contact = Math.sqrt(state.total) * 0.01
+        const lostLink = plan.links.some(
+          ([a, b]) => state.adjoining[a][b] >= contact && trial.adjoining[a][b] < contact,
+        )
+        if (!lostLink && trial.components.every((n, i) => n <= state.components[i])) {
+          plan = merged.plan
+          xy = plan.xy
+          state = trial
+          pinned = plan.owner.map((id) => !!plan.rooms[id].locked)
+          Object.assign(moments, merged.moments)
+        }
+      }
+    }
+    const { first, second } = moments
     const lr = settings.learningRate * scale * (t < 0.6 ? 1 : 0.1)
     step++
     const count = start + step
@@ -219,7 +265,7 @@ export function optimizer(plan: Plan, settings: Settings, start = 0, resume?: Mo
     })
     xy = constrain(next, plan.outline, pinned)
     state = evaluate(plan, settings, xy)
-    return { xy, loss: state.loss }
+    return { xy, owner: plan.owner, loss: state.loss }
   }
-  return Object.assign(next, { moments: { first, second } })
+  return Object.assign(next, { moments })
 }

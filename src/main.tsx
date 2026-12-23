@@ -102,7 +102,7 @@ function App() {
     try {
       if (file.size > 500000) throw new Error()
       const data = readPlan(await file.text())
-      studio.load(data.plan, data.settings)
+      studio.load(data.plan, data.settings, data.finished)
       refresh()
       warn('')
     } catch {
@@ -112,7 +112,7 @@ function App() {
   async function download(format: 'png' | 'svg' | 'json') {
     close()
     try {
-      await save(plan, doc.settings, format)
+      await save(plan, doc.settings, format, studio.finished)
     } catch {
       warn('Unable to export this image. Try SVG or project JSON.')
     }
@@ -319,6 +319,16 @@ function App() {
               <b>Optimize.</b> Space plays or pauses. Use the timeline or arrow keys to inspect iterations.
               The Modern House example opens partway through a run. Editing a layout or weight starts a new
               history from that frame.
+            </p>
+            <p>
+              <b>Merge nearby sites.</b> Enable this in Parameters to combine neighboring sites within the
+              chosen distance in the same unlocked room. Watch them merge with the site tool (S). Rewind to
+              restore the starting sites.
+            </p>
+            <p>
+              <b>Straight walls.</b> At the end of a run, the editor fits shared walls to horizontal and
+              vertical lines where possible. Choose On pause to preview a frame, or Off to compare the
+              original Voronoi cells.
             </p>
             <p>
               <b>Navigate.</b> Scroll to zoom, H to pan, V to select, 0 to fit. Use Export → Editable project

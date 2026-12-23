@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { ArrowLeft, Check, CircleHelp, LockKeyhole, LockKeyholeOpen, Plus, Trash2, X } from 'lucide-react'
 import { RoomIcon, symbols } from './common.tsx'
-import { inside } from './solver/geometry.ts'
+import { roomAt } from './solver/straighten.ts'
 import { colors, room, samplePoint } from './plans.ts'
 import { constrain, type Link, type Plan, type Room } from './solver/optimize.ts'
 import type { Studio } from './useStudio.ts'
@@ -143,7 +143,7 @@ function Editor({ s, id, close }: { s: Studio; id: number; close: () => void }) 
       const p = samplePoint(plan.outline, plan.xy)
       change.owner = [...plan.owner, id]
       change.xy = constrain([...plan.xy, p.x, p.y], plan.outline)
-      const neighbour = plan.owner[scene.cells.findIndex((cell) => inside(p, cell.vertices))] ?? 0
+      const neighbour = Math.max(0, roomAt(plan, scene, p))
       change.links = [...plan.links, [neighbour, id]]
     }
     s.edit(change)

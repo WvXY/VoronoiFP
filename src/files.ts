@@ -2,8 +2,9 @@ import { area, distance, project, validOutline } from './solver/geometry.ts'
 import { defaults, type Settings, type Plan } from './solver/optimize.ts'
 import { icons } from './plans.ts'
 
-export function readPlan(text: string): { plan: Plan; settings: Settings } {
-  const { plan: p, settings: s } = JSON.parse(text) as { plan: Plan; settings: Settings }
+type SavedPlan = { plan: Plan; settings: Settings; finished?: boolean }
+export function readPlan(text: string): SavedPlan {
+  const { plan: p, settings: s, finished } = JSON.parse(text) as SavedPlan
   const invalid = () => {
     throw new Error('Invalid VoronoiFP project. Choose a project JSON exported from this editor.')
   }
@@ -59,8 +60,13 @@ export function readPlan(text: string): { plan: Plan; settings: Settings } {
   }
   if (
     !s ||
+    (finished !== undefined && typeof finished !== 'boolean') ||
+    (s.mergeSites !== undefined && typeof s.mergeSites !== 'boolean') ||
+    (s.mergeDistance !== undefined &&
+      (!Number.isFinite(s.mergeDistance) || s.mergeDistance < 0.05 || s.mergeDistance > 10)) ||
+    (s.wallMode !== undefined && !['auto', 'paused', 'off'].includes(s.wallMode)) ||
     Object.keys(defaults).some(
-      (k) => !Number.isFinite(s[k as keyof Settings]) || s[k as keyof Settings] < 0,
+      (k) => !Number.isFinite(s[k as keyof typeof defaults]) || s[k as keyof typeof defaults] < 0,
     ) ||
     s.topology > 2 ||
     s.area > 2 ||
@@ -73,7 +79,7 @@ export function readPlan(text: string): { plan: Plan; settings: Settings } {
     s.iterations > 2000
   )
     invalid()
-  return { plan: p, settings: s }
+  return finished ? { plan: p, settings: s, finished } : { plan: p, settings: s }
 }
 function download(data: Blob, name: string) {
   const url = URL.createObjectURL(data),
@@ -83,10 +89,15 @@ function download(data: Blob, name: string) {
   a.click()
   setTimeout(() => URL.revokeObjectURL(url), 2000)
 }
-export async function save(plan: Plan, settings: Settings, format: 'json' | 'svg' | 'png') {
+export async function save(plan: Plan, settings: Settings, format: 'json' | 'svg' | 'png', finished = false) {
   const file = plan.name.replace(/[^a-z\d-]+/gi, '-').toLowerCase() + '.' + format
   if (format === 'json') {
-    download(new Blob([JSON.stringify({ plan, settings }, null, 2)], { type: 'application/json' }), file)
+    download(
+      new Blob([JSON.stringify({ plan, settings, finished: finished || undefined }, null, 2)], {
+        type: 'application/json',
+      }),
+      file,
+    )
     return
   }
   const drawing = document.querySelector<SVGGElement>('#plan [data-drawing]')!
