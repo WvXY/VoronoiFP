@@ -628,11 +628,14 @@ export function samplePoint(outline: Point[], xy: number[], rand = Math.random) 
   }
   return point
 }
-export function seedPlan(plan: Plan, seed: number, count: number, initial: Point[] = []) {
-  const rand = () => {
+export function random(seed: number) {
+  return () => {
     seed = (Math.imul(1664525, seed) + 1013904223) >>> 0
     return seed / 4294967296
   }
+}
+export function seedPlan(plan: Plan, seed: number, count: number, initial: Point[] = []) {
+  const rand = random(seed)
   const { rooms, outline } = plan,
     xy: number[] = [],
     owner: number[] = [],
