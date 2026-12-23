@@ -2,7 +2,7 @@ import { area, distance, project, validOutline } from './solver/geometry.ts'
 import { defaults, type Settings, type Plan } from './solver/optimize.ts'
 import { icons } from './plans.ts'
 
-type SavedPlan = { plan: Plan; settings: Settings; finished?: boolean }
+export type SavedPlan = { plan: Plan; settings: Settings; finished?: boolean }
 export function readPlan(text: string): SavedPlan {
   const { plan: p, settings: s, finished } = JSON.parse(text) as SavedPlan
   const invalid = () => {

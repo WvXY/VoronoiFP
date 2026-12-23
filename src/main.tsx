@@ -417,8 +417,8 @@ function App() {
               original Voronoi cells.
             </p>
             <p>
-              <b>Navigate.</b> Scroll to zoom, H to pan, V to select, 0 to fit. Use Export → Editable project
-              to save your work locally before leaving.
+              <b>Navigate.</b> Scroll to zoom, H to pan, V to select, 0 to fit. Your latest plan is kept in
+              this browser. Use Export → Editable project for a backup or to move it to another device.
             </p>
             <small>
               Based on{' '}
