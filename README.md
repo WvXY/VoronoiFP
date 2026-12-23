@@ -16,7 +16,7 @@ npm run build
 npm run preview
 ```
 
-`npm test` checks numerical gradients, clipping, convergence, adjacency, pinned rooms, deterministic checkpoint/replay, and project validation. `npm run build` type-checks the app and emits the static site and its worker into `dist/`.
+`npm test` checks numerical gradients, clipping, convergence, adjacency, random starts, pinned rooms, deterministic checkpoint/replay, and project validation. `npm run build` type-checks the app and emits the static site and its worker into `dist/`.
 
 ## Cloudflare Pages
 
@@ -38,6 +38,8 @@ For a Git-connected **Pages** project, use the repository root, framework preset
 The footprint is one simple polygon in metres (no holes). The implementation supports 2–12 rooms, up to 128 polygon vertices, 128 sites and 2,000 steps. Half-plane clipping produces exact polygonal cells. Signed moments give area, centroids and the integrated squared site distance. Supporting bisectors give analytic derivatives for moving walls, including intersections with the outer boundary. Opposing edges across a concavity are cancelled before measuring adjacency. Full coverage is enforced by construction; locked positions are fixed rather than penalized.
 
 The four weights control proportional room-area error, smoothed Manhattan wall length, disconnected-component/missing-link attraction and Lloyd regularization. Adam updates the site positions with a tenfold learning-rate reduction after 60% of the iteration budget. This is a browser adaptation, not a byte-for-byte port of the Rust/Candle optimizer. The examples retain the original outlines, ratios, requested connections and anchored entry concept, with rescaled coordinates, different initialization, normalized weights and a smaller site budget. The objective is nonconvex and can jump as the topology changes; arbitrary constraints may not all be achievable. These are schematic layouts, not construction or code-compliance drawings.
+
+**Randomize** draws new sites, places one core cell per room so that linked rooms are close, and grows the rooms over neighboring cells. It then runs the solver on that start with the current settings, in a Web Worker, and draws again if a requested connection is missing or a room is split. The same seed, site count, plan and settings always give the same start. If no attempt satisfies everything (at most 12, fewer above 500 steps), the closest start is used and a message says so. Changing the settings afterwards can still change the outcome.
 
 Optional site merging runs before the first update and every five iterations through the first 90% of a run. Each pass replaces disjoint pairs of nearby Voronoi neighbors in the same unlocked room with their midpoint, closest first. It skips obstructed pairs and rejects a batch if it splits a room or removes a satisfied link. The last 10% lets the remaining sites settle. This reduces redundant generators during optimization; it is independent of the final **Straight walls** pass.
 

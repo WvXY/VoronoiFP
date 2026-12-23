@@ -8,13 +8,19 @@ import {
   type Moments,
 } from './optimize.ts'
 import { straighten } from './straighten.ts'
+import { randomize } from '../randomize.ts'
 
-type Work = { plan: Plan; settings: Settings; start: number; moments?: Moments } | { steps: number }
+type Work =
+  | { plan: Plan; settings: Settings; start: number; moments?: Moments }
+  | { steps: number }
+  | { plan: Plan; settings: Settings; seed: number; count: number }
 let advance: ReturnType<typeof optimizer>
 let remaining: number
 let finish: (frame: Frame) => ReturnType<typeof straighten>
 self.onmessage = ({ data }: MessageEvent<Work>) => {
-  if ('plan' in data) {
+  if ('seed' in data) {
+    self.postMessage(randomize(data.plan, data.seed, data.count, data.settings))
+  } else if ('plan' in data) {
     advance = optimizer(data.plan, data.settings, data.start, data.moments)
     remaining = data.settings.iterations - data.start
     finish = (frame) => {

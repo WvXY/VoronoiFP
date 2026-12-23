@@ -23,7 +23,9 @@ import { Canvas } from './Canvas.tsx'
 import { Rooms } from './Rooms.tsx'
 import { Parameters } from './Parameters.tsx'
 import { Modal, Popover } from './common.tsx'
-import { preset, presetPreviews, rectangle, seedPlan } from './plans.ts'
+import { preset, presetPreviews, rectangle } from './plans.ts'
+import type { Randomized } from './randomize.ts'
+import type { Plan, Settings } from './solver/optimize.ts'
 import { useStudio } from './useStudio.ts'
 import { readPlan, save } from './files.ts'
 import '@fontsource-variable/geist/index.css'
@@ -47,6 +49,97 @@ function ResearchLinks() {
   )
 }
 
+// Trial runs happen in a worker, so the page stays responsive. Closing the
+// dialog unmounts it, which cancels a search in progress.
+function Randomize({
+  plan,
+  settings,
+  seed,
+  setSeed,
+  close,
+  done,
+  fail,
+}: {
+  plan: Plan
+  settings: Settings
+  seed: number
+  setSeed: (seed: number) => void
+  close: () => void
+  done: (result: Randomized) => void
+  fail: () => void
+}) {
+  const [count, setCount] = useState(plan.owner.length),
+    [busy, setBusy] = useState(false)
+  const worker = useRef<Worker>(null)
+  useEffect(() => () => worker.current?.terminate(), [])
+  const pinned = plan.owner.filter((id) => plan.rooms[id].locked).length,
+    minCount = pinned + plan.rooms.filter((r) => !r.locked).length
+  function start() {
+    setBusy(true)
+    const search = new Worker(new URL('./solver/worker.ts', import.meta.url), { type: 'module' })
+    worker.current = search
+    search.onmessage = ({ data }: MessageEvent<Randomized>) => done(data)
+    search.onerror = fail
+    search.postMessage({ plan, settings, seed, count })
+  }
+  return (
+    <Modal title="Randomize layout" close={close}>
+      <form
+        className="modal-form"
+        onSubmit={(e) => {
+          e.preventDefault()
+          start()
+        }}
+      >
+        <p>
+          Redistribute unlocked sites within the current boundary. Room targets and connections stay the same,
+          and each start is checked against them before it is shown.
+        </p>
+        <label>
+          Random seed
+          <div>
+            <input
+              type="number"
+              className="field"
+              value={seed}
+              disabled={busy}
+              min="0"
+              max="4294967295"
+              required
+              onChange={(e) => setSeed(+e.target.value)}
+            />
+            <button
+              type="button"
+              title="Roll seed"
+              disabled={busy}
+              onClick={() => setSeed(Math.floor(Math.random() * 10000))}
+            >
+              <Dices />
+            </button>
+          </div>
+        </label>
+        <label>
+          Number of sites
+          <input
+            type="number"
+            className="field"
+            min={minCount}
+            max="128"
+            required
+            value={count || ''}
+            disabled={busy}
+            onChange={(e) => setCount(+e.target.value)}
+          />
+        </label>
+        <button className="primary" disabled={busy || pinned === plan.owner.length}>
+          <Shuffle />
+          {busy ? 'Finding a layout…' : pinned === plan.owner.length ? 'Unlock a room first' : 'Randomize'}
+        </button>
+      </form>
+    </Modal>
+  )
+}
+
 function App() {
   const studio = useStudio(),
     { plan, doc } = studio
@@ -56,7 +149,6 @@ function App() {
     [highlight, hover] = useState(-1),
     [fitKey, fit] = useState(0)
   const [seed, setSeed] = useState(42),
-    [count, setCount] = useState(0),
     [error, warn] = useState('')
   const input = useRef<HTMLInputElement>(null)
   function close() {
@@ -117,8 +209,6 @@ function App() {
       warn('Unable to export this image. Try SVG or project JSON.')
     }
   }
-  const pinned = plan.owner.filter((id) => plan.rooms[id].locked).length,
-    minCount = pinned + plan.rooms.filter((r) => !r.locked).length
   return (
     <>
       <header className="header">
@@ -226,7 +316,6 @@ function App() {
             aria-label="Randomize layout"
             onClick={() => {
               studio.pause()
-              setCount(plan.owner.length)
               open('random')
             }}
           >
@@ -357,59 +446,27 @@ function App() {
         </Modal>
       )}
       {menu === 'random' && (
-        <Modal title="Randomize layout" close={close}>
-          <form
-            className="modal-form"
-            onSubmit={(e) => {
-              e.preventDefault()
-              studio.edit(seedPlan(plan, seed, count))
-              setSeed(seed + 1)
-              refresh()
-            }}
-          >
-            <p>
-              Redistribute unlocked sites within the current boundary. Room targets and connections stay the
-              same.
-            </p>
-            <label>
-              Random seed
-              <div>
-                <input
-                  type="number"
-                  className="field"
-                  value={seed}
-                  min="0"
-                  max="4294967295"
-                  required
-                  onChange={(e) => setSeed(+e.target.value)}
-                />
-                <button
-                  type="button"
-                  title="Roll seed"
-                  onClick={() => setSeed(Math.floor(Math.random() * 10000))}
-                >
-                  <Dices />
-                </button>
-              </div>
-            </label>
-            <label>
-              Number of sites
-              <input
-                type="number"
-                className="field"
-                min={minCount}
-                max="128"
-                required
-                value={count || ''}
-                onChange={(e) => setCount(+e.target.value)}
-              />
-            </label>
-            <button className="primary" disabled={pinned === plan.owner.length}>
-              <Shuffle />
-              {pinned === plan.owner.length ? 'Unlock a room first' : 'Randomize'}
-            </button>
-          </form>
-        </Modal>
+        <Randomize
+          plan={plan}
+          settings={doc.settings}
+          seed={seed}
+          setSeed={setSeed}
+          close={close}
+          done={(result) => {
+            studio.edit(result.plan)
+            setSeed(seed + 1)
+            refresh()
+            warn(
+              result.faults
+                ? 'No layout with every connection and undivided rooms was found. This is the closest; try another seed, more sites or fewer connections.'
+                : '',
+            )
+          }}
+          fail={() => {
+            close()
+            warn('Could not randomize this layout. Try another seed or reload the page.')
+          }}
+        />
       )}
       {menu === 'new' && (
         <Modal title="New plan" close={close}>
