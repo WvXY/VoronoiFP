@@ -2,9 +2,10 @@ import { useEffect, useMemo, useState } from 'react'
 import { Pause, Play, StepForward } from 'lucide-react'
 import { preset } from '../plans.ts'
 import { useWorkerTask } from '../shared/useWorkerTask.ts'
-import { evaluate, type Frame, type Plan } from '../solver/optimize.ts'
+import { evaluate, learningRate, type Frame, type Plan } from '../solver/optimize.ts'
 import { Figure, unit } from './Figure.tsx'
-import { Data, Lesson } from './Lesson.tsx'
+import { Data, Lesson, Slider } from './Lesson.tsx'
+import { Formula } from './Formula.tsx'
 import { initialWeights, inspect, lessonSettings, steps, terms, type Term, type Weights } from './solver.ts'
 import { SolverStep } from './SolverStep.tsx'
 import type { Job } from './worker.ts'
@@ -25,13 +26,13 @@ function Trace({ frames, cursor }: { frames: Frame[]; cursor: number }) {
       <path d="M0 60H360M0 32H360M0 5H360" stroke="var(--plot-grid)" strokeDasharray="3 3" />
       <polyline
         points={frames.map((_, i) => `${x(i)},${y(i)}`).join(' ')}
-        stroke="#d95c2c"
+        stroke="var(--accent)"
         strokeWidth="2"
         fill="none"
         strokeLinejoin="round"
       />
-      <path d={`M${x(cursor)} 2V60`} stroke="var(--text)" />
-      <circle cx={x(cursor)} cy={y(cursor)} r="4" fill="var(--text)" stroke="var(--surface)" />
+      <path d={`M${x(cursor)} 2V60`} stroke="var(--dark)" />
+      <circle cx={x(cursor)} cy={y(cursor)} r="4" fill="var(--dark)" stroke="var(--surface)" />
     </svg>
   )
 }
@@ -85,6 +86,7 @@ function Run({ start, reset, weights }: { start: Plan; reset: () => void; weight
     () => inspect(plan, job.settings, frame),
     [plan, job, frame],
   )
+  const rate = learningRate(job.settings, Math.sqrt(scene.total) / 12, cursor)
   const u = unit(plan),
     maximum = Math.max(1e-10, ...scene.grad.map(Math.abs))
   const figure = (
@@ -194,9 +196,8 @@ function Run({ start, reset, weights }: { start: Plan; reset: () => void; weight
           </span>
         </div>
         {ready && <Trace frames={frames} cursor={cursor} />}
-        <input
+        <Slider
           aria-label="Optimization step"
-          type="range"
           min="0"
           max={steps}
           value={cursor}
@@ -228,13 +229,27 @@ function Run({ start, reset, weights }: { start: Plan; reset: () => void; weight
         <input type="checkbox" checked={arrows} onChange={(e) => show(e.target.checked)} />
         Show downhill directions
       </label>
+      <Formula
+        name="adam"
+        result={
+          ready && cursor < steps ? (
+            <>
+              <span>Update {cursor + 1}</span>
+              <b>η = {rate.toFixed(5)}</b>
+            </>
+          ) : null
+        }
+      >
+        For each unlocked coordinate q, Adam uses the gradient average m and squared-gradient average v. The
+        factor α corrects the base step size η for their initial bias. Δq is the proposed move before
+        constraints.
+      </Formula>
       <SolverStep
         plan={plan}
         frame={frame}
         scene={scene}
         next={frames?.[cursor + 1]}
         cursor={ready ? cursor : 0}
-        settings={job.settings}
       />
       <details>
         <summary>Reading the numbers</summary>

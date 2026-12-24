@@ -1,4 +1,5 @@
-import type { Diagram, Frame, Plan, Settings } from '../solver/optimize.ts'
+import type { Diagram, Frame, Plan } from '../solver/optimize.ts'
+import { Formula } from './Formula.tsx'
 
 const vector = (x: number, y: number) => `(${x.toFixed(4)}, ${y.toFixed(4)})`
 
@@ -10,19 +11,15 @@ export function SolverStep({
   frame,
   next,
   cursor,
-  settings,
 }: {
   plan: Plan
   scene: Diagram
   frame: Frame
   next?: Frame
   cursor: number
-  settings: Settings
 }) {
   const i = frame.owner.findIndex((id) => !plan.rooms[id].locked),
     k = 2 * i
-  const rate =
-    ((settings.learningRate * Math.sqrt(scene.total)) / 12) * (cursor / settings.iterations < 0.6 ? 1 : 0.1)
   return (
     <details className="solver-step">
       <summary>Inside one optimizer step</summary>
@@ -33,8 +30,8 @@ export function SolverStep({
           rooms.
         </li>
         <li>
-          <strong>Measure.</strong> Sum the polygon areas by room and check the shared edges. The area of a
-          ring is half the signed sum of xᵢ yᵢ₊₁ − yᵢ xᵢ₊₁ along its edges.
+          <strong>Measure.</strong> Use the shoelace formula (2a) to measure each polygon, add up the areas by
+          room and check the shared edges.
         </li>
         <li>
           <strong>Differentiate.</strong> Follow each penalty back through the moving walls to the sites.{' '}
@@ -51,9 +48,12 @@ export function SolverStep({
           outline; near-coincident sites are separated.
         </li>
       </ol>
+      <Formula name="moments">
+        Both averages start at zero. At update t, g is the current loss derivative for one coordinate.
+      </Formula>
       {i >= 0 && next ? (
         <p>
-          At step {cursor}, the base step size is <b>{rate.toFixed(5)}</b>. Site {i + 1} actually moves{' '}
+          From step {cursor} to {cursor + 1}, site {i + 1} actually moves{' '}
           <b>{vector(next.xy[k] - frame.xy[k], next.xy[k + 1] - frame.xy[k + 1])} m</b>. The step size drops
           tenfold after 60% of the run.
         </p>

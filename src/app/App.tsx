@@ -17,7 +17,12 @@ const Experimental = lazy(() => import('../experimental/Experimental.tsx'))
 export function App() {
   const studio = useStudio(),
     { plan, doc } = studio
-  const [experimental, setExperimental] = useState(false)
+  // The standalone guide can open either workspace without loading the studio itself.
+  const [experimental, setExperimental] = useState(() => globalThis.location?.hash === '#experimental')
+  useEffect(() => {
+    if (location.hash === '#experimental')
+      window.history.replaceState(window.history.state, '', location.pathname + location.search)
+  }, [])
   const [menu, open] = useState<Menu>(null),
     [panel, setPanel] = useState<Panel>(null)
   const [selected, setSelected] = useState(-1),
@@ -72,9 +77,9 @@ export function App() {
     select(-1)
     setExperimental(true)
   }
-  const workspace = (
-    <WorkspaceSwitch experimental={experimental} edit={() => setExperimental(false)} explore={explore} />
-  )
+  const navigation = { edit: () => setExperimental(false), explore }
+  const workspace = <WorkspaceSwitch active={experimental ? 'experimental' : 'editor'} {...navigation} />
+  const learn = <Learn pause={studio.pause} {...navigation} />
   if (experimental)
     return (
       <>
@@ -101,7 +106,7 @@ export function App() {
             }}
           />
         </Suspense>
-        <Learn pause={studio.pause} />
+        {learn}
       </>
     )
 
@@ -140,7 +145,7 @@ export function App() {
           </button>
         </div>
       )}
-      <Learn pause={studio.pause} />
+      {learn}
       {menu === 'help' && <Help close={close} />}
       {menu === 'random' && (
         <Randomize

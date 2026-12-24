@@ -1,7 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { ChevronDown, Moon, Sun } from 'lucide-react'
 import { createAppearance, type Appearance } from './appearance.ts'
-import './theme.css'
 
 const appearance = typeof window === 'undefined' ? null : createAppearance(window)
 if (import.meta.hot) import.meta.hot.dispose(() => appearance?.dispose())

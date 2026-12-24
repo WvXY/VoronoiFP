@@ -15,15 +15,6 @@
   position: absolute;
   inset: 0;
 }
-.floating,
-.popup {
-  background: var(--floating);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  box-shadow:
-    0 3px 9px #1a25300b,
-    0 1px 3px #1a253008;
-}
 .toolbar,
 .transport,
 .zoom,
@@ -251,20 +242,6 @@
 :root[data-theme='dark'] .plan-dimension path {
   stroke: #8e9aa9;
 }
-:root[data-theme='dark'] .floating,
-:root[data-theme='dark'] .popup {
-  box-shadow:
-    0 6px 20px #0004,
-    0 1px 3px #0003;
-}
 :root[data-theme='dark'] .north svg path:first-child {
   fill: var(--canvas);
 }
-
-/* Screen-only annotations use CSS, never theme-dependent attributes inside
-   the SVG cloned for standalone exports. */
-:root[data-theme='dark'] .plan-dimension text {fill:#c5ced7}
-:root[data-theme='dark'] .plan-dimension path {stroke:#8e9aa9}
-:root[data-theme='dark'] .floating,
-:root[data-theme='dark'] .popup {box-shadow:0 6px 20px #0004,0 1px 3px #0003}
-:root[data-theme='dark'] .north svg path:first-child {fill:var(--canvas)}

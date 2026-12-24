@@ -5,7 +5,8 @@ import { defaults, evaluate, type Plan } from '../solver/optimize.ts'
 import { path } from '../wallPaths.ts'
 import { assignRoom, moveSite, nearest, site } from './examples.ts'
 import { Figure, SiteHandle, unit } from './Figure.tsx'
-import { Data, Lesson } from './Lesson.tsx'
+import { Data, Lesson, Slider } from './Lesson.tsx'
+import { Formula } from './Formula.tsx'
 
 const initialProbe = { x: 6.65, y: 3.15 }
 type Props = {
@@ -24,7 +25,8 @@ export function Sites({ plan, change, rooms, selected, pick, reset }: Props) {
     end = site(plan, closest.i),
     scale = unit(plan)
   const id = plan.owner[selected],
-    last = plan.owner.filter((v) => v === id).length === 1
+    count = plan.owner.filter((v) => v === id).length,
+    last = count === 1
   const split = scene.components.filter((n) => n > 1).length
   function moveProbe(p: Point) {
     if (inside(p, plan.outline)) setProbe(p)
@@ -91,6 +93,19 @@ export function Sites({ plan, change, rooms, selected, pick, reset }: Props) {
           Every site belongs to a room. Add up that room’s cells to find its area. A boundary between two
           cells of the same room is <strong>not a wall</strong>.
         </p>
+        <Formula
+          name="rooms"
+          result={
+            <>
+              <span>
+                {plan.rooms[id].name} · {count} {count === 1 ? 'cell' : 'cells'}
+              </span>
+              <b>{scene.areas[id].toFixed(2)} m²</b>
+            </>
+          }
+        >
+          For room r, Iᵣ lists its sites. Each Cᵢ is a cell, and |Cᵢ| is its area.
+        </Formula>
         <div className="ownership" role="group" aria-label="Assign selected site to a room">
           <div className="label-line">
             <b>Site {selected + 1} belongs to</b>
@@ -121,6 +136,22 @@ export function Sites({ plan, change, rooms, selected, pick, reset }: Props) {
               ? 'One color appears in separate pieces. Coverage alone does not keep rooms connected.'
               : 'Switch the selected dot to another room. The walls change, but the floor stays covered.'}
         </p>
+        <details>
+          <summary>How is each cell measured?</summary>
+          <Formula
+            name="polygon"
+            result={
+              <>
+                <span>
+                  Site {selected + 1} · {scene.cells[selected].vertices.length} vertices
+                </span>
+                <b>{scene.cells[selected].area.toFixed(2)} m²</b>
+              </>
+            }
+          >
+            Walk around the N vertices in order. Pair the last vertex with the first to close the polygon.
+          </Formula>
+        </details>
       </Lesson>
     )
   return (
@@ -142,17 +173,23 @@ export function Sites({ plan, change, rooms, selected, pick, reset }: Props) {
         Each dot is a <strong>site</strong>. Every point on the floor belongs to its nearest site. The region
         it owns is a <strong>Voronoi cell</strong>.
       </p>
-      <p>
-        The teal outline marks the cell containing the probe. Its edges are either the building outline or
-        points where two sites are equally close.
-      </p>
+      <Formula
+        name="nearest"
+        result={
+          <>
+            <span>Site {closest.i + 1} · lowest score</span>
+            <b>{(closest.dist ** 2).toFixed(3)} m²</b>
+          </>
+        }
+      >
+        The probe is x and site i is at pᵢ. The smallest squared distance selects the teal cell.
+      </Formula>
       <div className="probe-control">
         <label className="label-line" htmlFor="probe-x">
           Sweep the probe <span>{probe.x.toFixed(1)} m from left</span>
         </label>
-        <input
+        <Slider
           id="probe-x"
-          type="range"
           min="0.05"
           max={probe.y < 1.5 ? 7.95 : 11.95}
           value={probe.x}
@@ -171,10 +208,10 @@ export function Sites({ plan, change, rooms, selected, pick, reset }: Props) {
           bisector closer to this site. Repeated clipping gives the cell. Comparing squared distances gives
           the same winner without a square root.
         </p>
-        <p>
-          For a point x and site p, the score is (x₁ − p₁)² + (x₂ − p₂)². At this probe the smallest score is{' '}
-          <b>{(closest.dist ** 2).toFixed(3)} m²</b>.
-        </p>
+        <Formula name="cell">
+          For a point inside the footprint, compare site i with every other site j. Equal minimum scores mark
+          a shared boundary.
+        </Formula>
       </details>
       <p className="key-tip">Keyboard: focus a site and use the arrow keys. Hold Shift for larger steps.</p>
     </Lesson>

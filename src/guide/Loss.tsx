@@ -1,40 +1,39 @@
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { evaluate, type Diagram, type Plan, type Link } from '../solver/optimize.ts'
 import { line } from '../wallPaths.ts'
 import { site } from './examples.ts'
 import { Figure, unit } from './Figure.tsx'
-import { Data, Lesson } from './Lesson.tsx'
+import { Data, Lesson, Slider } from './Lesson.tsx'
+import { Formula, weightedLoss } from './Formula.tsx'
 import { breakdown, initialWeights, lessonSettings, type Term, type Weights } from './solver.ts'
 
-const explanations: Record<Term, { equation: ReactNode; detail: string; tryIt: string }> = {
+const explanations: Record<Term, { symbols: string; detail: string; tryIt: string }> = {
   area: {
-    equation: 'm Σᵣ (Aᵣ / S − Tᵣ / T)²',
+    symbols: 'For each of m rooms, compare its measured share Aᵣ/S with its target share Tᵣ/T.',
     detail:
-      'S is the total floor area (90 m² here). For each of m rooms, compare its area Aᵣ as a fraction of S with its target Tᵣ as a fraction of the total target T. Squaring makes a double-sized error cost four times as much.',
+      'S is the floor area and T is the sum of all targets. Both are 90 m² in this example. Doubling one share error quadruples its contribution.',
     tryIt: 'The area errors are squared, so large mismatches count more.',
   },
   wall: {
-    equation: '(0.05 / √S) Σₑ [h(Δx) + h(Δy)]',
+    symbols:
+      'W contains interior wall segments. Lₑ adds the smoothed horizontal and vertical spans of segment e. S is floor area.',
     detail:
-      'S is the floor area. Δx and Δy are the horizontal and vertical changes along each interior edge. Here h(t) = √(t² + ε²) − ε, with ε = 0.0008√S. This smooths the corner of |t|. At equal Euclidean length, a diagonal usually costs more than a horizontal or vertical wall.',
+      'The function h smooths the corner of the absolute value at zero. At equal Euclidean length, a diagonal usually costs more than a horizontal or vertical wall.',
     tryIt:
       'Teal marks the interior edges being charged. The building perimeter and seams within a room cost nothing.',
   },
   topology: {
-    equation: 'Σ₍ᵢ,ⱼ₎ ‖pᵢ − pⱼ‖² / S',
+    symbols: 'P lists the site pairs pulled together. Divide their total squared distance by floor area S.',
     detail:
-      'S is the floor area. Each pair contributes its squared distance divided by S. For a split room, the largest group by site count attracts the other pieces. For each missing link, the closest sites of the two main groups attract. This penalty can switch abruptly when a link appears.',
+      'For a split room, the largest group by site count attracts the other pieces. For each missing link, the closest sites of the two main groups attract. This penalty can switch abruptly when a link appears.',
     tryIt:
       'Purple dashes connect sites pulled together by a missing link or a split room. A shared wall must reach 0.01√S metres to count here.',
   },
   lloyd: {
-    equation: (
-      <>
-        (n / S²) Σᵢ ∫<sub>Cᵢ</sub> ‖x − pᵢ‖² dx
-      </>
-    ),
+    symbols:
+      'For n sites on floor area S, integrate the squared distance from each point x in cell Cᵢ to site pᵢ.',
     detail:
-      'For n sites on floor area S, integrate the squared distance from each floor point x in cell Cᵢ to its site pᵢ. The gradient points away from the cell centroid, so descent pulls the site toward it. The solver integrates over polygon cells, not a grid.',
+      'The gradient points away from the cell centroid, so descent pulls the site toward it. The solver integrates over polygon cells, not a grid.',
     tryIt:
       'The crosses are cell centroids. This regularizer spreads sites out; it does not prescribe the room areas.',
   },
@@ -148,7 +147,7 @@ export function Loss({
       )}
       <div className="loss-total">
         <div>
-          <b>Weighted loss · Σ wᵢ Eᵢ</b>
+          <b>Weighted loss {weightedLoss}</b>
           <strong aria-live="polite">{scene.loss.toFixed(5)}</strong>
         </div>
         <div className="loss-stack" aria-hidden="true">
@@ -182,7 +181,8 @@ export function Loss({
     >
       <p>
         Loss is the score the optimizer tries to reduce. Each term measures one kind of mismatch. Multiply
-        each by its <strong>weight</strong>, then add the four contributions.
+        each penalty by its <strong>weight</strong> and add the four contributions. Select a term to see its
+        formula.
       </p>
       <div className="loss-picker" role="group" aria-label="Explore a loss term">
         {parts.map((t, i) => (
@@ -197,9 +197,8 @@ export function Loss({
         <label htmlFor="loss-weight" className="label-line">
           {current.name} weight <b>{weight.toFixed(2)}</b>
         </label>
-        <input
+        <Slider
           id="loss-weight"
-          type="range"
           min={0}
           max={current.max}
           step={0.05}
@@ -207,7 +206,19 @@ export function Loss({
           onChange={(e) => setWeights({ ...weights, [key]: +e.target.value })}
         />
       </div>
-      <p>{current.help}</p>
+      <Formula
+        name={key}
+        result={
+          <>
+            <span>
+              {raw.toFixed(5)} × {weight.toFixed(2)}
+            </span>
+            <b>≈ {weighted.toFixed(5)}</b>
+          </>
+        }
+      >
+        {info.symbols}
+      </Formula>
       <p className="aside-text">
         {key === 'area' && (
           <>
@@ -222,12 +233,12 @@ export function Loss({
       </p>
       <details>
         <summary>How this term is calculated</summary>
-        <div className="equation">{info.equation}</div>
+        {key === 'wall' && <Formula name="smoothing" />}
         <p>{info.detail}</p>
-        <p>
-          These are the unweighted penalties used by the browser solver. The total gradient is the same
-          weighted sum of their gradients. Opposing terms can partly cancel.
-        </p>
+        <Formula name="objective">
+          The index k runs over area, walls, connectivity and site spacing. Each fixed weight scales both the
+          penalty and its gradient. Opposing gradients can partly cancel.
+        </Formula>
       </details>
       <p className="key-tip">
         {scene.loss === 0

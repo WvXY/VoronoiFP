@@ -26,9 +26,9 @@ Use the moon or sun in the header to switch between dark and light. The adjacent
 
 ## Interactive paper guide
 
-Choose **Learn** in the editor, Experimental, or Help. The guide opens in place, pauses editor playback and leaves your workspace mounted. Use **Return** or Escape to resume editing. Link directly to `/#learn/methods` or `/#learn/loss`. Existing standalone `/guide/` bookmarks also work.
+Choose **Learn** in the editor, Experimental, or Help. Pick a chapter on the left (across the top on small screens), interact with the drawing and adjust the lesson controls. Choose **The paper** to read the reference without resetting the current example. **Return** or Escape restores the workspace you came from; **Editor** and **Experimental** switch workspaces directly. Editor playback pauses while learning. Link directly to `/#learn/methods` or `/#learn/loss`. Existing standalone `/guide/` bookmarks also work.
 
-The seven chapters cover nearest sites, grouping cells, changing neighbors, explicit vs. implicit representations, the four loss functions, a gradient check and optimizer replay. Your first two chapters’ layout and chapter 5’s weights feed the replay in chapter 7. Use **Inside one optimizer step** to compare the actual gradient with the Adam update. The teaching examples and their worker are independent of the saved editor project.
+The seven chapters cover nearest sites, grouping cells, changing neighbors, explicit vs. implicit representations, the four loss functions, a gradient check and optimizer replay. Your first two chapters’ layout and chapter 5’s weights feed the replay in chapter 7. Each chapter pairs numbered equations with values from the diagram. In **Loss functions**, select a term to see its formula and weighted contribution. Expand **Check the derivative** in Gradients or **Inside one optimizer step** in Optimization for the finite-difference and Adam calculations. The equations use native MathML without an external typesetting service. The teaching examples and their worker are independent of the saved editor project.
 
 The [Vite configuration](vite.config.ts) builds both the studio and the guide. Deploy the entire output directory, including `guide/index.html` and all hashed assets. No route rewrite or server is required beyond static hosting.
 

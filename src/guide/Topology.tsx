@@ -3,7 +3,8 @@ import { defaults, evaluate } from '../solver/optimize.ts'
 import { line } from '../wallPaths.ts'
 import { flipPlan, site } from './examples.ts'
 import { Figure, Stamp, unit } from './Figure.tsx'
-import { Data, Lesson } from './Lesson.tsx'
+import { Data, Lesson, Slider } from './Lesson.tsx'
+import { Formula } from './Formula.tsx'
 
 export function Topology() {
   const [gap, move] = useState(3)
@@ -57,15 +58,7 @@ export function Topology() {
         <label htmlFor="gap" className="label-line">
           A–B spacing <b>{gap.toFixed(1)} m</b>
         </label>
-        <input
-          id="gap"
-          type="range"
-          min="2"
-          max="8"
-          step="0.1"
-          value={gap}
-          onChange={(e) => move(+e.target.value)}
-        />
+        <Slider id="gap" min="2" max="8" step="0.1" value={gap} onChange={(e) => move(+e.target.value)} />
         <div className="choices">
           {[3, 5, 7].map((d, i) => (
             <button key={d} aria-pressed={gap === d} onClick={() => move(d)}>
@@ -74,6 +67,18 @@ export function Topology() {
           ))}
         </div>
       </div>
+      <Formula
+        name="neighbors"
+        result={
+          <>
+            <span>r = {(gap / 2).toFixed(2)} m</span>
+            <b>h = 2.50 m</b>
+          </>
+        }
+      >
+        In this symmetric example, r and h are half the A–B and C–D spacings. Both walls have zero length when
+        r = h.
+      </Formula>
       <svg
         className="neighbor-graph"
         viewBox="0 0 210 82"

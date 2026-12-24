@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { path, line } from '../wallPaths.ts'
 import { site } from './examples.ts'
 import { compareMethods } from './comparison.ts'
-import { Data, Lesson } from './Lesson.tsx'
+import { Data, Lesson, Slider } from './Lesson.tsx'
+import { Formula } from './Formula.tsx'
 
 export function Methods() {
   const [gap, move] = useState(7),
@@ -105,8 +106,7 @@ export function Methods() {
         <label htmlFor="method-gap" className="label-line">
           A–B spacing <b>{gap.toFixed(1)} m</b>
         </label>
-        <input
-          type="range"
+        <Slider
           id="method-gap"
           min="3"
           max="7"
@@ -132,6 +132,18 @@ export function Methods() {
           {reconnected ? 'C–D reconnected' : 'Reconnect C–D in the wall graph'}
         </button>
       </div>
+      <Formula
+        name="methods"
+        result={
+          <>
+            <span>Explicit {explicitLength.toFixed(2)} m</span>
+            <b>Implicit {(edge?.length ?? 0).toFixed(2)} m</b>
+          </>
+        }
+      >
+        The explicit edge joins v₁ and v₂. An implicit wall lies on the bisector of pᵢ and pⱼ, where no other
+        site is closer.
+      </Formula>
       <p role="status" className="aside-text">
         {needsEdit
           ? 'The explicit graph stopped at the four-way junction. Reconnect it to insert C–D. The Voronoi diagram has already made the switch.'

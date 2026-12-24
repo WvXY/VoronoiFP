@@ -19,6 +19,7 @@
   gap: 6px;
   font-size: 12.5px;
 }
+.workspace-switch .guide-link[aria-current],
 .workspace-switch button[aria-pressed='true'] {
   background: var(--floating);
   color: var(--dark);
@@ -48,7 +49,7 @@
   height: 30px;
   border-radius: 7px;
 }
-.workspace-switch .guide-link:hover {
+.workspace-switch a.guide-link:hover {
   background: var(--floating);
   color: var(--accent-text);
 }
@@ -182,30 +183,6 @@
   }
 }
 
-/* Leave the project title as the flexible item in the editor header. */
-.header > .relative { min-width: 0; }
-.header .project { max-width:calc(100% + 12px); }
-.header .history, .header .actions, .header .brand { flex-shrink:0; }
-@media (max-width: 1180px) {
-  .header { gap:12px; padding-inline:15px; }
-  .header .actions {gap:6px}
-}
-@media (max-width: 880px) {
-  .lab-header .workspace-switch { margin-right:auto; }
-}
-@media (max-width: 510px) {
-  .header {gap:7px;padding-inline:9px}
-  .header .actions {gap:4px}
-  .header .theme-switch button {width:30px;height:32px}
-  .header .theme-switch label {height:32px}
-}
-@media(max-width:380px){
-  .lab-header .brand {display:none}
-}
-@media(max-width:335px){
-  .header.lab-header .workspace-switch button,.header.lab-header .guide-link {padding-inline:5px}
-}
-
 .toolbar .house-launch,
 .lab-layers .house-launch {
   height: 34px;
@@ -215,10 +192,19 @@
   gap: 5px;
   font-weight: 620;
 }
-.house-launch:hover { color: var(--active-hover); box-shadow: inset 0 0 0 1px currentColor; }
+.house-launch:hover {
+  color: var(--active-hover);
+  box-shadow: inset 0 0 0 1px currentColor;
+}
 @media (max-width: 735px) {
-  .toolbar .house-launch { height: 32px; padding: 0 7px; }
+  .toolbar .house-launch {
+    height: 32px;
+    padding: 0 7px;
+  }
 }
 @media (max-width: 400px) {
-  .toolbar .house-launch svg, .lab-layers button:not(.house-launch) svg { display: none; }
+  .toolbar .house-launch svg,
+  .lab-layers button:not(.house-launch) svg {
+    display: none;
+  }
 }

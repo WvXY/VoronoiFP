@@ -10,7 +10,7 @@ import {
   steps,
   terms,
 } from '../src/guide/solver.ts'
-import { defaults, evaluate } from '../src/solver/optimize.ts'
+import { adamStep, defaults, evaluate, learningRate } from '../src/solver/optimize.ts'
 import { area, inside, distance, project } from '../src/solver/geometry.ts'
 import { preset } from '../src/plans.ts'
 
@@ -197,6 +197,26 @@ test('the formulas in the guide reproduce all four normalized penalties', () => 
     raw.topology,
     pairs.reduce((n, [i, j]) => n + distance(site(p, i), site(p, j)) ** 2 / s.total, 0),
   )
+})
+
+test('the guide’s bias-corrected Adam formula matches each proposed step across rate decay', () => {
+  const settings = lessonSettings([]),
+    scale = Math.sqrt(90) / 12
+  const moments = { first: [0], second: [0] }
+  let m = 0,
+    v = 0,
+    q = 2
+  for (let t = 1; t <= steps; t++) {
+    const g = 0.02 * (q - 4)
+    m = 0.9 * m + 0.1 * g
+    v = 0.999 * v + 0.001 * g * g
+    const eta = settings.learningRate * scale * (t <= 72 ? 1 : 0.1)
+    const alpha = (eta * Math.sqrt(1 - 0.999 ** t)) / (1 - 0.9 ** t)
+    const expected = q - (alpha * m) / (Math.sqrt(v) + 1e-10)
+    const [actual] = adamStep([q], [g], moments, t, learningRate(settings, scale, t - 1))
+    near(actual, expected)
+    q = actual
+  }
 })
 
 test('turning off connectivity changes the replay rather than just hiding a score', () => {

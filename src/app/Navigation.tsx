@@ -11,11 +11,11 @@ function LearnLink() {
 }
 
 export function WorkspaceSwitch({
-  experimental,
+  active,
   edit,
   explore,
 }: {
-  experimental: boolean
+  active: 'editor' | 'experimental' | 'learn'
   edit: () => void
   explore: () => void
 }) {
@@ -26,14 +26,21 @@ export function WorkspaceSwitch({
         <span>VoronoiFP</span>
       </div>
       <nav className="workspace-switch" aria-label="Workspace">
-        <button aria-pressed={!experimental} onClick={edit}>
+        <button aria-pressed={active === 'editor'} onClick={edit}>
           Editor
         </button>
-        <button aria-pressed={experimental} onClick={explore}>
+        <button aria-pressed={active === 'experimental'} onClick={explore}>
           <FlaskConical />
           Experimental
         </button>
-        <LearnLink />
+        {active === 'learn' ? (
+          <span className="guide-link" aria-current="page">
+            <BookOpen size={16} />
+            Learn
+          </span>
+        ) : (
+          <LearnLink />
+        )}
       </nav>
     </>
   )

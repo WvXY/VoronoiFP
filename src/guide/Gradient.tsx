@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { ArrowRight } from 'lucide-react'
 import { gradientMin, gradientMax, site, slopeAt } from './examples.ts'
 import { Figure, Stamp, unit } from './Figure.tsx'
-import { Data, Lesson } from './Lesson.tsx'
+import { Data, Lesson, Slider } from './Lesson.tsx'
+import { Formula } from './Formula.tsx'
 
 const initial = 2
 const signed = (n: number) => (Math.abs(n) < 0.000005 ? '0.00000' : `${n > 0 ? '+' : ''}${n.toFixed(5)}`)
@@ -63,17 +64,24 @@ export function Gradient() {
         Room A needs <strong>36 m²</strong>. Its wall lies halfway between the two sites. Move A one metre to
         the right and the wall moves half a metre. The room is 6 m deep, so it gains <strong>3 m²</strong>.
       </p>
-      <p className="aside-text">
-        The gradient tells us how fast loss changes with each coordinate. Here only x can move, so the
-        gradient is a single slope. This example isolates the area term, independent of your other weights.
-      </p>
+      <Formula
+        name="gradient"
+        result={
+          <>
+            <span>x = {x.toFixed(2)} m</span>
+            <b>Slope {signed(derivative)}</b>
+          </>
+        }
+      >
+        Only x moves. Here A is room A’s area in m² and E is the two-room area penalty, independent of the
+        other weights.
+      </Formula>
       <div className="range-field">
         <label htmlFor="site-x" className="label-line">
           Site A position <b>{x.toFixed(2)} m</b>
         </label>
-        <input
+        <Slider
           id="site-x"
-          type="range"
           min={gradientMin}
           max={gradientMax}
           step="any"
@@ -93,18 +101,31 @@ export function Gradient() {
       <details>
         <summary>Check the derivative</summary>
         <p>
-          With the other weights off, the browser’s two-room loss is E = 4((A − 36) / 60)². Here A = 6(x + 8)
-          / 2. By the chain rule, dE/dx = 8(A − 36) × 3 / 60².
+          Both rooms have equal and opposite area errors. Summing the two squared errors and multiplying by
+          the room count gives the factor 4. Substituting A(x) and differentiating gives the slope above.
         </p>
-        <p>
-          Analytic: <b>{signed(derivative)}</b>
-          <br />
-          Finite difference: <b>{signed(difference)}</b>
-        </p>
-        <p>
-          We compare the solver gradient with the slope between x − 0.0001 and x + 0.0001. This demo uses a
-          plain descent step, not Adam.
-        </p>
+        <Formula
+          name="difference"
+          result={
+            <>
+              <span>Analytic {signed(derivative)}</span>
+              <b>Estimate {signed(difference)}</b>
+            </>
+          }
+        >
+          Compare the loss on either side of x using h = 0.0001 m.
+        </Formula>
+        <Formula
+          name="descent"
+          result={
+            <>
+              <span>Next position</span>
+              <b>{next.toFixed(3)} m</b>
+            </>
+          }
+        >
+          This example uses plain gradient descent, not Adam. Steps within 0.005 m of the optimum snap to 4 m.
+        </Formula>
       </details>
     </Lesson>
   )

@@ -105,3 +105,63 @@ button.icon svg {
 .relative {
   position: relative;
 }
+
+/* Shared by the editor, Experimental and the interactive guide. */
+.floating,
+.popup {
+  background: var(--floating);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow:
+    0 3px 9px #1a25300b,
+    0 1px 3px #1a253008;
+}
+:root[data-theme='dark'] .floating,
+:host([data-theme='dark']) .floating,
+:root[data-theme='dark'] .popup {
+  box-shadow:
+    0 6px 20px #0004,
+    0 1px 3px #0003;
+}
+input[type='range'] {
+  margin: 0;
+  padding: 0;
+  appearance: none;
+  background: transparent;
+  width: 100%;
+  min-width: 0;
+  cursor: pointer;
+  height: 18px;
+  display: block;
+  --track: linear-gradient(to right, var(--accent) var(--progress), var(--track-bg) var(--progress));
+  --thumb: 0 0 0 1px #0001, 0 1px 3px #0002;
+}
+input[type='range']::-webkit-slider-runnable-track {
+  background: var(--track);
+  height: 4px;
+  border-radius: 4px;
+}
+input[type='range']::-moz-range-track {
+  background: var(--track);
+  height: 4px;
+  border-radius: 4px;
+}
+input[type='range']::-webkit-slider-thumb {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  margin-top: -5px;
+  background: white;
+  border: 2px solid var(--accent);
+  box-shadow: 0 1px 3px #0002;
+}
+input[type='range']::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: white;
+  border: 2px solid var(--accent);
+  box-shadow: 0 1px 3px #0002;
+}

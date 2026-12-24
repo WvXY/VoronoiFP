@@ -113,6 +113,7 @@
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
-:root[data-theme='dark'] .theme-switch button {
+:root[data-theme='dark'] .theme-switch button,
+:host([data-theme='dark']) .theme-switch button {
   color: #ffd08b;
 }

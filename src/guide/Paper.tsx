@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ArrowUpRight, BookOpen, Check, Copy } from 'lucide-react'
 import { paper, paperUrl } from '../shared/paper.ts'
+import { Formula } from './Formula.tsx'
 
 const citation = `${paper.authors.join(', ')}. “${paper.title}.” ${paper.venue}. The Eurographics Association. ${paperUrl}`
 
@@ -62,11 +63,14 @@ export function Paper() {
         <section>
           <h3>Where does the gradient come from?</h3>
           <p>
-            A wall between sites <i>p</i> and <i>q</i> lies on the bisector{' '}
-            <span className="math">‖x − p‖² = ‖x − q‖²</span>. At a junction, a second bisector or the
-            building outline supplies the other condition. Differentiate these conditions to relate a moving
-            site to a moving vertex.
+            A wall point x is equally far from its two sites. At a junction, a second bisector or the building
+            outline supplies a second constraint. Write these together as F(x, q) = 0, where q is one site
+            coordinate.
           </p>
+          <Formula name="junction">
+            Jₓ is the matrix of derivatives of F with respect to x. When it is invertible, solving this linear
+            system gives the motion of the junction as q changes.
+          </Formula>
           <p>
             This relation is local. When a contact appears or disappears, the equations can change. The
             optimizer can get stuck, and a smaller loss does not guarantee every requested connection.
