@@ -1,0 +1,116 @@
+import { useMemo, useState } from 'react'
+import { defaultSmoothness } from '../../../solver/optimize.ts'
+import { line } from '../../../wallPaths.ts'
+import { points } from '../session.ts'
+import { Stage } from '../Stage.tsx'
+import type { StudyProps } from '../types.ts'
+import { compare, reference } from './model.ts'
+
+const pair = (a: number, b: number) => `${+a.toPrecision(3)} → ${+b.toPrecision(3)}`
+
+function slider(label: string, value: number, min: number, set: (n: number) => void) {
+  return (
+    <label>
+      {label} · {value}%
+      <input type="range" min={min} max={100} step={5} value={value} onChange={(e) => set(+e.target.value)} />
+    </label>
+  )
+}
+
+export default function Curvature(s: StudyProps) {
+  const {
+    plan,
+    settings,
+    brief: { door },
+  } = s
+  const [smoothness, setSmoothness] = useState(settings.wallSmoothness ?? defaultSmoothness)
+  const [budget, setBudget] = useState(80)
+  const [optimized, show] = useState(true)
+  const [handles, toggle] = useState(true)
+  const base = useMemo(
+    () => reference(plan, { ...settings, wallSmoothness: smoothness }),
+    [plan, settings, smoothness],
+  )
+  const result = useMemo(() => compare(base, door, budget / 100), [base, door, budget])
+  const smoothing = slider('Reference smoothing', smoothness, 5, setSmoothness)
+  if (!result)
+    return (
+      <Stage data={s} hint="No curved reference available at this setting.">
+        {smoothing}
+        <p>
+          Try lower smoothing to retain more bends, or open Department Hall. Straight partitions alone have no
+          tangents to adjust.
+        </p>
+      </Stage>
+    )
+  const { before, after, moved } = result
+  const view = optimized ? after : before
+  const size = Math.sqrt(view.scene.total) / 500
+  return (
+    <Stage
+      data={s}
+      scene={view.scene}
+      furniture={false}
+      hideNetwork
+      hideObstacles
+      hint="Zoom in to compare bends. Green spans fit an interior door."
+      overlay={
+        <>
+          <path d={view.doors.map(line).join('')} stroke="#008164" strokeWidth={4 * size} />
+          {handles &&
+            view.curves.map(({ a, control, b }, i) => (
+              <g key={i} stroke="#8f321c" strokeWidth={size}>
+                <polyline
+                  points={points([a, control, b])}
+                  strokeDasharray={`${3 * size} ${2 * size}`}
+                  fill="none"
+                />
+                <circle cx={control.x} cy={control.y} r={3 * size} fill="#8f321c" />
+                {[a, b].map((p, j) => (
+                  <circle key={j} cx={p.x} cy={p.y} r={2.5 * size} fill="white" />
+                ))}
+              </g>
+            ))}
+        </>
+      }
+      metrics={[
+        ['Curvature TV · m⁻¹', pair(before.variation, after.variation)],
+        ['Min radius · m', pair(before.radius, after.radius)],
+        [`Doors / ${plan.links.length}`, pair(before.doors.length, after.doors.length)],
+        ['Total · ms', pair(before.ms, after.ms)],
+        ['Max area drift · %', pair(before.drift * 100, after.drift * 100)],
+      ]}
+    >
+      <div className="study-row">
+        <button aria-pressed={!optimized} onClick={() => show(false)}>
+          Curved finish
+        </button>
+        <button aria-pressed={optimized} onClick={() => show(true)}>
+          Optimized
+        </button>
+      </div>
+      <button aria-pressed={handles} onClick={() => toggle(!handles)}>
+        Control handles
+      </button>
+      {smoothing}
+      {slider('Spare span budget', budget, 0, setBudget)}
+      <p>
+        Adjusted {moved} of {view.curves.length} bends. Tangencies slide along spare wall lengths, reserving{' '}
+        {door} m for each linked door where possible.
+      </p>
+      <details>
+        <summary>How it works</summary>
+        <p>
+          Gradient descent balances tangent lengths while keeping their product fixed. Junctions stay put and
+          each room retains its area. Both fits allow at most 1.5% drift from the same raw cells.
+        </p>
+        <p>
+          Total variation (TV) sums absolute curvature changes including transitions to straight walls. Total
+          time includes the original fit. Only the first 128 bends are optimized; overlapping control
+          triangles stay fixed.
+        </p>
+      </details>
+      <h3>Curved finish → Optimized</h3>
+    </Stage>
+  )
+}

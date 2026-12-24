@@ -36,6 +36,10 @@ For a Git-connected **Pages** project, use the repository root, framework preset
 
 ## Experimental workspace (not part of the 2024 paper)
 
+[Experimental roadmap and demo](ROADMAP.md) · [Edit or remove studies](src/experimental/studies/README.md)
+
+**Experimental → Layouts** contains the original layout search and furniture tools. Select a preview, then open **Studies** to explore 11 optional prototypes on it. **Manage** hides or restores individual studies in this browser. Try **Department Hall → Experimental → Studies → Boundaries → Open all**, then reserve a loop in **Circulation** and compare **Visibility** and **Visitor simulation**. Pin results before changing shared layers. **Reset studies** clears these temporary changes. Study outputs never overwrite the editor plan.
+
 Select **Experimental** in the header (bottom bar on small screens). It pauses the editor and reads the visible layout. Leaving via **Editor** discards the temporary brief and previews. **Apply layout** sends the selected generators and ownership back as one undoable edit, with the editor's own wall finishing, autosave and export behavior. No experimental terms are added to the editor's solver, timeline or saved project format.
 
 - Set an entrance room, required straight door span, clear square size, furniture gap and walkway width. Click a room or select it under **Room rules** to edit its furniture, require a 1.5 m exterior segment (optionally facing south), or prohibit contact with another room. Expand **Plan checks** to see individual results. Editing the brief rechecks all previews without rerunning the floor-plan search.
@@ -64,6 +68,6 @@ Interactive runs use a Web Worker with one outstanding batch. The UI retains coo
 
 ## Reference
 
-Xuanyu Wu, Kenji Tojo, and Nobuyuki Umetani. “[Free-form Floor Plan Design using Differentiable Voronoi Diagram](https://doi.org/10.2312/pg.20241296).” *Pacific Graphics 2024*. The Eurographics Association. DOI: `10.2312/pg.20241296`.
+Xuanyu Wu, Kenji Tojo, and Nobuyuki Umetani. “[Free-form Floor Plan Design using Differentiable Voronoi Diagram](https://doi.org/10.2312/pg.20241296).” _Pacific Graphics 2024_. The Eurographics Association. DOI: `10.2312/pg.20241296`.
 
 The [upstream MIT notice](public/LICENSE.txt) and [dependency notices](public/THIRD-PARTY-NOTICES.txt) are shipped with the site.

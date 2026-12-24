@@ -48,7 +48,7 @@ export function Thumbnail({ view: { plan, scene } }: { view: View }) {
   )
 }
 
-function Footprint({ piece, gap, room }: { piece: Placement; gap: number; room: string }) {
+export function Footprint({ piece, gap, room }: { piece: Placement; gap: number; room: string }) {
   const { item, center, w, h, cos, sin } = piece
   return (
     <g

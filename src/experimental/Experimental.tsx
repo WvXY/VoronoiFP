@@ -17,6 +17,7 @@ import { assess, defaultBrief, type Brief, type Rule, type Report } from './chec
 import { items, maxItems, suggested, type Item } from './furniture.ts'
 import { finishedLayout, type Choice } from './search.ts'
 import { Preview, Thumbnail, type View } from './Preview.tsx'
+import { Studies } from './studies/Studies.tsx'
 import './experimental.css'
 
 function Requirements({
@@ -374,7 +375,7 @@ export default function Experimental({
       fail()
     }
   }
-  return (
+  const layouts = (
     <main className="lab">
       <Requirements
         plan={plan}
@@ -464,5 +465,19 @@ export default function Experimental({
       </section>
       <Inspector view={view} select={select} />
     </main>
+  )
+  return (
+    <Studies
+      view={view}
+      alternatives={views}
+      settings={settings}
+      room={room}
+      selectRoom={select}
+      brief={brief}
+      seed={seed}
+      busy={!!busy}
+    >
+      {layouts}
+    </Studies>
   )
 }

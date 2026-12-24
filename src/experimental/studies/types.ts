@@ -1,0 +1,62 @@
+import type { ComponentType, ReactNode } from 'react'
+import type { Point } from '../../solver/geometry.ts'
+import type { Plan, Settings } from '../../solver/optimize.ts'
+import type { Layout } from '../../solver/straighten.ts'
+import type { Brief, Report } from '../checks.ts'
+import type { Placement } from '../furniture.ts'
+import type { Box } from '../walkways.ts'
+
+export type Material = 'solid' | 'glass' | 'open' | 'virtual'
+export type Network = { points: Point[]; width: number; loop: boolean }
+export type Fixture = Placement & { id: string; room: number }
+export type Barrier = {
+  a: Point
+  b: Point
+  pair: string
+  material: Material
+  blocksMotion: boolean
+  blocksSight: boolean
+}
+// Optional experiments exchange only plain geometry through this session.
+// Defaults stay neutral when the module supplying a layer isn't installed.
+export type Environment = {
+  materials: Record<string, Material>
+  network: Network | null
+  obstacles: Box[]
+  moved: Record<string, Box>
+}
+export type StudyView = { title: string; plan: Plan; scene: Layout; report: Report }
+export type StudyProps = StudyView & {
+  settings: Settings
+  brief: Brief
+  seed: number
+  alternatives: StudyView[]
+  room: number
+  selectRoom: (room: number) => void
+  env: Environment
+  update: (patch: Partial<Environment>) => void
+  fixtures: Fixture[]
+  // Includes solid perimeter. Interior spans are split around usable doors.
+  walls: Barrier[]
+  // Snapshots are plain labels/values, never a second copy of the plan.
+  baseline?: Record<string, string>
+  pin?: (values?: Record<string, string>) => void
+}
+export type StudyModule = { default: ComponentType<StudyProps> }
+export type StageProps = {
+  data: StudyProps
+  children: ReactNode
+  metrics?: [string, ReactNode][]
+  hint?: string
+  overlay?: ReactNode
+  underlay?: ReactNode
+  roomPicker?: boolean
+  onPoint?: (point: Point) => void
+  // Optionally show an experiment's proposed geometry instead of the source.
+  plan?: Plan
+  scene?: Layout
+  furniture?: Fixture[] | false
+  hideWalls?: boolean
+  hideNetwork?: boolean
+  hideObstacles?: boolean
+}
