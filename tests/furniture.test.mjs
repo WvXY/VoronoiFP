@@ -1,0 +1,146 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { readFileSync } from 'node:fs'
+import { example, rectangle } from '../src/plans.ts'
+import { defaults, evaluate, planAt } from '../src/solver/optimize.ts'
+import { readPlan } from '../src/files.ts'
+import { facades, roomSpace } from '../src/experimental/space.ts'
+import { furnish, suggested, maxItems } from '../src/experimental/furniture.ts'
+import { fits, offset, overlap, landing, routes } from '../src/experimental/walkways.ts'
+import { assess, defaultBrief } from '../src/experimental/checks.ts'
+import { finishedLayout } from '../src/experimental/search.ts'
+
+function suite(height = 5, rotation = 0) {
+  const p = rectangle('Two rooms', 12, height, 2)
+  const rotate = ({ x, y }) => ({
+    x: x * Math.cos(rotation) - y * Math.sin(rotation),
+    y: x * Math.sin(rotation) + y * Math.cos(rotation),
+  })
+  const plan = {
+    ...p,
+    owner: [0, 1],
+    xy: [3, 9].flatMap((x) => Object.values(rotate({ x, y: height / 2 }))),
+    outline: p.outline.map(rotate),
+  }
+  const scene = evaluate(plan, defaults),
+    outside = facades(plan, scene)[0]
+  const space = roomSpace(plan, scene, 0, outside)
+  return { plan, space, doors: [outside.at(-1), scene.walls[0]] }
+}
+
+test('suggestions reflect room name, available area and type, without sharing mutable lists', () => {
+  const room = { icon: 'pen', name: 'Guest Room', target: 12 }
+  const set = suggested(room)
+  assert.deepEqual(set, ['bed', 'nightstand', 'wardrobe'])
+  set.pop()
+  assert.equal(suggested(room).length, 3)
+  assert.equal(suggested({ ...room, target: 18 }).length, 4)
+  assert.deepEqual(suggested({ ...room, name: 'Entry' }), [])
+  assert.deepEqual(suggested({ ...room, name: 'Retail', target: 220 }), Array(maxItems).fill('display'))
+})
+
+test('the bed follows an oblique wall with nightstands at both sides of its headboard', () => {
+  const { space } = suite(5, Math.PI / 6)
+  const set = ['bed', 'nightstand', 'nightstand', 'wardrobe']
+  const result = furnish(space, set, [], 1, 0.35, 0.75)
+  const [bed, left, right] = result.pieces
+  assert.ok(result.pieces.every(Boolean))
+  assert.ok(Math.min(Math.abs(bed.cos), Math.abs(bed.sin)) > 0.45)
+  const sides = [left, right].map(
+    (p) => (p.center.x - bed.center.x) * bed.cos + (p.center.y - bed.center.y) * bed.sin,
+  )
+  assert.ok(sides[0] * sides[1] < 0)
+  for (const p of [left, right]) {
+    const delta = (p.center.y - bed.center.y) * bed.cos - (p.center.x - bed.center.x) * bed.sin
+    assert.ok(Math.abs(delta - (p.h - bed.h) / 2) < 1e-6)
+  }
+  for (const p of result.pieces) assert.ok(fits(space, p, 0.35))
+})
+
+test('rearranging one room changes the placement deterministically and preserves desk-chair orientation', () => {
+  const { space } = suite()
+  const place = (variant) => furnish(space, ['desk', 'chair', 'shelf'], [], 1, 0.35, 0.75, variant).pieces
+  const a = place(0),
+    b = place(1)
+  assert.deepEqual(b, place(1))
+  assert.notDeepEqual(a[0].center, b[0].center)
+  for (const [desk, chair] of [a, b]) {
+    assert.ok(Math.abs(desk.cos * chair.cos + desk.sin * chair.sin + 1) < 1e-8)
+    assert.deepEqual(chair.center, offset(desk, 0, (desk.h + chair.h) / 2 + 0.35))
+  }
+})
+
+test('a through route detours around an obstacle, and a narrow corridor stays unfurnished', () => {
+  function testRoom(h) {
+    const { space, doors } = suite(h),
+      gates = doors.map((d) => landing(space, d, 1))
+    const obstacle = { center: { x: 3, y: h / 2 }, w: 0.5, h: 1.1, cos: 1, sin: 0 }
+    const route = routes(space, gates, [obstacle], 0.75)
+    assert.ok(routes(space, gates, [], 0.75))
+    assert.equal(routes(space, gates, [], 1.1), null)
+    return { route, arrangement: furnish(space, ['utensils'], doors, 1, 0.1, 0.75) }
+  }
+  const wide = testRoom(4),
+    narrow = testRoom(1.6)
+  assert.ok(wide.route[0].some((p) => Math.abs(p.y - 2) > 0.55))
+  assert.ok(wide.arrangement.pieces[0])
+  assert.equal(narrow.route, null)
+  assert.equal(narrow.arrangement.pieces[0], null)
+  assert.equal(narrow.arrangement.paths.length, 1)
+})
+
+test('rotated collisions, gaps and concave wall cuts are not corner-only tests', () => {
+  const a = { center: { x: 2, y: 2 }, w: 3, h: 0.2, cos: 1, sin: 0 }
+  const b = { ...a, cos: Math.SQRT1_2, sin: Math.SQRT1_2 }
+  assert.ok(overlap(a, b))
+  const parallel = { ...a, center: { x: 2, y: 2.5 } }
+  assert.equal(overlap(a, parallel, 0.3), false)
+  assert.equal(overlap(a, parallel, 0.31), true)
+  const { plan } = suite()
+  plan.outline = [
+    [0, 0],
+    [1.9, 0],
+    [1.9, 3],
+    [2.1, 3],
+    [2.1, 0],
+    [12, 0],
+    [12, 5],
+    [0, 5],
+  ].map(([x, y]) => ({ x, y }))
+  const scene = evaluate(plan, defaults),
+    space = roomSpace(plan, scene, 0, facades(plan, scene)[0])
+  assert.equal(fits(space, { ...a, center: { x: 2.5, y: 2 } }), false)
+})
+
+test('all suggested pieces in Modern House and Department Hall respect walls, gaps and door landings', () => {
+  const start = example()
+  const hall = readPlan(readFileSync(new URL('../examples/department-hall.json', import.meta.url), 'utf8'))
+  for (const { plan, settings } of [
+    { plan: planAt(start.plan, start.frames.at(-1)), settings: { ...defaults, wallMode: 'off' } },
+    hall,
+  ]) {
+    const scene = finishedLayout(plan, settings),
+      outside = facades(plan, scene),
+      brief = defaultBrief(plan)
+    const before = structuredClone({ plan, brief })
+    const report = assess(plan, scene, brief)
+    assert.deepEqual({ plan, brief }, before)
+    assert.ok(report.furniture.some((room) => room.placed >= 4))
+    for (const [id, room] of report.furniture.entries()) {
+      const space = roomSpace(plan, scene, id, outside[id])
+      const openings = report.doors
+        .filter((d) => d.pass && d.ids.includes(id))
+        .map((d) => landing(space, d.span, brief.door))
+      assert.equal(room.placed, brief.rules[id].items.length)
+      assert.equal(room.paths.length, Math.max(0, openings.length - 1))
+      room.pieces.forEach((p, i) => {
+        assert.ok(fits(space, p, brief.clearance))
+        assert.ok(!openings.some((d) => overlap(p, d)))
+        assert.ok(!room.pieces.slice(0, i).some((b) => overlap(p, b, brief.clearance)))
+      })
+    }
+    const tooWide = assess(plan, scene, { ...brief, aisle: 1.2 })
+    assert.ok(tooWide.score > report.score)
+    assert.ok(tooWide.checks.some((c) => c.group === 'Walkways' && !c.pass))
+  }
+})

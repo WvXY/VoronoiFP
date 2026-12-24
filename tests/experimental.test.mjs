@@ -39,7 +39,7 @@ test('facade direction, privacy and furniture use the displayed geometry', () =>
     brief = defaultBrief(p)
   brief.rules.forEach((r) => (r.exposure = 'south'))
   brief.rules[0].avoid = 1
-  brief.rules[1].item = 'bed'
+  brief.rules[1].items = ['bed']
   for (const mode of ['off', 'auto']) {
     const scene = finishedLayout(p, { ...defaults, wallMode: mode })
     const report = assess(p, scene, brief)
@@ -48,10 +48,12 @@ test('facade direction, privacy and furniture use the displayed geometry', () =>
       [false, true],
     )
     assert.equal(group(report, 'Keep apart')[0].pass, false)
-    assert.equal(report.furniture[1].pass, false)
+    assert.equal(report.furniture[1].pieces[0], null)
     const tighter = assess(p, scene, { ...brief, clearance: 0.1, width: 2.1 })
-    assert.equal(tighter.furniture[1].pass, true)
-    assert.equal(tighter.furniture[1].w, 2)
+    const bed = tighter.furniture[1].pieces[0]
+    assert.ok(bed)
+    assert.equal(bed.h, 2)
+    assert.equal(Math.abs(bed.sin), 1)
     assert.ok(group(tighter, 'Clear square').every((c) => !c.pass))
   }
 })

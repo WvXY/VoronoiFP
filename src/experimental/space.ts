@@ -67,7 +67,7 @@ export function roomSpace(plan: Plan, scene: Layout, id: number, outside: Span[]
     }
   const within = (p: Point) => (rings ? contains(rings, p) : cells.some((c) => inside(p, c.vertices)))
   const starts = candidates.filter(within)
-  return function fit(w: number, h: number, landings: Point[] = []) {
+  function fit(w: number, h: number) {
     let center = starts[0] ?? { x: box.x, y: box.y },
       scale = 0
     function test(p: Point) {
@@ -75,13 +75,6 @@ export function roomSpace(plan: Plan, scene: Layout, id: number, outside: Span[]
       for (const edge of borders) {
         size = Math.min(size, limit(p, edge, w, h))
         if (size <= scale) return
-      }
-      // Reserve a 90 cm square centered on each proposed doorway.
-      for (const q of landings) {
-        size = Math.min(
-          size,
-          2 * Math.max((Math.abs(p.x - q.x) - 0.45) / w, (Math.abs(p.y - q.y) - 0.45) / h),
-        )
       }
       if (size > scale && Number.isFinite(size)) {
         center = p
@@ -102,4 +95,6 @@ export function roomSpace(plan: Plan, scene: Layout, id: number, outside: Span[]
     }
     return { center, scale }
   }
+  return Object.assign(fit, { borders, starts, within, outside, box })
 }
+export type Space = ReturnType<typeof roomSpace>

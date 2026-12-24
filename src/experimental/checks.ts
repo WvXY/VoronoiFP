@@ -1,18 +1,17 @@
 import type { Plan } from '../solver/optimize.ts'
 import type { Layout } from '../solver/straighten.ts'
-import { facades, midpoint, roomSpace, type Span } from './space.ts'
+import { facades, roomSpace, type Span } from './space.ts'
+import { furnish, items, suggested, type Item } from './furniture.ts'
 
-export const items = {
-  bed: { name: 'Queen bed', w: 1.6, h: 2 },
-  sofa: { name: 'Sofa', w: 2.1, h: 0.9 },
-  desk: { name: 'Desk', w: 1.4, h: 0.7 },
-  utensils: { name: 'Dining table', w: 1.8, h: 0.9 },
-  cooking: { name: 'Island', w: 1.8, h: 0.85 },
-  bath: { name: 'Bath', w: 1.7, h: 0.75 },
+export type Rule = { items: Item[]; variant: number; exposure: 'none' | 'any' | 'south'; avoid: number }
+export type Brief = {
+  entry: number
+  door: number
+  width: number
+  clearance: number
+  aisle: number
+  rules: Rule[]
 }
-export type Item = keyof typeof items
-export type Rule = { item: Item | 'none'; exposure: 'none' | 'any' | 'south'; avoid: number }
-export type Brief = { entry: number; door: number; width: number; clearance: number; rules: Rule[] }
 export function defaultBrief(plan: Plan): Brief {
   return {
     entry: Math.max(
@@ -22,9 +21,11 @@ export function defaultBrief(plan: Plan): Brief {
     door: 1,
     width: 1.8,
     clearance: 0.35,
-    rules: plan.rooms.map(({ icon }) => ({
-      item: Object.hasOwn(items, icon) ? (icon as Item) : 'none',
-      exposure: ['bed', 'sofa', 'desk'].includes(icon) ? 'any' : 'none',
+    aisle: 0.75,
+    rules: plan.rooms.map((room) => ({
+      items: suggested(room),
+      variant: 0,
+      exposure: ['bed', 'sofa', 'desk'].includes(room.icon) ? 'any' : 'none',
       avoid: -1,
     })),
   }
@@ -110,22 +111,26 @@ export function assess(plan: Plan, scene: Layout, brief: Brief) {
     const fit = roomSpace(plan, scene, id, outside[id])
     const width = fit(1, 1).scale
     check('Clear square', [id], metres(width), shortfall(width, brief.width), 2)
-    if (rule.item === 'none') return null
-    const { name, w, h } = items[rule.item]
-    const landings = doors.flatMap((d) => (d.pass && d.span && d.ids.includes(id) ? [midpoint(d.span)] : []))
-    const pad = 2 * brief.clearance
-    const a = fit(w + pad, h + pad, landings),
-      b = fit(h + pad, w + pad, landings)
-    const rotate = b.scale > a.scale,
-      { scale, center } = rotate ? b : a
-    const pass = check(
-      'Furniture',
-      [id],
-      `${name} · ${scale >= 1 - 1e-8 ? 'fits' : 'no fit'}`,
-      shortfall(scale, 1),
-      2,
-    )
-    return { center, w: rotate ? h : w, h: rotate ? w : h, pass, name }
+    const openings = doors.flatMap((d) => (d.pass && d.span && d.ids.includes(id) ? [d.span] : []))
+    const layout = furnish(fit, rule.items, openings, brief.door, brief.clearance, brief.aisle, rule.variant)
+    const placed = layout.pieces.filter(Boolean).length
+    const missing = rule.items.filter((_, i) => !layout.pieces[i])
+    if (rule.items.length) {
+      const detail =
+        missing.length === 1
+          ? `No ${items[missing[0]].name.toLowerCase()}`
+          : `${placed}/${rule.items.length} placed`
+      check('Furniture', [id], detail, missing.length / rule.items.length, 2)
+    }
+    if (openings.length > 1)
+      check(
+        'Walkways',
+        [id],
+        layout.paths ? `${metres(brief.aisle)} clear` : 'No clear path',
+        layout.paths ? 0 : 1,
+        2,
+      )
+    return { ...layout, placed }
   })
   return { checks, doors, furniture, error, wallLength, score, failed: checks.filter((c) => !c.pass).length }
 }

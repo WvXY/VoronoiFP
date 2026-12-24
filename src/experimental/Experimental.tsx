@@ -13,7 +13,8 @@ import {
 import { NumberBox } from '../common.tsx'
 import type { Plan, Settings } from '../solver/optimize.ts'
 import type { Layout } from '../solver/straighten.ts'
-import { assess, defaultBrief, items, type Brief, type Rule } from './checks.ts'
+import { assess, defaultBrief, type Brief, type Rule, type Report } from './checks.ts'
+import { items, maxItems, suggested, type Item } from './furniture.ts'
 import { finishedLayout, type Choice } from './search.ts'
 import { Preview, Thumbnail, type View } from './Preview.tsx'
 import './experimental.css'
@@ -21,6 +22,7 @@ import './experimental.css'
 function Requirements({
   plan,
   brief,
+  furniture,
   setBrief,
   room,
   select,
@@ -28,6 +30,7 @@ function Requirements({
 }: {
   plan: Plan
   brief: Brief
+  furniture: Report['furniture'][number]
   setBrief: (b: Brief) => void
   room: number
   select: (n: number) => void
@@ -46,6 +49,7 @@ function Requirements({
     ['door', 'Door span', 0.95, 3],
     ['width', 'Clear square', 0.5, 8],
     ['clearance', 'Furniture gap', 0, 2],
+    ['aisle', 'Walkway width', 0.5, 2],
   ] as const
   return (
     <fieldset className="lab-brief" disabled={disabled}>
@@ -103,17 +107,71 @@ function Requirements({
             {rooms}
           </select>
         </label>
-        <label>
-          Furniture
-          <select value={rule.item} onChange={(e) => change({ item: e.target.value as Rule['item'] })}>
-            <option value="none">None</option>
+        <div className="lab-furnish">
+          <div className="heading">
+            <strong>Furniture</strong>
+            <span
+              aria-live="polite"
+              className={furniture.placed < rule.items.length ? 'lab-warning' : 'lab-tag'}
+            >
+              {furniture.placed}/{rule.items.length} placed
+            </span>
+          </div>
+          <ul>
+            {rule.items.map((item, i) => {
+              const { name, w, h } = items[item],
+                placed = !!furniture.pieces[i]
+              return (
+                <li key={i} className={placed ? '' : 'lab-warning'}>
+                  {placed ? <Check aria-label="Placed" /> : <CircleAlert aria-label="Not placed" />}
+                  <span>
+                    {name}
+                    <small>{placed ? `${w} × ${h} m` : 'No fit found'}</small>
+                  </span>
+                  <button
+                    title={`Remove ${name}`}
+                    aria-label={`Remove ${name} ${i + 1}`}
+                    onClick={() => change({ items: rule.items.filter((_, k) => k !== i) })}
+                  >
+                    <X />
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+          <select
+            aria-label="Add furniture"
+            value=""
+            disabled={rule.items.length >= maxItems}
+            onChange={(e) => change({ items: [...rule.items, e.target.value as Item] })}
+          >
+            <option value="" disabled>
+              {rule.items.length >= maxItems ? `Limit: ${maxItems} pieces` : '+ Add furniture'}
+            </option>
             {Object.entries(items).map(([key, { name, w, h }]) => (
               <option key={key} value={key}>
                 {name} · {w} × {h} m
               </option>
             ))}
           </select>
-        </label>
+          <div className="lab-furnish-actions">
+            <button
+              onClick={() => change({ items: suggested(plan.rooms[room]), variant: 0 })}
+              title="Restore suggested items for this room"
+            >
+              Suggest set
+            </button>
+            <button disabled={!rule.items.length} onClick={() => change({ variant: rule.variant + 1 })}>
+              <Shuffle />
+              Rearrange
+            </button>
+          </div>
+          {furniture.paths === null && (
+            <p className="lab-warning">
+              No clear route found between doors. Check the walkway width and door spans.
+            </p>
+          )}
+        </div>
         <label>
           Exterior wall
           <select
@@ -206,13 +264,14 @@ function Inspector({ view, select }: { view: View; select: (id: number) => void 
             finished walls. Area error is the sum of absolute room errors divided by total area.
           </p>
           <p>
-            Doors require one straight span. Access follows requested connections from an outside span in the
-            entrance room, not a walking path.
+            Entry access checks connections from the entrance. Walkways test routes between two or more usable
+            doors in each room, with the width you set.
           </p>
           <p>
             Clear square estimates the largest axis-aligned square in each room, not the narrowest passage.
-            Furniture tests one item per room, in two orientations, with a gap on all sides and space reserved
-            at doors.
+            Furniture sets use the room type and target area. The search tries positions alongside walls and
+            companion pieces, keeps the furniture gap between items and reserves 1 m inside each door. A
+            missing item means the search found no fit, not that one is impossible.
           </p>
           <p>Only the geometry transfers to Editor. The brief and overlays are temporary.</p>
         </details>
@@ -321,6 +380,7 @@ export default function Experimental({
         plan={plan}
         brief={brief}
         setBrief={setBrief}
+        furniture={view.report.furniture[room]}
         room={room}
         select={select}
         disabled={!!busy}
