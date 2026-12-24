@@ -58,3 +58,14 @@ test('Department Hall: shared tangent bends lower variation at equal areas and r
     near(cross(control, b, walls.find((w) => w.a === b).b), 0)
   }
 })
+
+test('curvature playback starts at the reference and preserves the full descent result', () => {
+  const base = reference(residence(), defaults)
+  const start = compare(base, 1, 0.8, 0),
+    half = compare(base, 1, 0.8, 10),
+    end = compare(base, 1, 0.8, 20)
+  assert.equal(start.moved, 0)
+  near(start.before.variation, start.after.variation)
+  assert.ok(half.after.variation <= start.before.variation)
+  near(end.after.variation, compare(base, 1, 0.8).after.variation)
+})

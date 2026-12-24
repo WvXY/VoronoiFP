@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { bounds, distance, type Point } from '../../../solver/geometry.ts'
 import { Stage } from '../Stage.tsx'
+import { IterationControls, useIterations } from '../stage/IterationControls.tsx'
 import type { StudyProps } from '../types.ts'
 import { cafeTest, preview, siteAt, type Mark } from './model.ts'
 
@@ -38,9 +39,14 @@ export default function Fields(s: StudyProps) {
   const [marks, setMarks] = useState<Mark[]>([])
   const [brush, setBrush] = useState<Mark['kind']>('Attract')
   const [start, setStart] = useState<Point | null>(null)
-  const [before, setBefore] = useState(false)
+  const [steps, setSteps] = useState(10)
+  const run = useIterations(steps)
+  const before = run.index === 0
   useEffect(() => setStart(null), [room, brush])
-  const result = useMemo(() => preview(plan, scene, settings, marks), [plan, scene, settings, marks])
+  const result = useMemo(
+    () => preview(plan, scene, settings, marks, steps, run.index),
+    [plan, scene, settings, marks, steps, run.index],
+  )
   const entry = s.report.doors[0]?.span
   const demo = useMemo(() => cafeTest(plan, scene, entry), [plan, scene, entry])
   const service = marks.find((m) => m.site !== undefined)
@@ -50,7 +56,7 @@ export default function Fields(s: StudyProps) {
   function change(list: Mark[]) {
     setMarks(list)
     setStart(null)
-    setBefore(false)
+    run.finish()
   }
   function paint(p: Point) {
     const base = { room, strength: 1 }
@@ -140,16 +146,26 @@ export default function Fields(s: StudyProps) {
         </button>
       )}
       <div className="study-row">
-        <button aria-pressed={before} onClick={() => setBefore(true)}>
+        <button aria-pressed={before} onClick={() => run.seek(0)}>
           Before
         </button>
-        <button aria-pressed={!before} onClick={() => setBefore(false)}>
+        <button aria-pressed={!before} onClick={run.finish}>
           After
         </button>
         <button disabled={!marks.length && !start} onClick={() => change([])}>
           Reset
         </button>
       </div>
+      {!!marks.length && (
+        <>
+          <IterationControls run={run} change={setSteps} label="Field" />
+          {s.editLayout && (
+            <button disabled={before || !result.meanShift} onClick={() => s.editLayout?.(result.plan)}>
+              Edit these sites in Layouts
+            </button>
+          )}
+        </>
+      )}
       {service?.site !== undefined && (
         <p>
           Service proxy: the café site nearest the entrance (red). Distance to entry:{' '}

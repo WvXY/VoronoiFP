@@ -4,6 +4,7 @@ import type { Plan, Settings } from '../../solver/optimize.ts'
 import type { Brief } from '../checks.ts'
 import type { Choice, Search } from '../search.ts'
 import type { SearchReply } from '../worker.ts'
+import { searchOptions, type SearchOptions } from './searchOptions.ts'
 
 function createSearchWorker() {
   return new Worker(new URL('../worker.ts', import.meta.url), { type: 'module' })
@@ -19,25 +20,38 @@ export function useLayoutSearch(
 ) {
   const { run, cancel } = useWorkerTask<Search, SearchReply>(createSearchWorker)
   const [seed, setSeed] = useState(42)
-  const [searched, setSearched] = useState<{ brief: Brief; seed: number }>()
+  const [options, configure] = useState(() => searchOptions(settings))
+  const [searched, setSearched] = useState<{
+    plan: Plan
+    brief: Brief
+    seed: number
+    options: SearchOptions
+    single: boolean
+  }>()
   const [progress, setProgress] = useState('')
   const [error, setError] = useState('')
+  const [replay, watch] = useState(false)
   const locked = plan.rooms.every((r) => r.locked)
-  const repeat = searched?.brief === brief && searched.seed === seed
-  const stale = !!searched && searched.brief !== brief
+  const stale =
+    !!searched &&
+    (searched.brief !== brief ||
+      searched.plan !== plan ||
+      searched.options !== options ||
+      searched.seed !== seed)
+  const repeat = !!searched && !stale && !searched.single
 
   function stop() {
     cancel()
     setProgress('')
   }
 
-  function generate() {
+  function generate(single = false) {
     setError('')
-    setProgress('Starting…')
-    const runSeed = repeat ? (seed + 1) >>> 0 : seed
+    setProgress(single ? 'Optimizing draft…' : 'Starting…')
+    const runSeed = !single && repeat ? (seed + 1) >>> 0 : seed
     setSeed(runSeed)
     run(
-      { plan, settings, brief, seed: runSeed },
+      { plan, settings, brief, seed: runSeed, options: single ? { ...options, starts: 1 } : options },
       (data) => {
         if ('done' in data) {
           setProgress(`Testing starts · ${data.done}/${data.total}`)
@@ -46,7 +60,8 @@ export function useLayoutSearch(
         setProgress('')
         if (data.results.length) {
           showResults(data.results)
-          setSearched({ brief, seed: runSeed })
+          setSearched({ plan, brief, seed: runSeed, options, single })
+          watch(single)
         } else {
           setError('No alternative found. Try a different seed.')
         }
@@ -59,5 +74,20 @@ export function useLayoutSearch(
     )
   }
 
-  return { seed, setSeed, busy: !!progress, progress, error, locked, repeat, stale, generate, stop }
+  return {
+    seed,
+    setSeed,
+    options,
+    configure,
+    replay,
+    watch,
+    busy: !!progress,
+    progress,
+    error,
+    locked,
+    repeat,
+    stale,
+    generate,
+    stop,
+  }
 }

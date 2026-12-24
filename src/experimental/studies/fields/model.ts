@@ -38,7 +38,14 @@ function force(p: Point, mark: Mark, span: number) {
   return { x: (end.x - start.x) * k, y: (end.y - start.y) * k }
 }
 
-export function preview(plan: Plan, before: Layout, settings: Settings, marks: Mark[]) {
+export function preview(
+  plan: Plan,
+  before: Layout,
+  settings: Settings,
+  marks: Mark[],
+  steps = 10,
+  through = steps,
+) {
   const span = Math.sqrt(before.total)
   const fields = plan.owner.map((id, i) =>
     plan.rooms[id].locked
@@ -50,8 +57,8 @@ export function preview(plan: Plan, before: Layout, settings: Settings, marks: M
   let xy = plan.xy.slice()
   // Re-sample the combined field after each projected step. Bound the total
   // drive so overlapping marks don't teleport a site across the building.
-  const steps = 10
-  for (let t = 0; count && t < steps; t++) {
+  // A partial replay uses the original time step, not a rescaled shorter run.
+  for (let t = 0; count && t < Math.min(through, steps); t++) {
     fields.forEach((list, i) => {
       if (fixed[i]) return
       const p = siteAt(xy, i)

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { NumberBox } from '../../../common.tsx'
 import { useWorkerTask } from '../../../shared/useWorkerTask.ts'
 import { bounds, inside, type Point } from '../../../solver/geometry.ts'
@@ -54,6 +54,7 @@ export default function PowerStudy(s: StudyProps) {
   const [balancing, setBusy] = useState(false),
     [failure, fail] = useState(false)
   const [last, record] = useState<{ result: Result; before: number[] }>()
+  useEffect(() => setBusy(false), [])
   const busy = balancing || opt.progress !== null
   const zero = useMemo(() => source.owner.map(() => 0), [source])
   const base = useMemo(() => partition(referencePlan, zero), [referencePlan, zero])
@@ -342,7 +343,7 @@ export default function PowerStudy(s: StudyProps) {
               }}
             />
           </label>
-          <p>Other targets scale proportionally. Only this study changes.</p>
+          <p>Other targets scale proportionally. These changes stay here unless you copy them to Layouts.</p>
         </fieldset>
       )}
       {fixed && (
@@ -429,6 +430,25 @@ export default function PowerStudy(s: StudyProps) {
           </label>
         ))}
       </div>
+      {s.editLayout && (
+        <>
+          <button
+            disabled={busy}
+            onClick={() =>
+              s.editLayout?.({
+                ...plan,
+                xy: before ? referencePlan.xy : plan.xy,
+                rooms: plan.rooms.map((r, i) => ({ ...r, target: targets[i] })),
+              })
+            }
+          >
+            Edit {before ? 'reference' : 'power'} sites &amp; targets in Layouts
+          </button>
+          <p>
+            Copies positions and targets only. Layouts rebuilds ordinary Voronoi cells without power weights.
+          </p>
+        </>
+      )}
       <details>
         <summary>Room areas · m²</summary>
         <table className="power-table">

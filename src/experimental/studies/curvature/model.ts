@@ -24,7 +24,7 @@ export function curvature({ a, control: k, b }: Curve, x = 0) {
   return { peak, derivative: (-3 * peak * dot) / speed2 }
 }
 
-function descend(c: Curve, spare: Map<Point, number>) {
+function descend(c: Curve, spare: Map<Point, number>, iterations: number) {
   const limit = (p: Point) => Math.log1p((spare.get(p) ?? 0) / distance(c.control, p))
   const lo = -limit(c.b),
     hi = limit(c.a)
@@ -32,7 +32,7 @@ function descend(c: Curve, spare: Map<Point, number>) {
     step = 0.2,
     score = curvature(c)
   // Projected gradient on log peak with bounded backtracking.
-  for (let i = 0; i < 20 && score.peak > 0; i++) {
+  for (let i = 0; i < iterations && score.peak > 0; i++) {
     const next = clamp(x - (step * score.derivative) / score.peak, lo, hi)
     if (Math.abs(next - x) < 1e-7) break
     const trial = curvature(c, next)
@@ -68,7 +68,7 @@ function separates(p: Point[], q: Point[]) {
 }
 const mix = (a: Point, b: Point, t: number) => ({ x: a.x + t * (b.x - a.x), y: a.y + t * (b.y - a.y) })
 
-function adjust(plan: Plan, fit: Finish, door: number, budget: number) {
+function adjust(plan: Plan, fit: Finish, door: number, budget: number, iterations: number) {
   const samples = new Map<Curve, Point[]>()
   const spare = new Map<Point, number>()
   for (const { curve, b } of fit.walls)
@@ -95,7 +95,7 @@ function adjust(plan: Plan, fit: Finish, door: number, budget: number) {
   // Both the old and new curve (and changed portions of straight spans) lie
   // inside this triangle. Test every sweep before touching any shared point.
   const moves = [...samples].map(([c, points], i) => {
-    const s = Math.exp(i < 128 ? descend(c, spare) : 0)
+    const s = Math.exp(i < 128 ? descend(c, spare, iterations) : 0)
     const a = mix(c.control, c.a, s),
       b = mix(c.control, c.b, 1 / s)
     const hull = [s > 1 ? a : c.a, c.control, s < 1 ? b : c.b]
@@ -127,7 +127,7 @@ export function reference(plan: Plan, settings: Settings) {
   return { plan, raw, fit, baselineMs: performance.now() - start }
 }
 
-export function compare(base: ReturnType<typeof reference>, door: number, budget: number) {
+export function compare(base: ReturnType<typeof reference>, door: number, budget: number, iterations = 20) {
   const { plan, raw, fit, baselineMs } = base
   if (!fit?.walls.some((w) => w.curve)) return
   function measure(f: Finish, ms: number) {
@@ -144,7 +144,7 @@ export function compare(base: ReturnType<typeof reference>, door: number, budget
   // Clone as one graph: the two room rings, wall chords and SVG curves must
   // reference the very same samples, including after a tangent moves.
   const next = structuredClone(fit)
-  const moved = adjust(plan, next, door, budget)
+  const moved = adjust(plan, next, door, budget, iterations)
   next.areas = next.faces.map((rings) => rings.reduce((n, ring) => n + area(ring), 0))
   next.adjoining.forEach((row) => row.fill(0))
   for (const w of next.walls) {

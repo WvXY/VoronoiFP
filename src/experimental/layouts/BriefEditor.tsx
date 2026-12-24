@@ -1,7 +1,10 @@
-import { Check, CircleAlert, LockKeyhole, RotateCcw, Shuffle, X } from 'lucide-react'
+import { Check, CircleAlert, LockKeyhole, Redo2, RotateCcw, Shuffle, Undo2, X } from 'lucide-react'
+import { ConnectionGraph } from '../../editor/rooms/Connections.tsx'
+import { saveRoom } from '../../editor/edits.ts'
+import type { LayoutViews } from './useLayoutViews.ts'
 import { NumberBox } from '../../common.tsx'
 import type { Plan } from '../../solver/optimize.ts'
-import { defaultBrief, type Brief, type Report, type Rule } from '../checks.ts'
+import type { Brief, Report, Rule } from '../checks.ts'
 import { items, maxItems, suggested, type Item } from '../furniture.ts'
 
 export function BriefEditor({
@@ -12,7 +15,9 @@ export function BriefEditor({
   room,
   select,
   disabled,
+  layouts,
 }: {
+  layouts: LayoutViews
   plan: Plan
   brief: Brief
   furniture: Report['furniture'][number]
@@ -21,6 +26,8 @@ export function BriefEditor({
   select: (n: number) => void
   disabled: boolean
 }) {
+  const { view, edit, restore, canUndo, canRedo } = layouts
+  const selected = plan.rooms[room]
   const rule = brief.rules[room]
   function change(patch: Partial<Rule>) {
     setBrief({ ...brief, rules: brief.rules.map((r, i) => (i === room ? { ...r, ...patch } : r)) })
@@ -41,11 +48,32 @@ export function BriefEditor({
       <section>
         <div className="heading">
           <h2>Design brief</h2>
+          <div className="draft-history">
+            <button
+              className="icon"
+              title="Undo draft edit"
+              aria-label="Undo draft edit"
+              disabled={!canUndo}
+              onClick={() => restore('undo')}
+            >
+              <Undo2 />
+            </button>
+            <button
+              className="icon"
+              title="Redo draft edit"
+              aria-label="Redo draft edit"
+              disabled={!canRedo}
+              onClick={() => restore('redo')}
+            >
+              <Redo2 />
+            </button>
+          </div>
           <button
             className="icon"
-            aria-label="Reset brief"
-            title="Reset brief"
-            onClick={() => setBrief(defaultBrief(plan))}
+            aria-label="Reset experimental draft"
+            title="Restore the editor layout and default brief"
+            disabled={!canUndo && !canRedo}
+            onClick={() => restore('reset')}
           >
             <RotateCcw />
           </button>
@@ -92,7 +120,47 @@ export function BriefEditor({
             {rooms}
           </select>
         </label>
-        <Furniture room={plan.rooms[room]} rule={rule} furniture={furniture} change={change} />
+        <label className="lab-length">
+          Target area
+          <NumberBox
+            key={room}
+            label="Experimental target area (m²)"
+            value={+selected.target.toFixed(2)}
+            digits={2}
+            min={0.01}
+            max={view.scene.total - 0.01 * (plan.rooms.length - 1)}
+            step={0.1}
+            onChange={(target) => edit(saveRoom(plan, view.scene, room, { ...selected, target }))}
+          />
+          m²
+        </label>
+        <label>
+          <input
+            type="checkbox"
+            checked={!!selected.locked}
+            onChange={(e) =>
+              edit({
+                ...plan,
+                rooms: plan.rooms.map((r, i) => (i === room ? { ...r, locked: e.target.checked } : r)),
+              })
+            }
+          />
+          Lock site positions
+        </label>
+        <details className="draft-connections">
+          <summary>
+            Connections <span>{plan.links.length} links</span>
+          </summary>
+          <ConnectionGraph
+            rooms={plan.rooms}
+            links={plan.links}
+            scene={view.scene}
+            hover={() => {}}
+            change={(links) => edit({ ...plan, links })}
+          />
+          <p>Choose a pair to toggle a shared wall. Dashed links are missing.</p>
+        </details>
+        <Furniture room={selected} rule={rule} furniture={furniture} change={change} />
         <label>
           Exterior wall
           <select
@@ -113,7 +181,7 @@ export function BriefEditor({
         </label>
         {plan.links.some((pair) => pair.includes(room) && pair.includes(rule.avoid)) && (
           <p className="lab-warning">
-            These rooms have a requested door. Remove the connection in Editor or change this rule.
+            These rooms have a requested door. Remove the link in Connections or change this rule.
           </p>
         )}
       </section>

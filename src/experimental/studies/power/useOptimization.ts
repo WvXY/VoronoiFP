@@ -20,6 +20,12 @@ export function useOptimization(initial: Settings) {
   const [error, report] = useState(''),
     [cursor, setCursor] = useState(0),
     [playing, play] = useState(false)
+  // A hidden study cancels its worker. On return retain completed frames and
+  // settings, but never display a pending operation that can no longer finish.
+  useEffect(() => {
+    setProgress(null)
+    play(false)
+  }, [])
   const end = run ? run.frames.length - 1 : 0
   function seek(i: number) {
     play(false)

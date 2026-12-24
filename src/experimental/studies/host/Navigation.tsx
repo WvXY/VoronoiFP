@@ -1,5 +1,15 @@
 import { Fragment } from 'react'
-import { Boxes, ChevronRight, LayoutGrid, RotateCcw, SlidersHorizontal } from 'lucide-react'
+import {
+  ArrowDown,
+  ArrowUp,
+  Boxes,
+  ChevronRight,
+  LayoutGrid,
+  PencilLine,
+  RotateCcw,
+  SlidersHorizontal,
+} from 'lucide-react'
+import { moveStudy, standard, type MenuStyle } from './customization.ts'
 import { Modal } from '../../../common.tsx'
 import type { StudyEntry } from '../catalog.ts'
 
@@ -37,8 +47,9 @@ type NavigationProps = {
   active: StudyEntry
   choose: (id: string) => void
   clear: () => void
+  edit: () => void
 }
-export function StudyNavigation({ visible, active, choose, clear }: NavigationProps) {
+export function StudyNavigation({ visible, active, choose, clear, edit }: NavigationProps) {
   return (
     <>
       <nav className="study-menu" aria-label="Choose a study">
@@ -62,7 +73,11 @@ export function StudyNavigation({ visible, active, choose, clear }: NavigationPr
           ))}
         </select>
         <span>{active.description}</span>
-        <button title="Clear all temporary layers and restart this study" onClick={clear}>
+        <button className="study-edit" title="Edit the source and optimize it in Layouts" onClick={edit}>
+          <PencilLine />
+          Edit layout
+        </button>
+        <button title="Clear all temporary layers and restart all studies" onClick={clear}>
           <RotateCcw />
           Reset studies
         </button>
@@ -76,20 +91,51 @@ type ManagerProps = {
   hidden: string[]
   saved: boolean
   configure: (hidden: string[]) => void
+  style: MenuStyle
+  customize: (next: MenuStyle) => void
   close: () => void
 }
-export function StudyManager({ studies, hidden, saved, configure, close }: ManagerProps) {
+export function StudyManager({ studies, hidden, saved, configure, close, style, customize }: ManagerProps) {
   return (
     <Modal title="Manage studies" close={close}>
       <div className="study-preferences">
         <p>
-          Choose what appears in Experimental on this browser. Hiding a study clears its shared edits. It
-          never changes your editor plan.
+          Show, rename or reorder studies within a group on this browser. Hiding a study clears its shared
+          edits. This never changes your editor plan.
         </p>
         <div>
           <button onClick={() => configure([])}>Show all</button>
           <button onClick={() => configure(studies.map((s) => s.id))}>Hide all</button>
         </div>
+        <details className="study-menu-settings">
+          <summary>Customize names &amp; order</summary>
+          {studies.map((s, i) => (
+            <Fragment key={s.id}>
+              {s.group !== studies[i - 1]?.group && <h3>{s.group}</h3>}
+              <div>
+                <input
+                  type="text"
+                  maxLength={48}
+                  value={Object.hasOwn(style.names, s.id) ? style.names[s.id] : s.title}
+                  placeholder="Use default name"
+                  aria-label={`Study name: ${s.id}`}
+                  onChange={(e) => customize({ ...style, names: { ...style.names, [s.id]: e.target.value } })}
+                />
+                {([-1, 1] as const).map((d) => (
+                  <button
+                    key={d}
+                    aria-label={`Move ${s.title} ${d === -1 ? 'up' : 'down'}`}
+                    disabled={studies[i + d]?.group !== s.group}
+                    onClick={() => customize({ ...style, order: moveStudy(studies, s.id, d) })}
+                  >
+                    {d === -1 ? <ArrowUp /> : <ArrowDown />}
+                  </button>
+                ))}
+              </div>
+            </Fragment>
+          ))}
+          <button onClick={() => customize(standard)}>Restore names &amp; order</button>
+        </details>
         {studies.map((s) => (
           <label key={s.id}>
             <input

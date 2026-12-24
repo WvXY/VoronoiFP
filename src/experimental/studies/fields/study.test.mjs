@@ -70,3 +70,12 @@ test('Department Hall draws café sites toward the facade and pushes service awa
   })
   assert.ok(Number.isFinite(result.error) && result.meanShift > 0)
 })
+
+test('field replay uses the original step size at intermediate positions', () => {
+  const plan = { ...rectangle('Pair', 8, 4, 2), xy: [2, 2, 6, 2], owner: [0, 1] }
+  const scene = evaluate(plan, settings)
+  const at = (i) => preview(plan, scene, settings, [pull], 10, i)
+  assert.deepEqual(at(0).plan.xy, plan.xy)
+  assert.ok(at(5).meanShift > 0 && at(5).meanShift < at(10).meanShift)
+  assert.deepEqual(at(10), preview(plan, scene, settings, [pull]))
+})

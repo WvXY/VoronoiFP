@@ -1,0 +1,42 @@
+.lab-drawing.lab-interactive {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.lab-piece-selected rect[fill='white'] {
+  stroke: #b44215;
+  stroke-width: 2.5px;
+  vector-effect: non-scaling-stroke;
+  fill: #fff7ec;
+}
+.lab .lab-edit-hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 5px 12px;
+  border-radius: 7px;
+  max-width: 100%;
+  line-height: 1.5;
+}
+.lab-edit-hint button {
+  min-height: 30px;
+  padding: 5px 9px;
+  gap: 5px;
+  font-size: 11.5px;
+  background: var(--pale);
+  color: var(--ink);
+}
+.lab-edit-hint button:not(:disabled):hover {
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+.lab-edit-hint button svg {
+  width: 14px;
+  height: 14px;
+}
+.lab-edit-hint [role='status'] {
+  overflow-wrap: anywhere;
+}
+.lab-drawing:not(:focus-visible) + .lab-edit-hint .lab-key-help {
+  display: none;
+}

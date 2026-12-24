@@ -441,3 +441,89 @@
     grid-column: span 2;
   }
 }
+
+.studies[hidden] {
+  display: none;
+}
+.study-top .study-edit {
+  color: var(--active-text);
+  background: var(--active-soft);
+  border-color: transparent;
+}
+.study-top .study-edit + button {
+  margin-left: 0;
+}
+@media (max-width: 640px) {
+  .study-top .study-edit,
+  .study-top .study-edit + button {
+    padding-inline: 6px;
+  }
+  .study-top .study-edit svg,
+  .study-top .study-edit + button svg {
+    display: none;
+  }
+  .study-top select {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+.study-iterations {
+  display: grid;
+  gap: 10px;
+  padding: 11px;
+  border: var(--line);
+  background: var(--control);
+  border-radius: 9px;
+  font-variant-numeric: tabular-nums;
+}
+.study-iterations label {
+  justify-content: space-between;
+}
+.study-iterations label select {
+  width: 65px;
+}
+.study-iterations .study-row button {
+  padding-inline: 7px;
+}
+.study-iterations button svg {
+  width: 14px;
+  height: 14px;
+}
+
+.study-menu-settings summary {
+  cursor: pointer;
+  font-weight: 560;
+  color: var(--active-text);
+  padding-block: 7px;
+}
+.study-menu-settings h3 {
+  margin: 12px 0 8px;
+  font-size: 12px;
+  color: var(--subtle);
+}
+.study-menu-settings > div {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.study-menu-settings input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 9px;
+  border: var(--line);
+  border-radius: 7px;
+  background: var(--control);
+}
+.study-menu-settings > div button {
+  padding: 5px;
+  width: 33px;
+}
+.study-top h2,
+.study-menu button,
+.study-preferences label span {
+  overflow-wrap: anywhere;
+}
+.study-top h2 {
+  max-width: 40%;
+}

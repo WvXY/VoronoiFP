@@ -43,6 +43,8 @@ export type StudyProps = View & {
   alternatives: StudyView[]
   room: number
   selectRoom: (room: number) => void
+  // Copy ordinary Plan data to the experimental draft, never directly to Editor.
+  editLayout?: (plan: Plan) => void
   env: Environment
   update: (patch: Partial<Environment>) => void
   fixtures: Fixture[]

@@ -49,7 +49,7 @@ For calculations, add a pure `model.ts` and a colocated `study.test.mjs`. Use ex
 
 ## Shared layers
 
-Treat the source `plan`, `scene`, `report`, `settings` and `brief` as read-only. You can pass an alternative plan or scene to `Stage` for preview. This never applies it to the editor.
+Treat the source `plan`, `scene`, `report`, `settings` and `brief` as read-only. Pass an alternative plan or scene to `Stage` for preview. For an explicit user action you can send an ordinary plan with the same rooms and footprint to `s.editLayout?.(plan)`. This branches a draft in Layouts, never directly in the editor. Explain which layers or specialized geometry cannot transfer. Use [IterationControls](stage/IterationControls.tsx) to replay recorded frames or deterministic iteration prefixes.
 
 Reading a layer requires no declaration. To change existing layers, include `writes: ['network', 'moved']` in the manifest, for example, and call `s.update({ network: nextNetwork })`. Only declared keys are applied. Always replace values instead of mutating them. Hiding a study resets its declared layers and clears its pinned results. If two studies write the same layer, hiding either clears that shared layer.
 
@@ -67,6 +67,6 @@ A new shared layer requires a type in [Environment](types.ts) and a neutral valu
 - [registry.ts](registry.ts) joins eagerly loaded manifests with lazy panel loaders. [Studies.tsx](Studies.tsx) handles navigation and render failures. [host](host/) owns preferences, scoped state and layer cleanup.
 - [Stage.tsx](Stage.tsx) composes controls and metrics with [StudyCanvas](stage/StudyCanvas.tsx) and [Layers](stage/Layers.tsx). Use `onPoint` for map clicks, `underlay` for SVG below walls, and `overlay` for SVG above fixtures. Coordinates are metres; positive y points down.
 - For synchronized views use `comparison={{scene, overlay, referenceTitle, currentTitle}}` on `Stage`. Both views share the same camera. `onPoint(point, reference)` distinguishes the reference map from the current one. A drawing needs only cells, walls and optional finished faces, not artificial gradients or a loss.
-- Local controls reset on unmount. Shared edits and pinned results are scoped to one preview. **Reset studies** clears them and restarts the active panel. Leaving Experimental discards the session. Only visibility is persisted, separately from project data.
+- React Activity preserves local controls of visited studies on one preview, suspending effects when hidden. Workers must support cancellation and resuming or clearing busy indicators. **Reset studies** clears local settings, shared edits and pins. Leaving Experimental discards the session. Visibility, display names and within-group order are browser preferences, separate from project data. Use **Manage → Customize names & order** to change the menu without editing a manifest.
 
 Run `node --experimental-strip-types --test tests/studies.test.mjs` from the root. The loader finds local tests automatically and checks discovery, isolation and layer cleanup. Before shipping, run `npm test` and `npm run build`.

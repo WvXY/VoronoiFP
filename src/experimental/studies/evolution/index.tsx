@@ -2,6 +2,9 @@ import { useEffect, useMemo, useState } from 'react'
 import { Thumbnail } from '../../drawing.tsx'
 import { useWorkerTask } from '../../../shared/useWorkerTask.ts'
 import { Stage } from '../Stage.tsx'
+import { evaluate } from '../../../solver/optimize.ts'
+import { NumberBox } from '../../../common.tsx'
+import { IterationControls, useIterations } from '../stage/IterationControls.tsx'
 import type { StudyProps } from '../types.ts'
 import { alignment, founder, metrics, missed, signature, type Candidate, type Job } from './model.ts'
 
@@ -18,12 +21,19 @@ export default function Evolution(s: StudyProps) {
     [s, ...s.alternatives.filter((v) => v.plan !== s.plan)].map((v) => founder(v, env.network)),
   )
   const [generation, setGeneration] = useState(0),
-    [active, preview] = useState(0)
+    [active, choose] = useState(0)
+  const [iterations, configure] = useState(16)
+  const view = pool[active]
+  const run = useIterations((view.path?.length ?? 1) - 1)
+  function preview(i: number) {
+    run.finish()
+    choose(i)
+  }
   const [parents, select] = useState([0, 1]),
     [jitter, adjust] = useState(28)
   const [error, fail] = useState(false)
-  const options = { settings, brief, seed, mutation: jitter / 100, network: env.network }
-  const [job, run] = useState<Job | null>(() =>
+  const options = { settings, brief, seed, mutation: jitter / 100, network: env.network, iterations }
+  const [job, setJob] = useState<Job | null>(() =>
     pool.length === 1 && !locked ? { ...options, parents: pool, generation } : null,
   )
   const task = useWorkerTask<Job, Candidate[]>(createWorker)
@@ -35,13 +45,13 @@ export default function Evolution(s: StudyProps) {
         setPool([...job.parents, ...data])
         setGeneration(job.generation)
         select([0, 1])
-        preview(job.parents.length === 1 ? 0 : 2)
-        run(null)
+        preview(data.length ? job.parents.length : 0)
+        setJob(null)
         return 'done'
       },
       () => {
         fail(true)
-        run(null)
+        setJob(null)
       },
     )
     return task.cancel
@@ -49,10 +59,14 @@ export default function Evolution(s: StudyProps) {
 
   const stats = useMemo(() => pool.map((v) => metrics(v, env, brief.door)), [pool, env, brief.door])
   const { open, curve, walls } = stats[active]
-  const view = pool[active],
-    { guide } = pool[parents[0]],
+  const { guide } = pool[parents[0]],
     target = pool[parents[1]] ?? pool[0]
-  const matches = useMemo(() => alignment(view.plan, view.scene, guide), [view, guide])
+  const display = useMemo(() => {
+    if (!view.path || run.index === run.total) return view
+    const plan = { ...view.plan, xy: view.path[run.index] }
+    return { plan, scene: evaluate(plan, settings) }
+  }, [view, run.index, run.total, settings])
+  const matches = useMemo(() => alignment(display.plan, display.scene, guide), [display, guide])
   const kept = target.graph.length - missed(target.graph, view.scene).length
   const low = Math.min(...stats.map((p) => p.open)),
     high = Math.max(...stats.map((p) => p.open))
@@ -66,22 +80,28 @@ export default function Evolution(s: StudyProps) {
   function evolve() {
     fail(false)
     const pair = pool.length === 1 ? pool : parents.map((i) => pool[i])
-    run({ ...options, parents: pair, generation: pair.length === 1 ? 0 : generation + 1 })
+    setJob({ ...options, parents: pair, generation: pair.length === 1 ? 0 : generation + 1 })
   }
   return (
     <Stage
       data={{ ...s, ...view, walls, env: { ...env, network: guide.network } }}
+      plan={display.plan}
+      scene={display.scene}
       furniture={false}
       hint="Choose a thumbnail. Green dots keep the route parent’s rooms; red dots changed rooms."
-      metrics={[
-        ['Route match', matches.length ? percent(ratio) : 'No samples'],
-        ['Neighbors retained', `${kept}/${target.graph.length}`],
-        ['New neighbors', view.graph.length - kept],
-        ['Openness', percent(open)],
-        ['Curvature', `${curve.toFixed(2)}°/m`],
-        ['Area error', percent(view.report.error)],
-        ['Split rooms', view.scene.components.filter((n) => n > 1).length],
-      ]}
+      metrics={
+        display !== view
+          ? undefined
+          : [
+              ['Route match', matches.length ? percent(ratio) : 'No samples'],
+              ['Neighbors retained', `${kept}/${target.graph.length}`],
+              ['New neighbors', view.graph.length - kept],
+              ['Openness', percent(open)],
+              ['Curvature', `${curve.toFixed(2)}°/m`],
+              ['Area error', percent(view.report.error)],
+              ['Split rooms', view.scene.components.filter((n) => n > 1).length],
+            ]
+      }
       overlay={
         <>
           {guide.samples.map(({ x, y, room }, i) => (
@@ -103,8 +123,21 @@ export default function Evolution(s: StudyProps) {
           </button>
         ))}
       </div>
+      {view.path && (
+        <>
+          <IterationControls run={run} label="Candidate" />
+          <p>
+            {display === view
+              ? 'Final curved fit'
+              : run.index < view.path.length / 2
+                ? 'Pass 1 · initial relaxation'
+                : 'Pass 2 · requested links only'}{' '}
+            · {view.path.length / 2 - 1} steps per pass. Replay shows the raw cells before finishing.
+          </p>
+        </>
+      )}
       {locked ? (
-        <p>Unlock a room in Editor to evolve layouts.</p>
+        <p>Use Edit layout and unlock a room to evolve layouts.</p>
       ) : (
         <>
           {pool.length > 1 &&
@@ -124,10 +157,29 @@ export default function Evolution(s: StudyProps) {
             Site jitter · {jitter}%
             <input type="range" min="5" max="65" value={jitter} onChange={(e) => adjust(+e.target.value)} />
           </label>
+          <label>
+            Next steps per pass
+            <NumberBox
+              label="Next steps per pass"
+              min={1}
+              max={50}
+              step={1}
+              value={iterations}
+              onChange={configure}
+            />
+          </label>
           <button className="study-primary" onClick={evolve} disabled={!!job}>
             {job ? 'Relaxing layouts…' : pool.length === 1 ? 'Start population' : 'Breed next generation'}
           </button>
           {error && <p role="alert">Generation failed. Try again.</p>}
+        </>
+      )}
+      {s.editLayout && (
+        <>
+          <button disabled={!!job} onClick={() => s.editLayout?.(display.plan)}>
+            Edit this candidate in Layouts
+          </button>
+          <p>Copies the selected candidate’s sites and rooms. The draft uses the editor's wall finish.</p>
         </>
       )}
       <h3>{`Neighbor graphs: ${new Set(pool.map(signature)).size} distinct`}</h3>

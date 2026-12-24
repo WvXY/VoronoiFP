@@ -7,11 +7,12 @@ import { finishedLayout } from '../../search.ts'
 import { barriersFor, pairKey } from '../session.ts'
 import type { Environment, Network, StudyProps, StudyView } from '../types.ts'
 
-export type Candidate = StudyView & { guide: ReturnType<typeof trace>; graph: Link[] }
+export type Candidate = StudyView & { guide: ReturnType<typeof trace>; graph: Link[]; path?: number[][] }
 export type Job = Pick<StudyProps, 'settings' | 'seed' | 'brief'> & {
   parents: Candidate[]
   generation: number
   mutation: number
+  iterations?: number
   network: Network | null
 }
 
@@ -111,14 +112,29 @@ function steer(plan: Plan, xy: number[], guide: Candidate['guide'], limit: numbe
   return xy.map((x, i) => x + limit * Math.tanh((0.35 * delta[i]) / ((count[i >> 1] || 1) * limit)))
 }
 
-export function breed({ parents, settings, seed, generation, mutation, brief, network }: Job): Candidate[] {
+export function breed({
+  parents,
+  settings,
+  seed,
+  generation,
+  mutation,
+  brief,
+  network,
+  iterations = 16,
+}: Job): Candidate[] {
   const { guide } = parents[0],
     seeding = parents.length === 1
   const target = seeding ? [] : parents[1].graph
   if (parents[0].plan.rooms.every((r) => r.locked)) return []
   const rand = random(seed + generation * 7919)
   const topology = Math.max(1, settings.topology)
-  const opts = { ...settings, mergeSites: false, iterations: 16, topology, learningRate: 0.05 }
+  const opts = {
+    ...settings,
+    mergeSites: false,
+    iterations: Math.max(1, Math.min(50, Math.round(iterations))),
+    topology,
+    learningRate: 0.05,
+  }
   const trials = Array.from({ length: 8 }, (_, n) => {
     const { plan: base, scene: source, graph } = parents[n % parents.length]
     const { rooms, outline } = base
@@ -140,10 +156,17 @@ export function breed({ parents, settings, seed, generation, mutation, brief, ne
     const required = new Set(base.links.map((pair) => pairKey(...pair)))
     const links = base.links.concat(target.filter((pair) => !required.has(pairKey(...pair))))
     const draft = { ...base, owner }
+    // Ownership is fixed after the swap; record both steering steps and every
+    // Adam update. Do not copy any parent history into the child's trace.
+    const path: number[][] = []
     for (const springs of [links, base.links]) {
       xy = constrain(seeding ? xy : steer(draft, xy, guide, spacing * 0.2), outline, fixed)
+      path.push(xy)
       const next = optimizer({ ...draft, links: springs, xy }, opts)
-      for (let i = 0; i < opts.iterations; i++) xy = next().xy
+      for (let i = 0; i < opts.iterations; i++) {
+        xy = next().xy
+        path.push(xy)
+      }
     }
     const plan = { ...draft, xy }
     const wallSmoothness = 30 + Math.floor(71 * rand())
@@ -156,18 +179,19 @@ export function breed({ parents, settings, seed, generation, mutation, brief, ne
       0.4 * missed(plan.links, scene).length +
       0.12 * missed(target, scene).length +
       matches.filter((v) => !v).length / (matches.length || 1)
-    return { plan, scene, graph: contacts(scene), cost }
+    return { plan, scene, graph: contacts(scene), cost, path }
   })
   // Keep one best fit, then favor fresh contact graphs among similar trials.
   const seen = new Set(parents.map(signature))
   return Array.from({ length: 4 }, (_, i) => {
     const rank = (t: (typeof trials)[number]) => t.cost + (i && seen.has(signature(t)) ? 0.65 : 0)
-    const { plan, scene, graph } = trials.sort((a, b) => rank(a) - rank(b)).shift()!
+    const { plan, scene, graph, path } = trials.sort((a, b) => rank(a) - rank(b)).shift()!
     seen.add(signature({ graph }))
     return {
       plan,
       scene,
       graph,
+      path,
       title: `${generation}${'ABCD'[i]}`,
       report: assess(plan, scene, brief),
       guide: seeding ? trace(plan, scene, network) : guide,

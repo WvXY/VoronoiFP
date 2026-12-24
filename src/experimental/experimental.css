@@ -1,3 +1,6 @@
+@import './layouts/optimization.css';
+@import './layouts/preview.css';
+
 .lab {
   --ink: var(--active-text);
   --pale: var(--active-soft);

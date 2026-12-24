@@ -79,3 +79,18 @@ test('promoted children carry the closed route across generations without moving
   plan.rooms.forEach((r) => (r.locked = true))
   assert.deepEqual(breed(job), [])
 })
+
+test('each generated candidate keeps its two real relaxation paths and a selectable step budget', () => {
+  const job = { ...start(residence()), iterations: 4 }
+  const children = breed(job)
+  assert.equal(children.length, 4)
+  for (const child of children) {
+    assert.equal(child.path.length, 10)
+    assert.deepEqual(child.path.at(-1), child.plan.xy)
+    assert.deepEqual(child.path[4], child.path[5])
+    assert.ok(
+      child.path.every((xy) => xy.length === child.plan.owner.length * 2 && xy.every(Number.isFinite)),
+    )
+    assert.notDeepEqual(child.path[0], child.path.at(-1))
+  }
+})

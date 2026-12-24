@@ -3,6 +3,7 @@ import { defaultSmoothness } from '../../../solver/optimize.ts'
 import { line } from '../../../wallPaths.ts'
 import { points } from '../session.ts'
 import { Stage } from '../Stage.tsx'
+import { IterationControls, useIterations } from '../stage/IterationControls.tsx'
 import type { StudyProps } from '../types.ts'
 import { compare, reference } from './model.ts'
 
@@ -25,13 +26,15 @@ export default function Curvature(s: StudyProps) {
   } = s
   const [smoothness, setSmoothness] = useState(settings.wallSmoothness ?? defaultSmoothness)
   const [budget, setBudget] = useState(80)
-  const [optimized, show] = useState(true)
+  const [steps, setSteps] = useState(20)
+  const run = useIterations(steps)
+  const optimized = run.index > 0
   const [handles, toggle] = useState(true)
   const base = useMemo(
     () => reference(plan, { ...settings, wallSmoothness: smoothness }),
     [plan, settings, smoothness],
   )
-  const result = useMemo(() => compare(base, door, budget / 100), [base, door, budget])
+  const result = useMemo(() => compare(base, door, budget / 100, run.index), [base, door, budget, run.index])
   const smoothing = slider('Reference smoothing', smoothness, 5, setSmoothness)
   if (!result)
     return (
@@ -82,13 +85,14 @@ export default function Curvature(s: StudyProps) {
       ]}
     >
       <div className="study-row">
-        <button aria-pressed={!optimized} onClick={() => show(false)}>
+        <button aria-pressed={!optimized} onClick={() => run.seek(0)}>
           Curved finish
         </button>
-        <button aria-pressed={optimized} onClick={() => show(true)}>
+        <button aria-pressed={optimized} onClick={run.finish}>
           Optimized
         </button>
       </div>
+      <IterationControls run={run} change={setSteps} label="Descent" />
       <button aria-pressed={handles} onClick={() => toggle(!handles)}>
         Control handles
       </button>
@@ -110,7 +114,7 @@ export default function Curvature(s: StudyProps) {
           triangles stay fixed.
         </p>
       </details>
-      <h3>Curved finish → Optimized</h3>
+      <h3>Curved finish → Step {run.index}</h3>
     </Stage>
   )
 }

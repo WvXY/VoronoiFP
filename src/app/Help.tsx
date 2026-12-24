@@ -68,8 +68,9 @@ export function Help({ close }: { close: () => void }) {
           or jump to a room on the map. Escape returns to your unchanged plan.
         </p>
         <p>
-          <b>Experimental.</b> Compare alternative layouts on a copy. Only Apply layout changes your project.
-          These checks and search methods are not part of the 2024 paper.
+          <b>Experimental.</b> Drag rooms, walls, sites or furniture on a copy. Choose Customize to tune the
+          search, then Optimize to replay it. From Studies, use Edit layout to adjust the input. Only Apply
+          layout changes your project. These tools are not part of the 2024 paper.
         </p>
         <small>
           Based on{' '}
