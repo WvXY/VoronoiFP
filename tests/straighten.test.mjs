@@ -5,6 +5,7 @@ import { defaults, evaluate, optimizer, planAt } from '../src/solver/optimize.ts
 import { arrange } from '../src/randomize.ts'
 import { area, inside } from '../src/solver/geometry.ts'
 import { contains, roomAt, straighten } from '../src/solver/straighten.ts'
+import { rate } from '../src/solver/finishing/mixed.ts'
 import { preset, presets, rectangle } from '../src/plans.ts'
 import { readPlan } from '../src/files.ts'
 import { facePath, wallPath } from '../src/wallPaths.ts'
@@ -176,7 +177,7 @@ test('old JSON stays compatible and malformed finishing options are rejected', (
     const doc = { plan: original.plan, settings: { ...defaults, wallMode }, finished: true }
     assert.deepEqual(readPlan(JSON.stringify(doc)), doc)
   }
-  for (const wallStyle of ['orthogonal', 'nearest', 'angled', 'curved']) {
+  for (const wallStyle of ['orthogonal', 'nearest', 'mixed', 'angled', 'curved']) {
     const doc = {
       plan: original.plan,
       settings: { ...defaults, wallStyle, wallSmoothness: 85 },
@@ -344,12 +345,13 @@ function followed({ outline }, { walls }) {
   )
 }
 
-test('nearest-wall alignment follows a rotated footprint and matches 90° on an axis-aligned one', () => {
+test('wall alignment follows a rotated footprint and matches 90° on an axis-aligned one', () => {
   const plan = finalPlan(arrange(rectangle('Square on', 12, 9, 5), 3, 40)),
     raw = evaluate(plan, defaults)
   const square = straighten(plan, raw)
   assert.ok(square.walls.every(axial))
   assert.deepEqual(straighten(plan, raw, { wallStyle: 'nearest' }), square)
+  assert.deepEqual(straighten(plan, raw, { wallStyle: 'mixed' }), square)
   const turn = ({ x, y }) => ({ x: 6 + 0.8 * x - 0.6 * y, y: 0.6 * x + 0.8 * y })
   const rotated = {
     ...plan,
@@ -363,24 +365,25 @@ test('nearest-wall alignment follows a rotated footprint and matches 90° on an 
   assert.ok(!fit.walls.some(axial))
 })
 
-test('nearest-wall alignment structures irregular footprints without changing rooms', () => {
-  const footprints = [
+const pointsOf = (xy) => Array.from({ length: xy.length / 2 }, (_, i) => ({ x: xy[2 * i], y: xy[2 * i + 1] }))
+function irregular() {
+  return [
     [1, 3, 8, 1, 14, 5, 12, 12, 4, 13],
     [2, 1, 12, 3, 14, 10, 7, 14, 1, 9],
     [1, 5, 6, 1, 13, 2, 14, 9, 9, 13, 3, 12],
-  ]
-  let share = 0
-  for (const [k, xy] of footprints.entries()) {
-    const outline = Array.from({ length: xy.length / 2 }, (_, i) => ({ x: xy[2 * i], y: xy[2 * i + 1] }))
-    const base = rectangle('Irregular', 12, 10, 6),
+  ].map((xy, k) => {
+    const outline = pointsOf(xy),
+      base = rectangle('Irregular', 12, 10, 6),
       scale = area(outline) / 120
-    const plan = finalPlan(
-      arrange(
-        { ...base, outline, rooms: base.rooms.map((r) => ({ ...r, target: r.target * scale })) },
-        k + 1,
-        48,
-      ),
-    )
+    const rooms = base.rooms.map((r) => ({ ...r, target: r.target * scale }))
+    return finalPlan(arrange({ ...base, outline, rooms }, k + 1, 48))
+  })
+}
+
+test('nearest-wall alignment structures irregular footprints without changing rooms', () => {
+  const plans = irregular()
+  let share = 0
+  for (const [k, plan] of plans.entries()) {
     const raw = evaluate(plan, defaults),
       before = structuredClone({ plan, raw })
     const fit = straighten(plan, raw, { wallStyle: 'nearest' })
@@ -390,17 +393,75 @@ test('nearest-wall alignment structures irregular footprints without changing ro
     assert.ok(fit.walls.length <= straighten(plan, raw, { wallStyle: 'angled' }).walls.length)
     const amount = followed(plan, fit)
     assert.ok(amount > followed(plan, straighten(plan, raw)), `footprint ${k}`)
-    share += amount / footprints.length
+    share += amount / plans.length
   }
   assert.ok(share > 0.8, `only ${share} of the wall length follows the footprint`)
 })
 
-test('nearest-wall alignment keeps every optimized preset valid', () => {
+// Share of the room corners that are square, ignoring points on straight walls.
+function squareCorners({ faces }) {
+  let square = 0,
+    corners = 0
+  for (const ring of faces.flat())
+    ring.forEach((b, k) => {
+      const a = ring.at(k - 1),
+        c = ring[(k + 1) % ring.length]
+      const ux = a.x - b.x,
+        uy = a.y - b.y,
+        vx = c.x - b.x,
+        vy = c.y - b.y
+      const size = Math.hypot(ux, uy) * Math.hypot(vx, vy)
+      if (Math.abs(ux * vy - uy * vx) < 1e-6 * size) return
+      corners++
+      if (Math.abs(ux * vx + uy * vy) < 1e-6 * size) square++
+    })
+  return square / corners
+}
+
+test('mixed alignment is never rated below 90° or nearest wall and squares more corners', () => {
+  const share = { orthogonal: 0, nearest: 0, mixed: 0 }
+  const plans = irregular()
+  for (const plan of plans) {
+    const raw = evaluate(plan, defaults),
+      before = structuredClone({ plan, raw })
+    const cost = {}
+    for (const wallStyle in share) {
+      const fit = straighten(plan, raw, { wallStyle })
+      checkPartition(plan, raw, fit)
+      cost[wallStyle] = rate(fit, plan, Math.sqrt(raw.total))
+      share[wallStyle] += squareCorners(fit) / plans.length
+    }
+    assert.ok(cost.mixed <= Math.min(cost.orthogonal, cost.nearest) + 1e-9)
+    assert.deepEqual({ plan, raw }, before)
+  }
+  assert.ok(share.mixed > Math.max(share.orthogonal, share.nearest), JSON.stringify(share))
+})
+
+test('wall alignment keeps every optimized preset valid', () => {
   for (const [i, name] of presets.entries()) {
     const plan = finalPlan(preset(i)),
       raw = evaluate(plan, defaults)
-    const fit = straighten(plan, raw, { wallStyle: 'nearest' })
-    assert.ok(fit, name)
-    checkPartition(plan, raw, fit)
+    for (const wallStyle of ['nearest', 'mixed']) {
+      const fit = straighten(plan, raw, { wallStyle })
+      assert.ok(fit, `${name} ${wallStyle}`)
+      checkPartition(plan, raw, fit)
+    }
   }
+})
+
+test('wall alignment starts from the original walls if no simplified version fits', () => {
+  const xy = [
+    10.493, 10.761, 1.837, 7.034, 13.443, 5.513, 8.843, 4.006, 5.961, 10.739, 8.656, 6.286, 9.125, 6.215,
+    12.388, 9.013, 4.576, 7.055, 7.154, 12.241, 4.576, 4.624, 11.067, 5.198, 7.854, 8.383, 7.858, 10.769,
+    12.395, 6.858, 9.127, 5.968, 8.661, 6.065, 4.553, 9.834, 6.756, 4.004, 10.396, 8.377,
+  ]
+  const plan = {
+    ...rectangle('Tight', 12, 10, 5),
+    outline: pointsOf([12.606, 11.022, 6.769, 13.26, 0.627, 6.743, 5.67, 2.81, 14.741, 4.918]),
+    xy,
+    owner: [2, 0, 1, 1, 3, 4, 2, 2, 4, 3, 0, 1, 4, 3, 1, 1, 0, 3, 0, 2],
+  }
+  const raw = evaluate(plan, defaults)
+  for (const wallStyle of ['nearest', 'mixed'])
+    checkPartition(plan, raw, straighten(plan, raw, { wallStyle }))
 })

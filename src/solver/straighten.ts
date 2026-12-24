@@ -1,7 +1,8 @@
 import { defaultSmoothness, type Diagram, type Plan, type Settings } from './optimize.ts'
 import { fit } from './finishing/fit.ts'
-import { simplify, trace } from './finishing/graph.ts'
-import { fitNearest } from './finishing/nearest.ts'
+import { simplify, trace, type Graph } from './finishing/graph.ts'
+import { fitMixed } from './finishing/mixed.ts'
+import { fitNearest, fitSquare } from './finishing/nearest.ts'
 import { fitOrthogonal } from './finishing/orthogonal.ts'
 import type { Finish } from './finishing/types.ts'
 
@@ -28,7 +29,16 @@ export function straighten(
     }
     return null
   }
-  if (settings.wallStyle === 'nearest') return fitNearest(graph, plan, raw) ?? null
+  if (settings.wallStyle !== 'nearest' && settings.wallStyle !== 'mixed') return fitAxes(graph, plan, raw)
+  const square = fitSquare(graph, plan, raw)
+  if (square) return square
+  const nearest = fitNearest(graph, plan, raw)
+  if (settings.wallStyle === 'nearest') return nearest ?? null
+  return fitMixed(graph, plan, raw, [fitAxes(graph, plan, raw), nearest]) ?? null
+}
+
+// Prefer right angles throughout. Otherwise snap as many walls as possible.
+function fitAxes(graph: Graph, plan: Plan, raw: Diagram): Finish | null {
   const rect = fitOrthogonal(graph, plan, raw)
   if (rect) return rect
   for (const tolerance of [0.095, 0.05, 0.02, 0.006]) {

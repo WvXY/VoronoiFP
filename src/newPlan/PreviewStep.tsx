@@ -156,6 +156,7 @@ export function PreviewStep({ plan, error, options, change, seed, setSeed, count
           >
             <option value="orthogonal">90° at end</option>
             <option value="nearest">Nearest wall at end</option>
+            <option value="mixed">Mixed at end</option>
             <option value="angled">Angled at end</option>
             <option value="curved">Curved at end</option>
             <option value="off">Off</option>

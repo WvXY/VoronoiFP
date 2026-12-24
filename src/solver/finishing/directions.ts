@@ -123,6 +123,30 @@ export function wallCost(walls: Edge[], points: Point[], span: number) {
   }, 0)
 }
 
+// Rooms with right angles are easier to furnish. Each corner between a wall and
+// its neighbor costs between nothing, when square or straight, and one at 45°.
+function skew(walls: Edge[], border: Edge[], points: Point[]) {
+  let total = 0
+  walls.forEach(({ a, b }, k) => {
+    for (const other of walls.slice(0, k).concat(border)) {
+      const joint = [a, b].find((p) => p === other.a || p === other.b)
+      if (joint === undefined) continue
+      const angle = between(points, joint, joint === a ? b : a, joint === other.a ? other.b : other.a)
+      total += Math.abs(angle / (Math.PI / 4) - 2 * Math.round(angle / (Math.PI / 2)))
+    }
+  })
+  return total
+}
+
+// The angle at p between the directions to q and r.
+function between(points: Point[], p: number, q: number, r: number) {
+  const ux = points[q].x - points[p].x,
+    uy = points[q].y - points[p].y,
+    vx = points[r].x - points[p].x,
+    vy = points[r].y - points[p].y
+  return Math.abs(Math.atan2(ux * vy - uy * vx, ux * vx + uy * vy))
+}
+
 // Thin wedges and narrow gaps make rooms unusable. They cost more than a free
 // angle does, so a wall is not turned if that would create one.
 function crowding(walls: Edge[], border: Edge[], points: Point[], span: number) {
@@ -140,20 +164,27 @@ function crowding(walls: Edge[], border: Edge[], points: Point[], span: number) 
         total += 4 * Math.max(0, 1 - near / gap)
         continue
       }
-      const p = points[joint],
-        q = points[joint === a ? b : a],
-        r = points[joint === other.a ? other.b : other.a]
-      const turn = (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x),
-        ahead = (q.x - p.x) * (r.x - p.x) + (q.y - p.y) * (r.y - p.y)
-      total += 4 * Math.max(0, 1 - Math.abs(Math.atan2(turn, ahead)) / wedge)
+      const angle = between(points, joint, joint === a ? b : a, joint === other.a ? other.b : other.a)
+      total += 4 * Math.max(0, 1 - angle / wedge)
     }
   })
   return total
 }
 
+export function layoutCost(walls: Edge[], border: Edge[], points: Point[], span: number, squareness: number) {
+  const cost = wallCost(walls, points, span) + crowding(walls, border, points, span)
+  return squareness ? cost + squareness * skew(walls, border, points) : cost
+}
+
 // Fit room areas while each wall with `along` keeps that direction. Unlike the
 // shared rows and columns of axis snapping, this allows any mix of directions.
-export function fitDirections(graph: Graph, walls: Edge[], plan: Plan, raw: Diagram): Fitted | undefined {
+export function fitDirections(
+  graph: Graph,
+  walls: Edge[],
+  plan: Plan,
+  raw: Diagram,
+  squareness = 0,
+): Fitted | undefined {
   const { nodes, border, facades } = graph,
     { outline } = plan,
     span = Math.sqrt(raw.total)
@@ -180,5 +211,5 @@ export function fitDirections(graph: Graph, walls: Edge[], plan: Plan, raw: Diag
   if (!validEdges(edges, points) || !wallsInside(walls, points, outline)) return
   const layout = assemble(plan, raw, points, sides, walls)
   if (layout && validLayout(plan, raw, layout))
-    return { layout, cost: wallCost(walls, points, span) + crowding(walls, border, points, span) }
+    return { layout, cost: layoutCost(walls, border, points, span, squareness) }
 }

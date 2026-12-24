@@ -51,9 +51,10 @@ export function Help({ close }: { close: () => void }) {
         </p>
         <p>
           <b>Wall finish.</b> Choose 90° for right angles, Nearest wall to line partitions up with the closest
-          outer wall, Angled for simplified partitions in any direction, or Curved for smooth bends. Increase
-          smoothing to remove smaller zigzags. Choose On pause to compare finishes on the same frame, At end
-          for the final layout, or Off to see the raw Voronoi walls.
+          outer wall, Mixed to pick the best direction for every wall, Angled for simplified partitions in any
+          direction, or Curved for smooth bends. Increase smoothing to remove smaller zigzags. Choose On pause
+          to compare finishes on the same frame, At end for the final layout, or Off to see the raw Voronoi
+          walls.
         </p>
         <p>
           <b>Navigate.</b> Scroll to zoom, H to pan, V to select, 0 to fit.
