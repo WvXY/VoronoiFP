@@ -1,10 +1,14 @@
 import test from 'node:test'
+import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
-import { defaults, evaluate, optimizer } from '../src/solver/optimize.ts'
+import { defaults, evaluate, optimizer, planAt } from '../src/solver/optimize.ts'
+import { arrange } from '../src/randomize.ts'
 import { area, inside } from '../src/solver/geometry.ts'
 import { contains, roomAt, straighten } from '../src/solver/straighten.ts'
 import { preset, presets, rectangle } from '../src/plans.ts'
 import { readPlan } from '../src/files.ts'
+import { facePath, wallPath } from '../src/wallPaths.ts'
+import { finishedLayout } from '../src/experimental/search.ts'
 
 const axial = ({ a, b }) => a.x === b.x || a.y === b.y
 function checkPartition(plan, raw, fit) {
@@ -83,6 +87,12 @@ test('a shared partition broken by a courtyard stays in two pieces', () => {
   assert.equal(fit.walls.length, 2)
   assert.equal(fit.faces[1].length, 2)
   assert.equal(roomAt(p, { ...raw, ...fit }, { x: 3, y: 3 }), -1)
+  for (const wallStyle of ['angled', 'curved']) {
+    const result = straighten(p, raw, { wallStyle })
+    checkPartition(p, raw, result)
+    assert.equal(result.walls.length, 2)
+    assert.equal(roomAt(p, { ...raw, ...result }, { x: 3, y: 3 }), -1)
+  }
 })
 
 test('an enclosed room is a hole in its neighbor, not a second fill', () => {
@@ -92,6 +102,11 @@ test('an enclosed room is a hole in its neighbor, not a second fill', () => {
   checkPartition(p, raw, fit)
   assert.equal(fit.faces[0].length, 2)
   assert.equal(roomAt(p, { ...raw, ...fit }, { x: 5, y: 5 }), 1)
+  const curved = straighten(p, raw, { wallStyle: 'curved' })
+  checkPartition(p, raw, curved)
+  assert.equal(curved.faces[0].length, 2)
+  assert.equal(curved.walls.map(wallPath).join('').match(/Q/g).length, 4)
+  assert.equal(roomAt(p, { ...raw, ...curved }, { x: 5, y: 5 }), 1)
 })
 
 for (const [index, name] of presets.entries())
@@ -140,6 +155,15 @@ test('worker attaches a fit only to the last frame and preserves raw history', a
     assert.equal(frame.loss, raw.loss)
     assert.ok(frame.finish)
     assert.deepEqual(frame.finish, straighten(end, raw))
+    const curved = { ...settings, wallStyle: 'curved', wallSmoothness: 60 }
+    self.onmessage({ data: { plan, settings: curved, start: 0 } })
+    self.onmessage({ data: { steps: 12 } })
+    const replay = response.frames.at(-1)
+    assert.deepEqual(replay.xy, frame.xy)
+    assert.equal(replay.loss, frame.loss)
+    assert.ok(replay.finish.walls.some((w) => w.curve))
+    assert.deepEqual(replay.finish, straighten(end, raw, curved))
+    assert.deepEqual(replay.finish.walls.map(wallPath), finishedLayout(end, curved).walls.map(wallPath))
   } finally {
     delete globalThis.self
   }
@@ -152,8 +176,149 @@ test('old JSON stays compatible and malformed finishing options are rejected', (
     const doc = { plan: original.plan, settings: { ...defaults, wallMode }, finished: true }
     assert.deepEqual(readPlan(JSON.stringify(doc)), doc)
   }
+  for (const wallStyle of ['orthogonal', 'angled', 'curved']) {
+    const doc = {
+      plan: original.plan,
+      settings: { ...defaults, wallStyle, wallSmoothness: 85 },
+      finished: true,
+    }
+    assert.deepEqual(readPlan(JSON.stringify(doc)), doc)
+  }
+  for (const invalid of [
+    { wallStyle: 'diagonal?' },
+    { wallSmoothness: 0 },
+    { wallSmoothness: 101 },
+    { wallSmoothness: '50' },
+    { wallSmoothness: null },
+  ]) {
+    assert.throws(() => readPlan(JSON.stringify({ ...original, settings: { ...defaults, ...invalid } })))
+  }
   assert.throws(() => readPlan(JSON.stringify({ ...original, finished: 'false' })))
   assert.throws(() =>
     readPlan(JSON.stringify({ ...original, settings: { ...defaults, wallMode: 'invalid' } })),
   )
+})
+
+test('stronger smoothing never reintroduces extra bends on a large department floor', () => {
+  const start = arrange(rectangle('Departments', 88, 66, 12), 126, 128),
+    solve = optimizer(start, defaults)
+  let frame
+  for (let i = 0; i < defaults.iterations; i++) frame = solve()
+  const plan = planAt(start, frame),
+    raw = evaluate(plan, defaults)
+  for (const wallStyle of ['angled', 'curved']) {
+    let previous = raw.walls.length
+    for (const wallSmoothness of [5, 50, 75, 100]) {
+      const fit = straighten(plan, raw, { wallStyle, wallSmoothness })
+      assert.ok(fit)
+      const count = fit.walls.filter((w) => !w.curve).length
+      assert.ok(
+        count <= previous,
+        `${wallStyle} at ${wallSmoothness}% increased the number of straight spans`,
+      )
+      previous = count
+      assert.ok(Math.abs(fit.areas.reduce((s, a) => s + a, 0) - 5808) < 1e-6)
+      assert.ok(fit.areas.every((a, i) => Math.abs(a / raw.areas[i] - 1) < 0.015))
+    }
+  }
+})
+
+test('Department Hall restores as a curved plan with usable straight spans for its connections', () => {
+  const { plan, settings, finished } = readPlan(
+    readFileSync(new URL('../examples/department-hall.json', import.meta.url), 'utf8'),
+  )
+  assert.equal(finished, true)
+  assert.equal(settings.wallStyle, 'curved')
+  const scene = finishedLayout(plan, settings)
+  assert.ok(scene.walls.some((w) => w.curve))
+  assert.ok(scene.components.every((n) => n === 1))
+  for (const [a, b] of plan.links)
+    assert.ok(
+      scene.walls.some(
+        ({ i, j, curve, length }) =>
+          !curve && length >= 1 && [a, b].includes(plan.owner[i]) && [a, b].includes(plan.owner[j]),
+      ),
+    )
+})
+
+function oblique() {
+  return {
+    ...rectangle('Oblique', 12, 10, 2),
+    xy: [1, 1, 8, 1, 2, 4, 9, 4, 4, 7, 10, 7, 5, 9, 11, 9],
+    owner: [0, 1, 0, 1, 0, 1, 0, 1],
+  }
+}
+
+test('angled simplification removes staircase corners without imposing an axis', () => {
+  const plan = oblique(),
+    raw = evaluate(plan, defaults)
+  const light = straighten(plan, raw, { wallStyle: 'angled', wallSmoothness: 5 })
+  const strong = straighten(plan, raw, { wallStyle: 'angled', wallSmoothness: 100 })
+  checkPartition(plan, raw, strong)
+  assert.ok(light.walls.length > strong.walls.length)
+  assert.equal(strong.walls.length, 1)
+  assert.equal(axial(strong.walls[0]), false)
+  assert.equal(strong.walls[0].sites.length, plan.owner.length)
+  assert.equal(strong.walls[0].curve, undefined)
+})
+
+test('each tangent curve is drawn once and shared by both SVG fills, including after a worker copy', () => {
+  const plan = oblique(),
+    raw = evaluate(plan, defaults),
+    before = structuredClone({ plan, raw })
+  const fit = structuredClone(straighten(plan, raw, { wallStyle: 'curved' }))
+  checkPartition(plan, raw, fit)
+  assert.deepEqual({ plan, raw }, before)
+  const lines = fit.walls.filter((w) => !w.curve),
+    curves = new Set(fit.walls.map((w) => w.curve).filter(Boolean))
+  assert.ok(curves.size > 0 && curves.size < raw.walls.length - 1)
+  assert.ok(lines.some((w) => w.length > 0.93))
+  const stroke = fit.walls.map(wallPath).join('')
+  assert.equal(stroke.match(/Q/g).length, curves.size)
+  const fills = fit.faces.map((rings) => rings.map(facePath).join(''))
+  const xy = (p) => `${p.x},${p.y}`
+  function tangent(a, b, c) {
+    assert.ok(Math.abs((b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x)) < 1e-8)
+    assert.ok((b.x - a.x) * (c.x - b.x) + (b.y - a.y) * (c.y - b.y) > 0)
+  }
+  for (const { a, b, control } of curves) {
+    tangent(lines.find((w) => w.b === a).a, a, control)
+    tangent(control, b, lines.find((w) => w.a === b).b)
+    assert.ok(stroke.includes(`M${xy(a)}Q${xy(control)} ${xy(b)}`))
+    for (const p of [a, b])
+      assert.equal(fills.filter((s) => s.includes(`Q${xy(control)} ${xy(p)}`)).length, 1)
+  }
+})
+
+test('free-angle finishes retain area, shared topology, pinned sites and SVG on every optimized preset', () => {
+  for (const [i, name] of presets.entries()) {
+    const original = preset(i),
+      advance = optimizer(original, defaults)
+    let frame
+    for (let step = 0; step < defaults.iterations; step++) frame = advance()
+    const plan = { ...original, xy: frame.xy, owner: frame.owner },
+      raw = evaluate(plan, defaults)
+    for (const wallStyle of ['angled', 'curved']) {
+      const settings = { ...defaults, wallStyle, wallSmoothness: 75 }
+      const fit = straighten(plan, raw, settings)
+      assert.ok(fit, `${name} ${wallStyle}`)
+      checkPartition(plan, raw, fit)
+      assert.ok(
+        fit.walls.some((w) => !axial(w)),
+        name,
+      )
+      assert.equal(
+        fit.walls.some((w) => w.curve),
+        wallStyle === 'curved',
+        name,
+      )
+      for (const [site, id] of plan.owner.entries())
+        if (plan.rooms[id].locked) {
+          assert.ok(contains(fit.faces[id], { x: plan.xy[2 * site], y: plan.xy[2 * site + 1] }), name)
+        }
+      const saved = readPlan(JSON.stringify({ plan, settings, finished: true }))
+      const restored = straighten(saved.plan, evaluate(saved.plan, saved.settings), saved.settings)
+      assert.equal(restored.walls.map(wallPath).join(''), fit.walls.map(wallPath).join(''))
+    }
+  }
 })

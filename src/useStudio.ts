@@ -8,7 +8,6 @@ import {
   type Moments,
   type Plan,
   type Settings,
-  type WallMode,
 } from './solver/optimize.ts'
 import { autosaver, restore } from './autosave.ts'
 import { example } from './plans.ts'
@@ -23,7 +22,7 @@ function modernHouse(): Project {
 function reset(plan: Plan, settings: Settings, finished = false): Project {
   const raw = evaluate(plan, settings)
   const frame: Frame = { xy: plan.xy, owner: plan.owner, loss: raw.loss }
-  if (finished) frame.finish = straighten(plan, raw)
+  if (finished) frame.finish = straighten(plan, raw, settings)
   return { plan, settings, frames: [frame], cursor: 0 }
 }
 function initial(): Project {
@@ -49,9 +48,9 @@ export function useStudio() {
   const raw = useMemo(() => evaluate(plan, settings), [plan, settings])
   const scene = useMemo<Layout>(() => {
     if (!showFit) return raw
-    const fit = frame.finish === undefined ? straighten(plan, raw) : frame.finish
+    const fit = frame.finish === undefined ? straighten(plan, raw, settings) : frame.finish
     return fit ? { ...raw, ...fit } : raw
-  }, [showFit, raw, plan, frame])
+  }, [showFit, raw, plan, frame, settings])
   const pause = useCallback(() => {
     play(false)
     setGoal(null)
@@ -70,9 +69,20 @@ export function useStudio() {
   function edit(change: Plan, options = settings) {
     push(reset(change, options))
   }
-  function setWallMode(mode: WallMode) {
+  function setWallFinish(change: Pick<Settings, 'wallMode' | 'wallStyle' | 'wallSmoothness'>) {
     pause()
-    setDoc({ ...doc, settings: { ...settings, wallMode: mode } })
+    const next = { ...settings, ...change }
+    // Finishing is not a solver step. Refresh only cached endpoints (including
+    // a restored frame zero), retaining the raw timeline and Adam checkpoint.
+    const refit = next.wallStyle !== settings.wallStyle || next.wallSmoothness !== settings.wallSmoothness
+    const updated = refit
+      ? frames.map((f) => {
+          if (f.finish === undefined) return f
+          const p = planAt(doc.plan, f)
+          return { ...f, finish: straighten(p, evaluate(p, next), next) }
+        })
+      : frames
+    setDoc({ ...doc, settings: next, frames: updated })
   }
   function rename(name: string) {
     push({ ...doc, plan: { ...doc.plan, name } })
@@ -210,7 +220,7 @@ export function useStudio() {
     scene,
     finished,
     wallMode,
-    setWallMode,
+    setWallFinish,
     fitSkipped: showFit && !scene.faces,
     doc,
     edit,

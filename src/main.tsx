@@ -1,13 +1,15 @@
-import { StrictMode, useEffect, useRef, useState } from 'react'
+import { lazy, StrictMode, Suspense, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   ArrowUpRight,
+  Building2,
   ChevronDown,
   CircleHelp,
   Dices,
   Download,
   FileCode2,
   FileJson,
+  FlaskConical,
   FolderOpen,
   Image,
   LayoutGrid,
@@ -24,12 +26,15 @@ import { Rooms } from './Rooms.tsx'
 import { Parameters } from './Parameters.tsx'
 import { Modal, Popover } from './common.tsx'
 import { preset, presetPreviews, rectangle } from './plans.ts'
+import departmentHall from '../examples/department-hall.json?raw'
 import type { Randomized } from './randomize.ts'
 import type { Plan, Settings } from './solver/optimize.ts'
 import { useStudio } from './useStudio.ts'
 import { readPlan, save } from './files.ts'
 import '@fontsource-variable/geist/index.css'
 import './style.css'
+
+const Experimental = lazy(() => import('./experimental/Experimental.tsx'))
 
 type Menu = 'new' | 'project' | 'export' | 'help' | 'random' | 'rename' | null
 
@@ -143,6 +148,7 @@ function Randomize({
 function App() {
   const studio = useStudio(),
     { plan, doc } = studio
+  const [experimental, setExperimental] = useState(false)
   const [menu, open] = useState<Menu>(null),
     [panel, pane] = useState<'left' | 'right' | null>(null)
   const [selected, setSelected] = useState(-1),
@@ -173,6 +179,7 @@ function App() {
     close()
   }
   useEffect(() => {
+    if (experimental) return
     const key = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement) return
       if (e.key === 'Escape') {
@@ -209,13 +216,60 @@ function App() {
       warn('Unable to export this image. Try SVG or project JSON.')
     }
   }
+  function explore() {
+    studio.pause()
+    close()
+    select(-1)
+    setExperimental(true)
+  }
+  const workspace = (
+    <>
+      <div className="brand">
+        <img width="33" height="33" src="/logo.svg" alt="" />
+        <span>VoronoiFP</span>
+      </div>
+      <nav className="workspace-switch" aria-label="Workspace">
+        <button aria-pressed={!experimental} onClick={() => setExperimental(false)}>
+          Editor
+        </button>
+        <button aria-pressed={experimental} onClick={explore}>
+          <FlaskConical />
+          Experimental
+        </button>
+      </nav>
+    </>
+  )
+  if (experimental)
+    return (
+      <>
+        <header className="header lab-header">
+          {workspace}
+          <span>Independent experiments · Not part of the 2024 paper</span>
+        </header>
+        <Suspense
+          fallback={
+            <p className="block" role="status">
+              Opening Experimental…
+            </p>
+          }
+        >
+          <Experimental
+            plan={plan}
+            scene={studio.scene}
+            settings={doc.settings}
+            apply={(choice) => {
+              studio.load(choice, doc.settings, studio.wallMode !== 'off')
+              refresh()
+              setExperimental(false)
+            }}
+          />
+        </Suspense>
+      </>
+    )
   return (
     <>
       <header className="header">
-        <div className="brand">
-          <img width="33" height="33" src="/logo.svg" alt="" />
-          <span>VoronoiFP</span>
-        </div>
+        {workspace}
         <i className="divider" />
         <div className="relative">
           <button
@@ -264,6 +318,17 @@ function App() {
                   {name}
                 </button>
               ))}
+              <button
+                className={plan.name === 'Department Hall' ? 'active' : undefined}
+                onClick={() => {
+                  const sample = readPlan(departmentHall)
+                  studio.load(sample.plan, sample.settings, sample.finished)
+                  refresh()
+                }}
+              >
+                <Building2 />
+                Department Hall
+              </button>
               <ResearchLinks />
             </Popover>
           )}
@@ -371,6 +436,10 @@ function App() {
           <SlidersHorizontal />
           Parameters
         </button>
+        <button className="mobile-lab" onClick={explore}>
+          <FlaskConical />
+          Experimental
+        </button>
       </nav>
       {(error || studio.error) && (
         <div role="alert" className="toast">
@@ -412,13 +481,18 @@ function App() {
               restore the starting sites.
             </p>
             <p>
-              <b>Straight walls.</b> At the end of a run, the editor fits shared walls to horizontal and
-              vertical lines where possible. Choose On pause to preview a frame, or Off to compare the
-              original Voronoi cells.
+              <b>Wall finish.</b> Choose 90° for right angles, Angled for simplified partitions in any
+              direction, or Curved for smooth bends. Increase smoothing to remove smaller zigzags. Choose On
+              pause to compare finishes on the same frame, At end for the final layout, or Off to see the raw
+              Voronoi walls.
             </p>
             <p>
               <b>Navigate.</b> Scroll to zoom, H to pan, V to select, 0 to fit. Your latest plan is kept in
               this browser. Use Export → Editable project for a backup or to move it to another device.
+            </p>
+            <p>
+              <b>Experimental.</b> Compare alternative layouts on a copy. Only Apply layout changes your
+              project. These checks and search methods are not part of the 2024 paper.
             </p>
             <small>
               Based on{' '}

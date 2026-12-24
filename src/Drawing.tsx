@@ -1,5 +1,6 @@
 import { LockKeyhole } from 'lucide-react'
 import { RoomIcon } from './common.tsx'
+import { facePath, line, path, wallPath } from './wallPaths.ts'
 import { bounds, distance, inside, nearestOnLine, type Point } from './solver/geometry.ts'
 import type { Plan } from './solver/optimize.ts'
 import { contains, roomAt, type Layout, type Wall } from './solver/straighten.ts'
@@ -13,9 +14,6 @@ export const layers = {
   grid: true,
 }
 export type Layers = typeof layers
-export const path = (points: Point[]) =>
-  points.length ? 'M' + points.map((p) => `${p.x},${p.y}`).join('L') + 'Z' : ''
-const line = ({ a, b }: { a: Point; b: Point }) => `M${a.x},${a.y}L${b.x},${b.y}`
 const position = (p: Point) => `translate(${p.x} ${p.y})`
 const ink = '#292c2f'
 const center = (a: Point, b: Point) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 })
@@ -58,7 +56,7 @@ function Openings({ plan, scene, s }: { plan: Plan; scene: Layout; s: number }) 
     let best: Wall | undefined
     for (const e of scene.walls) {
       if (!((owner[e.i] === r && owner[e.j] === t) || (owner[e.j] === r && owner[e.i] === t))) continue
-      if (e.length > (best?.length ?? 0.93)) best = e
+      if (!e.curve && e.length > (best?.length ?? 0.93)) best = e
     }
     if (best) doors.push(best)
   }
@@ -205,7 +203,7 @@ export function Drawing({
     box = bounds(outline)
   const paths = rooms.map((_, id) =>
     scene.faces
-      ? scene.faces[id].map(path).join('')
+      ? scene.faces[id].map(facePath).join('')
       : scene.cells.map((c, i) => (owner[i] === id ? path(c.vertices) : '')).join(''),
   )
   const s = 1 / scale,
@@ -254,7 +252,7 @@ export function Drawing({
         />
       )}
       <path
-        d={scene.walls.map(line).join('')}
+        d={scene.walls.map(wallPath).join('')}
         fill="none"
         stroke={ink}
         strokeLinecap="round"
@@ -269,7 +267,7 @@ export function Drawing({
           strokeWidth={3 * w}
           d={scene.walls
             .filter((e) => owner[e.i] === selected || owner[e.j] === selected)
-            .map(line)
+            .map(wallPath)
             .join('')}
         />
       )}

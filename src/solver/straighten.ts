@@ -1,7 +1,16 @@
 import { area, cross, distance, inside, nearestOnLine, type Point } from './geometry.ts'
-import type { Diagram, Plan } from './optimize.ts'
+import { defaultSmoothness, type Diagram, type Plan, type Settings } from './optimize.ts'
+import { bends, curveCorrections, roundedEdges, type Curve } from './curves.ts'
 
-export type Wall = { a: Point; b: Point; i: number; j: number; length: number; sites?: number[] }
+export type Wall = {
+  a: Point
+  b: Point
+  i: number
+  j: number
+  length: number
+  sites?: number[]
+  curve?: Curve
+}
 export type Finish = { walls: Wall[]; faces: Point[][][]; areas: number[]; adjoining: number[][] }
 export type Layout = Omit<Diagram, 'walls'> & { walls: Wall[]; faces?: Point[][][] }
 
@@ -19,7 +28,15 @@ export function roomAt(plan: Plan, scene: Layout, p: Point) {
 
 // Directed edges have site i on the left, site j on the right (-1 outside).
 // Both sides always reference the same junctions, never two rounded copies.
-type Edge = { a: number; b: number; i: number; j: number; sites: number[]; align?: number }
+export type Edge = {
+  a: number
+  b: number
+  i: number
+  j: number
+  sites: number[]
+  align?: number
+  curve?: Curve
+}
 type Run = { ids: number[]; edges: Edge[] }
 type Graph = { nodes: Point[]; fixed: boolean[]; border: Edge[]; runs: Run[] }
 const axes = ['x', 'y'] as const
@@ -291,17 +308,23 @@ function align(graph: Graph, walls: Edge[], slope: number) {
   return { groups, points }
 }
 
-// Orthogonal runs can still slide parallel to themselves. Project the area
-// residuals onto these free coordinates with the polygon area derivative.
-function fit(graph: Graph, walls: Edge[], plan: Plan, raw: Diagram, slope: number) {
-  const { groups, points } = align(graph, walls, slope),
-    { fixed, nodes, border } = graph
-  const edges = walls.concat(border)
+function sides(plan: Plan, edges: Edge[]) {
   const byRoom = plan.rooms.map(() => [] as [number, number][])
   for (const { a, b, i, j } of edges) {
     byRoom[plan.owner[i]].push([a, b])
     if (j !== -1) byRoom[plan.owner[j]].push([b, a])
   }
+  return byRoom
+}
+
+// Project area residuals onto the free coordinates of the wall graph.
+function fit(graph: Graph, walls: Edge[], plan: Plan, raw: Diagram, slope: number, rounding = 0) {
+  const { groups, points } = align(graph, walls, slope),
+    { fixed, nodes, border } = graph
+  const byRoom = sides(plan, walls.concat(border))
+  const corners = rounding ? bends(plan, nodes, fixed, walls, rounding) : undefined
+  const extra = corners && curveCorrections(plan, corners)
+  const integrals: [number, number, number?][][] = extra ? byRoom.map((s, r) => [...s, ...extra[r]]) : byRoom
   const active = [...new Set(walls.flatMap((e) => [e.a, e.b]))]
   const jacobian = byRoom.map(() => new Float64Array(groups.length))
   const m = plan.rooms.length,
@@ -312,14 +335,14 @@ function fit(graph: Graph, walls: Edge[], plan: Plan, raw: Diagram, slope: numbe
       const grad = jacobian[r]
       grad.fill(0)
       let sum = 0
-      for (const [a, b] of byRoom[r]) {
+      for (const [a, b, weight = 1] of integrals[r]) {
         const u = points[a],
           v = points[b]
-        sum += u.x * v.y - u.y * v.x
-        grad[groups[2 * a]] += v.y
-        grad[groups[2 * a + 1]] -= v.x
-        grad[groups[2 * b]] -= u.y
-        grad[groups[2 * b + 1]] += u.x
+        sum += weight * (u.x * v.y - u.y * v.x)
+        grad[groups[2 * a]] += weight * v.y
+        grad[groups[2 * a + 1]] -= weight * v.x
+        grad[groups[2 * b]] -= weight * u.y
+        grad[groups[2 * b + 1]] += weight * u.x
       }
       for (let k = 0; k < grad.length; k++) if (fixed[k]) grad[k] = 0
       system[r][m] = 2 * raw.areas[r] - sum
@@ -351,13 +374,15 @@ function fit(graph: Graph, walls: Edge[], plan: Plan, raw: Diagram, slope: numbe
   }
   const movement = Math.sqrt(raw.total) * 0.16
   if (active.some((k) => !(distance(nodes[k], points[k]) < movement))) return
+  if (corners?.size) walls = roundedEdges(points, walls, corners, Math.sqrt(raw.total) * 0.00006)
+  const edges = walls.concat(border)
   if (!valid(edges, points)) return
   for (const { a, b } of walls) {
     const p = points[a],
       q = points[b]
     if (!inside({ x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 }, plan.outline)) return
   }
-  return assemble(plan, raw, points, byRoom, walls)
+  return assemble(plan, raw, points, corners?.size ? sides(plan, edges) : byRoom, walls)
 }
 
 // Reject crossed walls, reversed or collapsed faces, and overlaps along a ray
@@ -428,13 +453,13 @@ function assemble(
     faces.push(rings)
   }
   const adjoining = plan.rooms.map(() => plan.rooms.map(() => 0))
-  const walls = edges.map(({ a, b, i, j, sites }) => {
+  const walls = edges.map(({ a, b, i, j, sites, curve }) => {
     const length = distance(points[a], points[b]),
       r = plan.owner[i],
       s = plan.owner[j]
     adjoining[r][s] += length
     adjoining[s][r] += length
-    return { a: points[a], b: points[b], i, j, sites, length }
+    return { a: points[a], b: points[b], i, j, sites, length, ...(curve && { curve }) }
   })
   // A disconnected component can invert without changing the sign of the
   // entire room area. Verify ownership immediately to both sides of each run.
@@ -526,8 +551,26 @@ function square(graph: Graph, dirs: number[], plan: Plan, raw: Diagram) {
   return best.layout
 }
 
-export function straighten(plan: Plan, raw: Diagram): Finish | null {
+export function straighten(
+  plan: Plan,
+  raw: Diagram,
+  settings: Pick<Settings, 'wallStyle' | 'wallSmoothness'> = {},
+): Finish | null {
   const graph = trace(plan, raw)
+  if (settings.wallStyle === 'angled' || settings.wallStyle === 'curved') {
+    const requested = settings.wallSmoothness ?? defaultSmoothness
+    const curved = settings.wallStyle === 'curved'
+    // Both styles bypass axis snapping. Retry at lower slider stops so a
+    // rejected fit never skips a simpler layout that worked at a lower setting.
+    const tolerance = Math.sqrt(raw.total) * (curved ? 0.025 : 0.095)
+    for (let level = requested; level > 0; level = Math.ceil(level / 5) * 5 - 5) {
+      const strength = level / 100
+      const walls = simplify(graph, tolerance * strength)
+      const result = fit(graph, walls, plan, raw, -1, curved ? strength : 0)
+      if (result) return result
+    }
+    return null
+  }
   const dirs = directions(graph, plan)
   const rect = dirs && square(graph, dirs, plan, raw)
   if (rect) return rect

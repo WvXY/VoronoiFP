@@ -65,6 +65,9 @@ export function readPlan(text: string): SavedPlan {
     (s.mergeDistance !== undefined &&
       (!Number.isFinite(s.mergeDistance) || s.mergeDistance < 0.05 || s.mergeDistance > 10)) ||
     (s.wallMode !== undefined && !['auto', 'paused', 'off'].includes(s.wallMode)) ||
+    (s.wallStyle !== undefined && !['orthogonal', 'angled', 'curved'].includes(s.wallStyle)) ||
+    (s.wallSmoothness !== undefined &&
+      (!Number.isFinite(s.wallSmoothness) || s.wallSmoothness < 5 || s.wallSmoothness > 100)) ||
     Object.keys(defaults).some(
       (k) => !Number.isFinite(s[k as keyof typeof defaults]) || s[k as keyof typeof defaults] < 0,
     ) ||

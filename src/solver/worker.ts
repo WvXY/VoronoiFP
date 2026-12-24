@@ -25,7 +25,7 @@ self.onmessage = ({ data }: MessageEvent<Work>) => {
     remaining = data.settings.iterations - data.start
     finish = (frame) => {
       const plan = planAt(data.plan, frame)
-      return straighten(plan, evaluate(plan, data.settings))
+      return straighten(plan, evaluate(plan, data.settings), data.settings)
     }
   } else {
     const batch = Array.from({ length: data.steps }, () => advance())
