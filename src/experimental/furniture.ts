@@ -1,4 +1,4 @@
-import { random } from '../plans.ts'
+import { random } from '../presets/seeding.ts'
 import { distance } from '../solver/geometry.ts'
 import type { Room } from '../solver/optimize.ts'
 import type { Space, Span } from './space.ts'

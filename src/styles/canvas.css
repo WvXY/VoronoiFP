@@ -1,0 +1,244 @@
+/* Drafting surface */
+.stage {
+  position: relative;
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  background-color: #f8f9fa;
+  background-image: radial-gradient(#d3d6da 0.85px, transparent 0.95px);
+  user-select: none;
+  isolation: isolate;
+}
+#plan {
+  display: block;
+  touch-action: none;
+  position: absolute;
+  inset: 0;
+}
+.floating,
+.popup {
+  background: white;
+  border: 1px solid #e2e4e7;
+  border-radius: 12px;
+  box-shadow:
+    0 3px 9px #1a25300b,
+    0 1px 3px #1a253008;
+}
+.toolbar,
+.transport,
+.zoom,
+.north,
+.ruler,
+.tool-hint {
+  position: absolute;
+  display: flex;
+  align-items: center;
+}
+.toolbar,
+.transport,
+.tool-hint {
+  left: 50%;
+  transform: translateX(-50%);
+}
+.toolbar {
+  top: 22px;
+  padding: 5px;
+  gap: 4px;
+  z-index: 1;
+}
+.toolbar button.icon {
+  width: 36px;
+  height: 35px;
+  color: #3a3e42;
+}
+.toolbar .icon:nth-child(4) svg {
+  width: 20px;
+  height: 20px;
+}
+.toolbar button.selected {
+  color: #ed5921;
+  background: #feede5;
+}
+.toolbar .divider {
+  margin: 0 3px;
+  height: 21px;
+}
+.layer-btn {
+  height: 35px;
+  padding: 0 7px;
+  gap: 6px;
+  color: #43474b;
+}
+.layer-btn svg:first-child {
+  width: 19px;
+  height: 19px;
+}
+.layer-btn svg:last-child {
+  width: 13px;
+  height: 13px;
+}
+.tool-hint {
+  z-index: 1;
+  max-width: 90%;
+  white-space: nowrap;
+  top: 78px;
+  font-size: 12px;
+  color: #484d53;
+  background: #fffc;
+  border: var(--line);
+  border-radius: 8px;
+  padding: 7px 10px;
+  pointer-events: none;
+}
+.north {
+  top: 24px;
+  right: 30px;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 12px;
+  color: #41464d;
+  font-weight: 620;
+  pointer-events: none;
+}
+.zoom {
+  right: 23px;
+  bottom: 114px;
+  border-radius: 9px;
+  padding: 3px;
+  gap: 1px;
+}
+.zoom button.icon {
+  width: 29px;
+  height: 29px;
+}
+.zoom button.icon svg {
+  width: 16px;
+  height: 16px;
+}
+.zoom button:last-child svg {
+  width: 15px;
+  height: 15px;
+}
+.zoom .divider {
+  margin: 0 3px;
+  height: 18px;
+}
+.zoom-val {
+  font-size: 12px;
+  width: 44px;
+  height: 29px;
+  font-variant-numeric: tabular-nums;
+}
+.ruler {
+  bottom: 121px;
+  left: 27px;
+  gap: 10px;
+  color: #686d72;
+  font-size: 12px;
+  font-weight: 510;
+  pointer-events: none;
+}
+.ruler div {
+  height: 7px;
+  border: 1.5px solid #5b6065;
+  border-top: 0;
+  position: relative;
+}
+.ruler div:after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 1px;
+  height: 4px;
+  background: #5b6065;
+}
+.transport {
+  bottom: 24px;
+  width: calc(100% - 46px);
+  max-width: 760px;
+  gap: 14px;
+  min-height: 72px;
+  box-shadow:
+    0 3px 15px #2028300c,
+    0 1px 4px #20283008;
+  padding: 14px 17px;
+  border-radius: 14px;
+}
+.primary {
+  background: var(--accent);
+  color: white;
+  height: 39px;
+  border-radius: 8px;
+  padding: 0 16px;
+  font-weight: 585;
+  letter-spacing: 0.05px;
+  box-shadow:
+    inset 0 0 0 1px #bd350d26,
+    0 1px 2px #a62b091a;
+}
+.primary:hover {
+  background: #e9551e;
+}
+.primary:disabled {
+  background: var(--accent);
+}
+.run {
+  font-size: 14px;
+  width: 123px;
+  height: 41px;
+}
+.run svg {
+  width: 16px;
+  height: 16px;
+}
+.play-tools {
+  display: flex;
+  gap: 4px;
+}
+.play-tools .icon {
+  width: 29px;
+  color: #53575d;
+}
+.play-tools .icon svg {
+  width: 17px;
+  height: 17px;
+  stroke-width: 2;
+}
+.timeline {
+  padding: 0 4px 0 6px;
+  flex: 1;
+  min-width: 0;
+}
+.timeline > div {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 540;
+  align-items: center;
+  gap: 3px;
+}
+.timeline span:last-child {
+  color: #82868c;
+  font-weight: 450;
+  font-variant-numeric: tabular-nums;
+}
+.timeline b {
+  font-weight: 590;
+  color: #373a3f;
+}
+.timeline input {
+  margin: 5px 0 -4px;
+}
+.timeline input[type='range']::-webkit-slider-thumb {
+  background: var(--accent);
+  border: 1.7px solid white;
+  box-shadow: var(--thumb);
+}
+.speed {
+  background: #f6f7f8;
+  height: 33px;
+  min-width: 58px;
+  font-size: 12px;
+  padding: 0 8px;
+}

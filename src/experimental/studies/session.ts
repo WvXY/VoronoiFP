@@ -15,7 +15,7 @@ export const corners = (b: Box) => [
 ]
 export const points = (list: Point[]) => list.map((p) => `${p.x},${p.y}`).join(' ')
 
-export function fixturesFor(view: StudyView, env: Environment): Fixture[] {
+export function fixturesFor(view: StudyView, env: Pick<Environment, 'moved'>): Fixture[] {
   return view.report.furniture.flatMap((r, room) =>
     r.pieces.flatMap((piece, i) => {
       const id = `${room}:${i}`
@@ -23,7 +23,11 @@ export function fixturesFor(view: StudyView, env: Environment): Fixture[] {
     }),
   )
 }
-export function barriersFor({ plan, scene, report }: StudyView, env: Environment, doorWidth: number) {
+export function barriersFor(
+  { plan, scene, report }: StudyView,
+  env: Pick<Environment, 'materials'>,
+  doorWidth: number,
+) {
   const walls: Barrier[] = plan.outline.map((a, i) => ({
     a,
     b: plan.outline[(i + 1) % plan.outline.length],

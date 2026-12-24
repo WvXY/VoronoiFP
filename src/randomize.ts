@@ -8,7 +8,7 @@ import {
   type Plan,
   type Settings,
 } from './solver/optimize.ts'
-import { random, seedPlan } from './plans.ts'
+import { random, seedPlan } from './presets/seeding.ts'
 
 // Voronoi cells of the starting sites, as a graph. `reach` holds shortest
 // paths between sites through neighboring cells, so it goes around notches.

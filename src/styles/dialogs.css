@@ -1,0 +1,181 @@
+/* Panels and menus */
+.popup {
+  position: absolute;
+  top: calc(100% + 10px);
+  padding: 5px;
+  min-width: 190px;
+  box-shadow:
+    0 5px 28px #15233912,
+    0 2px 5px #1f2a3810;
+  z-index: 6;
+}
+.popup button,
+.layer-menu label {
+  width: 100%;
+  justify-content: flex-start;
+  gap: 12px;
+  height: 36px;
+  padding: 0 11px;
+  font-weight: 470;
+  color: #404349;
+}
+.popup button.active,
+.swatches .active {
+  background: #fff0e8;
+  color: #ed5b24;
+}
+.popup hr {
+  border: 0;
+  border-bottom: var(--line);
+  margin: 6px 0;
+}
+.menu-title {
+  font-size: 11px;
+  padding: 6px 11px;
+  color: #8a8f95;
+  font-weight: 520;
+}
+.projects {
+  max-height: calc(100dvh - var(--header) - 20px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #dadde0 transparent;
+}
+.export-menu,
+.speeds {
+  right: 0;
+}
+.speeds {
+  min-width: 80px;
+  top: auto;
+  bottom: calc(100% + 9px);
+}
+.speeds button {
+  justify-content: center;
+}
+.layer-menu {
+  left: -95px;
+  min-width: 194px;
+}
+.layer-menu label,
+.lock-input {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+}
+input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+  margin: 0;
+}
+.room-editor,
+.modal-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.room-editor .heading {
+  margin-left: -7px;
+}
+.field {
+  height: 38px;
+  font-size: 14px;
+  text-align: left;
+  width: 100%;
+  margin-top: 8px;
+  padding: 0 10px;
+  background: white;
+}
+.room-editor p,
+.modal-form p {
+  font-size: 13px;
+  line-height: 1.55;
+  font-weight: 425;
+  color: var(--mute);
+}
+.room-editor p {
+  margin-top: -10px;
+}
+.swatches {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+  margin-top: 12px;
+}
+.swatches button {
+  aspect-ratio: 1;
+  width: 100%;
+  border: 1px solid #3239480d;
+}
+.danger {
+  color: #bf4231;
+  height: 35px;
+}
+.danger:hover {
+  background: #fff2ef;
+}
+dialog {
+  border: var(--line);
+  border-radius: 16px;
+  padding: 0;
+  box-shadow: 0 30px 80px #18243730;
+  width: min(460px, 93vw);
+  color: var(--dark);
+}
+dialog::backdrop {
+  background: #15181f42;
+}
+dialog > div {
+  padding: 24px;
+}
+dialog .heading {
+  margin-bottom: 20px;
+}
+dialog h2 {
+  font-size: 19px;
+}
+.help-text {
+  display: grid;
+  gap: 12px;
+  line-height: 1.55;
+  font-size: 13px;
+  color: #52575d;
+}
+.help-text b {
+  color: #242629;
+  font-weight: 630;
+}
+.help-text small {
+  border-top: var(--line);
+  padding-top: 15px;
+  color: #767b82;
+}
+a {
+  color: #c24917;
+}
+.modal-form label > div {
+  display: flex;
+  align-items: end;
+  gap: 7px;
+}
+.modal-form label > div button {
+  border: var(--line);
+  width: 42px;
+  height: 38px;
+}
+.toast {
+  position: fixed;
+  bottom: 22px;
+  left: 50%;
+  z-index: 12;
+  background: #26282c;
+  color: white;
+  padding: 14px 18px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  transform: translateX(-50%);
+}

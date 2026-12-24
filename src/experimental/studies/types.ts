@@ -2,7 +2,8 @@ import type { ComponentType, ReactNode } from 'react'
 import type { Point } from '../../solver/geometry.ts'
 import type { Plan, Settings } from '../../solver/optimize.ts'
 import type { Layout } from '../../solver/straighten.ts'
-import type { Brief, Report } from '../checks.ts'
+import type { Brief } from '../checks.ts'
+import type { View } from '../view.ts'
 import type { Placement } from '../furniture.ts'
 import type { Box } from '../walkways.ts'
 
@@ -25,8 +26,17 @@ export type Environment = {
   obstacles: Box[]
   moved: Record<string, Box>
 }
-export type StudyView = { title: string; plan: Plan; scene: Layout; report: Report }
-export type StudyProps = StudyView & {
+// A study's folder is its persistent ID. The host only loads this metadata
+// until the user chooses the panel. Writes declare ownership and cleanup.
+export type StudyManifest = {
+  title: string
+  group: string
+  order: number
+  description: string
+  writes?: readonly (keyof Environment)[]
+}
+export type StudyView = View
+export type StudyProps = View & {
   settings: Settings
   brief: Brief
   seed: number

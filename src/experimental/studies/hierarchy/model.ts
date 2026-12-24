@@ -1,4 +1,4 @@
-import { random } from '../../../plans.ts'
+import { random } from '../../../presets/seeding.ts'
 import { cross, type Point } from '../../../solver/geometry.ts'
 import { contains } from '../../../solver/straighten.ts'
 import { midpoint } from '../../space.ts'

@@ -1,0 +1,75 @@
+/* Workspace navigation is available before the Experimental tab loads. */
+.workspace-switch,
+.lab-layers {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px;
+  border-radius: 10px;
+}
+.workspace-switch {
+  background: #f1f3f4;
+  flex-shrink: 0;
+}
+.workspace-switch button,
+.lab-layers button {
+  height: 30px;
+  padding: 0 11px;
+  color: #5f676e;
+  gap: 6px;
+  font-size: 12.5px;
+}
+.workspace-switch button[aria-pressed='true'] {
+  background: white;
+  color: var(--dark);
+  box-shadow: 0 1px 3px #10242718;
+}
+.workspace-switch button:last-child svg,
+.workspace-switch button:last-child[aria-pressed='true'] {
+  color: #006e62;
+}
+.lab-header > span {
+  margin-left: auto;
+  font-size: 13px;
+  color: #646b71;
+}
+.mobile-bar .mobile-lab {
+  display: none;
+}
+@media (max-width: 1080px) {
+  .header {
+    gap: 12px;
+    padding: 0 15px;
+  }
+  .header .brand span {
+    display: none;
+  }
+  .header .actions {
+    gap: 6px;
+  }
+}
+@media (max-width: 880px) {
+  .header:not(.lab-header) .workspace-switch,
+  .lab-header > span {
+    display: none;
+  }
+  .mobile-bar .mobile-lab {
+    display: flex;
+  }
+  .header .project span {
+    max-width: 28vw;
+  }
+  .mobile-bar button {
+    gap: 5px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 380px) {
+  .mobile-bar button svg {
+    display: none;
+  }
+  .header {
+    padding-inline: 8px;
+    gap: 8px;
+  }
+}

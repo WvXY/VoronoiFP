@@ -1,6 +1,7 @@
 import type { Sample } from './solver/curves.ts'
 import type { Point } from './solver/geometry.ts'
-import type { Wall } from './solver/straighten.ts'
+import type { Wall, Layout } from './solver/straighten.ts'
+import type { Plan } from './solver/optimize.ts'
 
 const xy = (p: Point) => `${p.x},${p.y}`
 export const path = (points: Point[]) => (points.length ? 'M' + points.map(xy).join('L') + 'Z' : '')
@@ -26,4 +27,12 @@ export function facePath(ring: Sample[]) {
     else if (i < ring.length) d += 'L' + xy(p)
   }
   return d + 'Z'
+}
+
+// All renderers use the same even-odd path for holes, curved boundaries and
+// disconnected site clusters, including thumbnails and study overlays.
+export function roomPath(plan: Plan, scene: Layout, id: number) {
+  return scene.faces
+    ? scene.faces[id].map(facePath).join('')
+    : scene.cells.map((cell, i) => (plan.owner[i] === id ? path(cell.vertices) : '')).join('')
 }

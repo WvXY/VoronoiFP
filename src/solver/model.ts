@@ -1,0 +1,34 @@
+import type { Point } from './geometry.ts'
+import type { Finish } from './finishing/types.ts'
+
+export type Room = { name: string; icon: string; color: string; target: number; locked?: boolean }
+export type Link = [number, number]
+export type Plan = {
+  name: string
+  outline: Point[]
+  rooms: Room[]
+  links: Link[]
+  xy: number[]
+  owner: number[]
+}
+export const defaults = { area: 1, wall: 0.2, topology: 1, lloyd: 0.1, learningRate: 0.05, iterations: 250 }
+export type WallMode = 'auto' | 'paused' | 'off'
+export const defaultMergeDistance = 0.75
+export type WallStyle = 'orthogonal' | 'angled' | 'curved'
+export const defaultSmoothness = 75
+export type Settings = typeof defaults & {
+  wallMode?: WallMode
+  wallStyle?: WallStyle
+  wallSmoothness?: number
+  mergeSites?: boolean
+  mergeDistance?: number
+}
+export type Frame = { xy: number[]; owner: number[]; loss: number; finish?: Finish | null }
+// Site indices can change during a run. Coordinates and ownership must always
+// be restored from the same frame for replay, editing, and worker restarts.
+export function planAt(plan: Plan, frame: Frame): Plan {
+  return { ...plan, xy: frame.xy, owner: frame.owner }
+}
+
+export type Moments = { first: number[]; second: number[] }
+export type Batch = { frames: Frame[]; moments: Moments }

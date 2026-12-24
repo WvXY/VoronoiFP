@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Thumbnail } from '../../Preview.tsx'
+import { Thumbnail } from '../../drawing.tsx'
+import { useWorkerTask } from '../../../shared/useWorkerTask.ts'
 import { Stage } from '../Stage.tsx'
 import type { StudyProps } from '../types.ts'
 import { alignment, founder, metrics, missed, signature, type Candidate, type Job } from './model.ts'
 
+const createWorker = () => new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })
 const percent = (n: number) => `${(100 * n).toFixed(1)}%`
 const caption = (x: number, y: number, text: string, textAnchor: 'start' | 'middle' | 'end' = 'start') => (
   <text {...{ x, y, textAnchor }}>{text}</text>
@@ -24,23 +26,26 @@ export default function Evolution(s: StudyProps) {
   const [job, run] = useState<Job | null>(() =>
     pool.length === 1 && !locked ? { ...options, parents: pool, generation } : null,
   )
+  const task = useWorkerTask<Job, Candidate[]>(createWorker)
   useEffect(() => {
     if (!job) return
-    const worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })
-    worker.onmessage = ({ data }: MessageEvent<Candidate[]>) => {
-      setPool([...job.parents, ...data])
-      setGeneration(job.generation)
-      select([0, 1])
-      preview(job.parents.length === 1 ? 0 : 2)
-      run(null)
-    }
-    worker.onerror = () => {
-      fail(true)
-      run(null)
-    }
-    worker.postMessage(job)
-    return () => worker.terminate()
-  }, [job])
+    task.run(
+      job,
+      (data) => {
+        setPool([...job.parents, ...data])
+        setGeneration(job.generation)
+        select([0, 1])
+        preview(job.parents.length === 1 ? 0 : 2)
+        run(null)
+        return 'done'
+      },
+      () => {
+        fail(true)
+        run(null)
+      },
+    )
+    return task.cancel
+  }, [job, task])
 
   const stats = useMemo(() => pool.map((v) => metrics(v, env, brief.door)), [pool, env, brief.door])
   const { open, curve, walls } = stats[active]

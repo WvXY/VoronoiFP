@@ -1,4 +1,4 @@
-import { readPlan, type SavedPlan } from './files.ts'
+import { readPlan, type SavedPlan } from './project/format.ts'
 
 export const autosaveKey = 'voronoifp:autosave'
 // Increase when saved plans can no longer be read by the current editor.

@@ -1,22 +1,33 @@
-// Change a title or reorder entries here. To switch off a study for everyone,
-// add its folder name to excluded, or '*' for all. Deleting the folder also works.
-export const excluded: string[] = []
-export const catalog = [
-  ['boundaries', 'Boundaries', 'Space', 'Set which partitions block sight and movement.'],
-  ['fields', 'Spatial fields', 'Space', 'Attract, repel or steer the sites of individual rooms.'],
-  ['structures', 'Fixed structures', 'Space', 'Test a column grid and fixed obstacles against the plan.'],
-  ['circulation', 'Circulation', 'Flow', 'Reserve a circulation spine or loop through the plan.'],
-  ['visibility', 'Visibility', 'Flow', 'Explore sightlines, privacy and visible furniture frontage.'],
-  ['movement', 'Visitor simulation', 'Flow', 'Replay visitors and compare crowding on different routes.'],
-  ['envelopes', 'Activity space', 'Use', 'Check the space needed to use each piece of furniture.'],
-  ['transform', 'Change of use', 'Use', 'Compare furniture moves between room configurations.'],
-  ['evolution', 'Design evolution', 'Geometry', 'Choose parents and evolve alternative layouts.'],
-  ['curvature', 'Curve optimization', 'Geometry', 'Compare fitted bends with optimized curves.'],
-  ['hierarchy', 'Nested layouts', 'Geometry', 'Subdivide a department while preserving its neighbors.'],
-] as const
+import type { StudyManifest } from './types.ts'
 
-export const preferenceKey = 'voronoifp.studies.hidden.v1'
-export function installedStudies(paths: string[], disabled = excluded) {
+// Application defaults only. Individual studies describe themselves in their
+// own folders. Unknown groups appear after these, sorted by group name.
+export const excluded: string[] = [] // e.g. ['movement', 'curvature'], or ['*']
+export const groupOrder = ['Space', 'Flow', 'Use', 'Geometry']
+
+export type StudyEntry = StudyManifest & { id: string }
+
+// Keep registration independent of React and Vite so it can be exercised on
+// incomplete installations as well as on a full set of production modules.
+export function installedStudies(
+  manifests: Record<string, StudyManifest>,
+  panelPaths: string[],
+  disabled: readonly string[] = excluded,
+): StudyEntry[] {
   if (disabled.includes('*')) return []
-  return catalog.filter(([id]) => paths.includes(`./${id}/index.tsx`) && !disabled.includes(id))
+  const panels = new Set(panelPaths)
+  const available: StudyEntry[] = []
+  for (const [file, meta] of Object.entries(manifests)) {
+    const id = /^\.\/([^/]+)\/manifest\.ts$/.exec(file)?.[1]
+    if (!id || disabled.includes(id) || !panels.has(`./${id}/index.tsx`)) continue
+    available.push({ ...meta, id })
+  }
+  const rank = (name: string) => (groupOrder.includes(name) ? groupOrder.indexOf(name) : groupOrder.length)
+  return available.sort(
+    (a, b) =>
+      rank(a.group) - rank(b.group) ||
+      a.group.localeCompare(b.group) ||
+      a.order - b.order ||
+      a.id.localeCompare(b.id),
+  )
 }

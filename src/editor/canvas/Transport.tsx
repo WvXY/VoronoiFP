@@ -1,0 +1,69 @@
+import { useState } from 'react'
+import { ChevronDown, Pause, Play, RotateCcw, StepForward } from 'lucide-react'
+import { percent, Popover } from '../../common.tsx'
+import type { Studio } from '../../useStudio.ts'
+
+export function Transport({ studio: s }: { studio: Studio }) {
+  const [open, show] = useState(false)
+  const { cursor, settings } = s.doc
+  return (
+    <div className="transport floating">
+      <button className="primary run" onClick={s.toggle} title="Run or pause optimization (Space)">
+        {s.running ? <Pause fill="currentColor" /> : <Play fill="currentColor" />}
+        {s.running ? 'Pause' : cursor === settings.iterations ? 'Replay' : 'Optimize'}
+      </button>
+      <div className="play-tools">
+        <button
+          className="icon"
+          aria-label="Step forward"
+          title="Next iteration (→)"
+          disabled={cursor >= settings.iterations}
+          onClick={() => s.seek(cursor + 1)}
+        >
+          <StepForward />
+        </button>
+        <button className="icon" aria-label="Rewind" title="Back to iteration 0" onClick={() => s.seek(0)}>
+          <RotateCcw />
+        </button>
+      </div>
+      <div className="timeline">
+        <div>
+          <span>Iteration</span>{' '}
+          <span>
+            <b>{cursor}</b> / {settings.iterations}
+          </span>
+        </div>
+        <input
+          type="range"
+          aria-label="Iteration"
+          min={0}
+          max={settings.iterations}
+          value={cursor}
+          style={percent(cursor, settings.iterations)}
+          onChange={(e) => s.seek(+e.target.value)}
+        />
+      </div>
+      <div className="relative">
+        <button className="speed" title="Playback speed" onClick={() => show(!open)}>
+          {s.speed}×<ChevronDown />
+        </button>
+        {open && (
+          <Popover className="speeds" close={() => show(false)}>
+            {[0.25, 0.5, 1, 2, 4, 10].map((speed) => (
+              <button
+                className={s.speed === speed ? 'active' : ''}
+                key={speed}
+                onClick={() => {
+                  s.setSpeed(speed)
+                  show(false)
+                }}
+              >
+                {speed}×
+              </button>
+            ))}
+          </Popover>
+        )}
+      </div>
+    </div>
+  )
+}

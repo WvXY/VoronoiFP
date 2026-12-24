@@ -1,4 +1,4 @@
-import { random } from '../plans.ts'
+import { random } from '../presets/seeding.ts'
 import { arrange } from '../randomize.ts'
 import { bounds, inside } from '../solver/geometry.ts'
 import { constrain, evaluate, optimizer, planAt, type Plan, type Settings } from '../solver/optimize.ts'

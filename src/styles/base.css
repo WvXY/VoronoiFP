@@ -1,0 +1,107 @@
+:root {
+  font-family: 'Geist Variable', Arial, sans-serif;
+  color: #242628;
+  background: #fff;
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+  font-synthesis: none;
+  --accent: #f46228;
+  --dark: #232528;
+  --mute: #747980;
+  --border: #e4e6e8;
+  --hover: #f3f4f5;
+  --line: 1px solid var(--border);
+  --header: 68px;
+  --side: clamp(248px, 20vw, 294px);
+  --gap: clamp(19px, 1.72vw, 27px);
+  --row: clamp(40px, 5.52vh, 54px);
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  overscroll-behavior: none;
+}
+#root {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+h2,
+p {
+  margin: 0;
+}
+h2 {
+  font-size: 16px;
+  font-weight: 640;
+  line-height: 1.35;
+  letter-spacing: -0.4px;
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+  accent-color: var(--accent);
+}
+button {
+  border: none;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  line-height: 1.2;
+  font-weight: 520;
+  border-radius: 7px;
+  transition:
+    background 0.13s,
+    color 0.13s,
+    box-shadow 0.13s;
+  white-space: nowrap;
+}
+button:hover {
+  background: var(--hover);
+}
+button:disabled {
+  opacity: 0.35;
+  cursor: default;
+  background: none;
+}
+:focus-visible {
+  outline: 2px solid #fb8758;
+  outline-offset: 2px;
+}
+button svg,
+.mobile-bar svg,
+.hint svg {
+  height: 17px;
+  width: 17px;
+  stroke-width: 1.85;
+  flex-shrink: 0;
+}
+button.icon {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  color: #464a50;
+}
+button.icon svg {
+  width: 18px;
+  height: 18px;
+}
+.divider {
+  width: 1px;
+  height: 22px;
+  background: #e1e3e6;
+  flex-shrink: 0;
+  display: block;
+}
+.relative {
+  position: relative;
+}

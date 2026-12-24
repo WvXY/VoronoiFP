@@ -1,8 +1,9 @@
 import { distance, type Point } from './geometry.ts'
 import type { Plan } from './optimize.ts'
-import type { Edge } from './straighten.ts'
+import type { Curve, Edge } from './finishing/types.ts'
 
-export type Curve = { a: Point; control: Point; b: Point }
+export type { Curve } from './finishing/types.ts'
+
 // Only interior samples carry the curve. Endpoints remain plain junctions.
 export type Sample = Point & { curve?: Curve }
 type Bend = { incoming: Edge; outgoing: Edge; left: number; right: number }

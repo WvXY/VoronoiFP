@@ -1,4 +1,4 @@
-import { random } from '../../../plans.ts'
+import { random } from '../../../presets/seeding.ts'
 import { distance, type Point } from '../../../solver/geometry.ts'
 import { constrain, optimizer, type Link, type Plan } from '../../../solver/optimize.ts'
 import { roomAt, type Layout } from '../../../solver/straighten.ts'

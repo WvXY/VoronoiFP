@@ -1,5 +1,6 @@
 import { cross, inside, type Point } from './geometry.ts'
-import type { Diagram, Plan, Moments } from './optimize.ts'
+import type { Diagram } from './objective.ts'
+import type { Plan, Moments } from './model.ts'
 
 // A pair can share part of its bisector across a notch. Require the line
 // between the generators to stay inside the footprint as well.

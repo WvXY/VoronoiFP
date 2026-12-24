@@ -4,6 +4,8 @@ VoronoiFP is a browser-based floor plan editor. Drag rooms and walls, set target
 
 **[Project page](https://cgenglab.github.io/en/publication/pg24_floorplan/)** · **[Paper (Eurographics)](https://doi.org/10.2312/pg.20241296)** · [Paper PDF](https://www.dropbox.com/scl/fi/culi7j1v14r9ax98rfmd6/2024_pg24_floorplan.pdf?rlkey=s5xwncuybrtsj5vyphhn61u0h&dl=0) · [Original Rust implementation](https://github.com/nobuyuki83/floor_plan)
 
+[Architecture and module map](ARCHITECTURE.md) · [Add or remove a study](src/experimental/studies/README.md)
+
 ## Run and test
 
 Use Node 22.16+ or Node 24 and npm.
@@ -16,7 +18,7 @@ npm run build
 npm run preview
 ```
 
-`npm test` checks numerical gradients, clipping, convergence, adjacency, random starts, pinned rooms, deterministic checkpoint/replay, project validation, and browser autosave. `npm run build` type-checks the app and emits the static site and its worker into `dist/`.
+`npm test` checks solver geometry, deterministic replay, project editing and storage, worker lifecycles, and experimental module behavior. `npm run build` type-checks the app and emits the static site, workers and lazy-loaded studies into `dist/`.
 
 ## Cloudflare Pages
 
