@@ -1,4 +1,4 @@
-import { Modal } from '../common.tsx'
+import { Modal } from '../shared/ui/overlays.tsx'
 import type { Studio } from '../useStudio.ts'
 
 export function RenamePlan({ studio, close }: { studio: Studio; close: () => void }) {

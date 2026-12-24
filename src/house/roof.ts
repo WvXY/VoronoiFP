@@ -1,5 +1,5 @@
 import { bounds, distance, inside, validOutline, type Point } from '../solver/geometry.ts'
-import { strips, type Mesh } from './mesh.ts'
+import { edgeAtY, sideShade, strips, type Mesh } from './mesh.ts'
 
 export type RoofStyle = 'Clay' | 'Slate' | 'Flat'
 export const defaultRoof: RoofStyle = 'Clay'
@@ -73,9 +73,7 @@ export function roofProfile(outline: Point[], ceiling: number) {
       const rows = a.y < b.y ? [-cap, 0, cap] : [cap, 0, -cap]
       return [
         a,
-        ...rows
-          .filter((y) => y > Math.min(a.y, b.y) && y < Math.max(a.y, b.y))
-          .map((y) => ({ x: a.x + ((b.x - a.x) * (y - a.y)) / (b.y - a.y), y })),
+        ...rows.filter((y) => y > Math.min(a.y, b.y) && y < Math.max(a.y, b.y)).map((y) => edgeAtY(a, b, y)),
       ]
     })
   }
@@ -160,7 +158,7 @@ export function gable(model: Mesh, roof: ReturnType<typeof roofProfile>, style: 
         b = world(q),
         d = distance(a, b)
       if (d < 1e-8) return
-      const shade = 0.91 + (0.105 * (b.x - a.x) - 0.115 * (b.y - a.y)) / d
+      const shade = sideShade(b.x - a.x, b.y - a.y, d)
       const h = height(p.y),
         k = height(q.y)
       if (ring === walls) {

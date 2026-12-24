@@ -1,0 +1,107 @@
+/* Give the drawing and its controls independent space, like Studies. */
+.guide-deck {
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+}
+.lesson-pane {
+  min-height: 0;
+}
+.lesson {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(306px, 26vw, 382px);
+  grid-template-rows: minmax(0, 1fr);
+  height: 100%;
+}
+.diagram {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(10px, 2vh, 20px);
+  padding: clamp(14px, 2.5vh, 24px) clamp(16px, 2vw, 32px);
+  background: radial-gradient(var(--grid-dot) 0.85px, transparent 0.95px) center/20px 20px var(--canvas);
+  overflow: auto;
+}
+.diagram-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: none;
+  max-width: 100%;
+  padding: 5px 6px 5px 15px;
+  color: var(--toolbar-text);
+  font-size: 12.5px;
+  line-height: 1.45;
+  font-weight: 490;
+}
+.diagram-heading span {
+  padding-right: 12px;
+  border-right: var(--line);
+}
+.diagram-heading button {
+  flex: none;
+}
+.graphic {
+  width: 100%;
+  flex: 1;
+  min-height: 185px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.floor-figure {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  display: block;
+  user-select: none;
+  overflow: visible;
+}
+.floor-figure[role='group'] {
+  cursor: crosshair;
+}
+.site-handle {
+  cursor: grab;
+  touch-action: none;
+  outline: none;
+}
+.site-handle:active {
+  cursor: grabbing;
+}
+.site-handle:focus-visible .handle-ring,
+.site-handle:hover .handle-ring {
+  stroke: #b0400d;
+  fill: #fff7;
+}
+.figure-footer {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  flex: none;
+  width: min(100%, 680px);
+  padding: 13px 0;
+}
+.stat {
+  display: grid;
+  gap: 3px;
+  padding-inline: clamp(10px, 1.7vw, 24px);
+  min-width: 0;
+  align-content: center;
+}
+.stat + .stat {
+  border-left: var(--line);
+}
+.stat span {
+  font-size: 12px;
+  color: var(--subtle);
+  font-weight: 490;
+}
+.stat strong {
+  font-size: clamp(16px, 1.45vw, 20px);
+  font-variant-numeric: tabular-nums;
+  font-weight: 620;
+  letter-spacing: -0.5px;
+}

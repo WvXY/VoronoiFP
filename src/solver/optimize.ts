@@ -1,43 +1,21 @@
-import { project, distance, type Point } from './geometry.ts'
+import { constrain, siteLocks } from './sites.ts'
+import { contactThreshold } from './metrics.ts'
 import { mergeNearby } from './merge.ts'
-import { defaultMergeDistance, type Plan, type Settings, type Frame, type Moments } from './model.ts'
+import {
+  defaultMergeDistance,
+  type Batch,
+  type Frame,
+  type Moments,
+  type Plan,
+  type Settings,
+} from './model.ts'
 import { evaluate } from './objective.ts'
 
 // Stable entry point for solver clients. The objective, state model and
 // numerical update are independent of the UI and worker transport.
 export * from './model.ts'
 export { evaluate, type Diagram } from './objective.ts'
-
-export function constrain(xy: number[], outline: Point[], fixed: boolean[] = []) {
-  const result = xy.slice(),
-    minimum = 0.025
-  for (let i = 0; i < xy.length / 2; i++) {
-    if (fixed[i]) continue
-    let p = project({ x: xy[2 * i], y: xy[2 * i + 1] }, outline)
-    // Sites projected onto the same corner must not coincide. Spiral out
-    // from the projection, checking all already placed and pinned sites.
-    const q = p
-    for (let k = 0; k < 128; k++) {
-      let clash = false
-      for (let j = 0; j < xy.length / 2; j++) {
-        if (j >= i && !fixed[j]) continue
-        if (
-          Math.abs(result[2 * j] - p.x) < minimum &&
-          distance(p, { x: result[2 * j], y: result[2 * j + 1] }) < minimum
-        ) {
-          clash = true
-          break
-        }
-      }
-      if (!clash) break
-      const r = minimum * (1 + k / 6)
-      p = project({ x: q.x + r * Math.cos(k * 2.4), y: q.y + r * Math.sin(k * 2.4) }, outline)
-    }
-    result[2 * i] = p.x
-    result[2 * i + 1] = p.y
-  }
-  return result
-}
+export { constrain } from './sites.ts'
 
 // The ordinary and power solvers use the same decay and bias corrections.
 export function learningRate(settings: Settings, scale: number, step: number) {
@@ -70,7 +48,7 @@ export function optimizer(plan: Plan, settings: Settings, start = 0, resume?: Mo
     first: resume?.first.slice() ?? xy.map(() => 0),
     second: resume?.second.slice() ?? xy.map(() => 0),
   }
-  let pinned = plan.owner.map((id) => !!plan.rooms[id].locked)
+  let pinned = siteLocks(plan)
   const scale = Math.sqrt(state.total) / 12
   function next(): Frame {
     // Use the absolute iteration so pausing or changing speed cannot alter
@@ -84,7 +62,7 @@ export function optimizer(plan: Plan, settings: Settings, start = 0, resume?: Mo
       )
       if (merged) {
         const trial = evaluate(merged.plan, settings)
-        const contact = Math.sqrt(state.total) * 0.01
+        const contact = contactThreshold(state.total)
         const lostLink = plan.links.some(
           ([a, b]) => state.adjoining[a][b] >= contact && trial.adjoining[a][b] < contact,
         )
@@ -92,7 +70,7 @@ export function optimizer(plan: Plan, settings: Settings, start = 0, resume?: Mo
           plan = merged.plan
           xy = plan.xy
           state = trial
-          pinned = plan.owner.map((id) => !!plan.rooms[id].locked)
+          pinned = siteLocks(plan)
           Object.assign(moments, merged.moments)
         }
       }
@@ -104,5 +82,14 @@ export function optimizer(plan: Plan, settings: Settings, start = 0, resume?: Mo
     state = evaluate(plan, settings, xy)
     return { xy, owner: plan.owner, loss: state.loss }
   }
-  return Object.assign(next, { moments })
+  return Object.assign(next, { moments, initialLoss: state.loss })
+}
+
+// A complete replay includes the unmodified input at step zero. Recording a
+// prefix must not shorten the optimizer's learning-rate or merge schedule.
+export function recordTrajectory(plan: Plan, settings: Settings, count = settings.iterations): Batch {
+  const advance = optimizer(plan, settings)
+  const frames: Frame[] = [{ xy: plan.xy, owner: plan.owner, loss: advance.initialLoss }]
+  for (let i = 0; i < count; i++) frames.push(advance())
+  return { frames, moments: advance.moments }
 }

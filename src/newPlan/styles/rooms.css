@@ -1,0 +1,147 @@
+.setup-graph {
+  align-items: center;
+  padding: 17px 16px;
+  gap: 12px;
+}
+.setup-graph-tools,
+.setup-preview-tools {
+  gap: 5px;
+  padding: 5px;
+  flex: none;
+}
+.setup-graph-tools button {
+  padding: 6px 8px;
+  min-height: 30px;
+  font-size: 12px;
+  color: var(--toolbar-text);
+}
+.setup-graph-tools b,
+.setup-preview-tools b {
+  font-size: 12.5px;
+  padding: 0 11px 0 9px;
+  font-weight: 580;
+  white-space: nowrap;
+  border-right: var(--line);
+}
+.setup-graph .graph {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  flex: 1;
+  margin: 0;
+  max-height: none;
+}
+.setup-graph .graph-note {
+  flex: none;
+  color: var(--subtle);
+  padding: 4px 8px;
+  margin: 0;
+  background: var(--canvas);
+  border-radius: 7px;
+  max-width: 100%;
+}
+.setup-graph .graph-note button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.setup-links {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  justify-content: center;
+  max-height: 88px;
+  overflow: auto;
+  scrollbar-width: thin;
+  flex: none;
+  width: 100%;
+}
+.setup-links button {
+  padding: 6px 8px;
+  font-size: 11.5px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  gap: 6px;
+  border: var(--line);
+  background: var(--floating);
+  color: var(--toolbar-text);
+}
+.setup-links button:hover {
+  color: var(--warning);
+}
+.setup-links svg {
+  width: 13px;
+  height: 13px;
+}
+.setup-room-list {
+  display: grid;
+  gap: 6px;
+}
+.setup-room,
+.setup-room-head {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) 22px 80px 27px;
+  gap: 5px;
+  align-items: center;
+}
+.setup-room-head {
+  font-size: 11.5px;
+  color: var(--subtle);
+  font-weight: 550;
+  margin-bottom: 1px;
+}
+.setup-room-head span:nth-child(2) {
+  grid-column: 4;
+}
+.setup-room.over {
+  background: var(--active-soft);
+  box-shadow: 0 0 0 4px var(--active-soft);
+  border-radius: 5px;
+}
+.new-plan .setup-room input:not([type='checkbox']) {
+  padding-inline: 6px;
+  min-height: 33px;
+  font-size: 12.5px;
+}
+.new-plan .setup-room input[type='color'] {
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  min-height: 24px;
+}
+.setup-room .setup-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  border-radius: 7px;
+  height: 32px;
+  color: #293139;
+  box-shadow: inset 0 0 0 1px #16191c12;
+}
+.setup-icon select {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+.setup-icon:focus-within {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.setup-room button.icon {
+  width: 27px;
+}
+.setup-room button.icon svg {
+  width: 15px;
+  height: 15px;
+}
+.setup-total {
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  color: var(--subtle);
+  flex-wrap: wrap;
+}
+.setup-total b {
+  color: var(--dark);
+  font-weight: 580;
+}

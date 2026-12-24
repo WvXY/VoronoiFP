@@ -2,7 +2,7 @@ import { path, roomPath, wallPath } from '../wallPaths.ts'
 import { bounds } from '../solver/geometry.ts'
 import type { Plan } from '../solver/optimize.ts'
 import type { Layout } from '../solver/straighten.ts'
-import { items, type Placement } from './furniture.ts'
+import { items, type Placement } from '../layout/furniture.ts'
 import type { View } from './view.ts'
 
 export function viewBox(plan: Plan, scene?: Layout, room?: number) {

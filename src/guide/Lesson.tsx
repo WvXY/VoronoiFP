@@ -1,5 +1,5 @@
 import type { ComponentProps, ReactNode } from 'react'
-import { percent } from '../common.tsx'
+import { percent } from '../shared/ui/numbers.tsx'
 import { RotateCcw } from 'lucide-react'
 import { chapters, chapterNumber, type Chapter } from './chapters.ts'
 

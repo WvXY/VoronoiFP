@@ -10,6 +10,16 @@ export const focal = (camera: Camera) => (camera.distance ? 2.5 : 1.47)
 export const lift = (camera: Camera) =>
   camera.distance ? 0.3 * Math.cos(camera.pitch) * Math.min(1, camera.pitch / 0.38) : 0
 
+// Keep fitting, CPU projection and the WebGL axes uniform in the same basis.
+export function viewAxes({ yaw, pitch }: Camera) {
+  return {
+    cosYaw: Math.cos(yaw),
+    sinYaw: Math.sin(yaw),
+    cosPitch: Math.cos(pitch),
+    sinPitch: Math.sin(pitch),
+  }
+}
+
 export function home(house: House, section: Section, aspect: number, style: RoofStyle = defaultRoof): Camera {
   const gable = section === 'Roof' && style !== 'Flat'
   const pitch = gable ? 0.31 : section === 'Roof' ? 0.38 : section === 'Walls' ? 1.07 : 0.91
@@ -17,15 +27,16 @@ export function home(house: House, section: Section, aspect: number, style: Roof
     height = section === 'Cutaway' ? 0.67 : 1.35 + (gable ? house.roof.rise / 2 : 0)
   const camera = { point: house.center, yaw, pitch, height, distance: 4 }
   // Fit the footprint in perspective, including the nearer, taller vertices.
+  const { cosYaw, sinYaw, cosPitch, sinPitch } = viewAxes(camera)
   const margin = 0.88,
     shift = lift(camera)
   function fit(p: Point, z: number) {
     const x = p.x - house.center.x,
       y = p.y - house.center.y
-    const horizontal = x * Math.cos(yaw) + y * Math.sin(yaw),
-      ahead = x * Math.sin(yaw) - y * Math.cos(yaw)
-    const up = ahead * Math.sin(pitch) + (z - height) * Math.cos(pitch)
-    const depth = ahead * Math.cos(pitch) - (z - height) * Math.sin(pitch)
+    const horizontal = x * cosYaw + y * sinYaw,
+      ahead = x * sinYaw - y * cosYaw
+    const up = ahead * sinPitch + (z - height) * cosPitch
+    const depth = ahead * cosPitch - (z - height) * sinPitch
     const required = Math.max(
       Math.abs(horizontal) / (margin * Math.max(0.1, aspect)),
       Math.abs(up) / (margin - Math.sign(up) * shift),

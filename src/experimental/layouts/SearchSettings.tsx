@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { Dices, RotateCcw } from 'lucide-react'
-import { Modal } from '../../common.tsx'
+import { limits } from '../../solver/limits.ts'
+import { Modal } from '../../shared/ui/overlays.tsx'
 import type { Settings } from '../../solver/model.ts'
-import { priorities, type Priorities } from '../checks.ts'
+import { priorities, type Priorities } from '../../layout/checks.ts'
 import type { LayoutViews } from './useLayoutViews.ts'
 import type { LayoutSearch } from './useLayoutSearch.ts'
-import { controls, searchOptions, type SearchOptions } from './searchOptions.ts'
+import { controls, searchOptions, type SearchOptions } from '../search/options.ts'
 
 export const costNames = {
   area: 'Area error',
@@ -86,7 +87,7 @@ export function SearchSettings({
               aria-label="Search seed"
               required
               min={0}
-              max={4294967295}
+              max={limits.maxSeed}
               value={Number.isFinite(seed) ? seed : ''}
               onChange={(e) => choose(e.target.valueAsNumber)}
             />

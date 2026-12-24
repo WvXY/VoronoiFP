@@ -1,3 +1,4 @@
+import { contactThreshold } from '../../../solver/metrics.ts'
 import type { Curve } from '../../../solver/curves.ts'
 import { area, clamp, cross, distance, type Point } from '../../../solver/geometry.ts'
 import { evaluate, type Plan, type Settings } from '../../../solver/optimize.ts'
@@ -155,7 +156,7 @@ export function compare(base: ReturnType<typeof reference>, door: number, budget
     next.adjoining[j][i] += w.length
   }
   const after = measure(next, baselineMs + (performance.now() - started))
-  const min = Math.sqrt(raw.total) * 0.01
+  const min = contactThreshold(raw.total)
   if (
     !(after.drift <= 0.015 && after.variation <= before.variation) ||
     after.doors.length < before.doors.length ||

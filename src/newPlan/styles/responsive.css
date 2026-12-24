@@ -1,0 +1,107 @@
+@media (max-width: 795px) {
+  dialog.new-plan {
+    width: 100%;
+    height: 100dvh;
+    border-radius: 0;
+    border: 0;
+  }
+  .setup-header {
+    padding: 10px 13px;
+    gap: 12px;
+  }
+  .setup-header h2 {
+    font-size: 16px;
+  }
+  .setup-steps {
+    gap: 3px;
+    padding: 0 9px 8px;
+    justify-content: space-between;
+  }
+  .setup-steps button {
+    padding: 0 7px;
+    gap: 5px;
+    font-size: 12px;
+  }
+  .setup-steps button span {
+    width: 18px;
+    height: 18px;
+  }
+  .setup-body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(248px, 45dvh) minmax(0, 1fr);
+  }
+  .setup-options {
+    border-left: none;
+    border-top: var(--line);
+    padding: 16px 18px;
+    gap: 12px;
+  }
+  .setup-footer {
+    padding: 10px 12px max(10px, env(safe-area-inset-bottom));
+    gap: 6px;
+  }
+  .setup-footer button,
+  .setup-footer .primary {
+    font-size: 12px;
+    padding: 0 9px;
+    gap: 5px;
+  }
+  .setup-graph {
+    gap: 5px;
+    padding: 7px;
+  }
+  .setup-graph-tools {
+    padding: 3px;
+    gap: 1px;
+  }
+  .setup-links {
+    max-height: 37px;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+  }
+  .setup-links button {
+    flex: none;
+    white-space: nowrap;
+  }
+  .setup-summary {
+    padding: 10px 14px;
+    gap: 5px;
+  }
+}
+@media (max-width: 395px) {
+  .setup-footer button svg,
+  .setup-steps span,
+  .setup-switch svg {
+    display: none;
+  }
+  .setup-options {
+    padding-inline: 12px;
+  }
+  .setup-room,
+  .setup-room-head {
+    grid-template-columns: 29px minmax(0, 1fr) 19px 71px 25px;
+    gap: 4px;
+  }
+  .setup-steps button {
+    padding: 0 6px;
+  }
+}
+@media (max-height: 550px) {
+  .setup-header,
+  .setup-footer {
+    padding-block: 6px;
+  }
+  .setup-steps {
+    padding-bottom: 4px;
+  }
+  .setup-body {
+    display: block;
+    overflow: auto;
+  }
+  .setup-stage {
+    height: 315px;
+  }
+  .setup-options {
+    overflow: visible;
+  }
+}

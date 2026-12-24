@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { inside } from '../../../solver/geometry.ts'
 import { roomAt } from '../../../solver/straighten.ts'
-import { items } from '../../furniture.ts'
+import { items } from '../../../layout/furniture.ts'
 import { Stage } from '../Stage.tsx'
 import { corners, points } from '../session.ts'
 import type { StudyProps } from '../types.ts'

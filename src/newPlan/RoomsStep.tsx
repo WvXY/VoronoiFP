@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { Plus, Trash2, X } from 'lucide-react'
-import { RoomIcon } from '../common.tsx'
-import { ConnectionGraph } from '../editor/rooms/Connections.tsx'
-import { toggleLink } from '../editor/edits.ts'
+import { limits } from '../solver/limits.ts'
+import { RoomIcon } from '../shared/ui/RoomIcon.tsx'
+import { ConnectionGraph } from '../shared/ui/ConnectionGraph.tsx'
+import { toggleLink, fitRooms } from '../layout/rooms.ts'
 import { roomStyle, icons } from '../presets/rooms.ts'
 import type { Room } from '../solver/model.ts'
-import { addRoom, connections, deleteRoom, fitRooms, programError, type Program } from './program.ts'
+import { addRoom, connections, deleteRoom, programError, type Program } from './program.ts'
 
 const types = [...new Set(icons)].map((icon) => ({ ...roomStyle(icons.indexOf(icon)), icon }))
 export function RoomsStep({
@@ -79,9 +80,9 @@ export function RoomsStep({
         <div className="setup-line">
           <h3>Rooms</h3>
           <select aria-label="Room count" value={rooms.length} onChange={(e) => resize(+e.target.value)}>
-            {Array.from({ length: 11 }, (_, i) => (
-              <option key={i} value={i + 2}>
-                {i + 2} rooms
+            {Array.from({ length: limits.maxRooms - limits.minRooms + 1 }, (_, i) => (
+              <option key={i} value={i + limits.minRooms}>
+                {i + limits.minRooms} rooms
               </option>
             ))}
           </select>
@@ -144,7 +145,7 @@ export function RoomsStep({
               <button
                 className="icon"
                 aria-label={`Remove room ${i + 1}`}
-                disabled={rooms.length <= 2}
+                disabled={rooms.length <= limits.minRooms}
                 onClick={() => change(deleteRoom(program, i, total))}
               >
                 <Trash2 />
@@ -154,7 +155,7 @@ export function RoomsStep({
         </div>
         <button
           className="setup-secondary"
-          disabled={rooms.length >= 12}
+          disabled={rooms.length >= limits.maxRooms}
           onClick={() => resize(rooms.length + 1)}
         >
           <Plus />

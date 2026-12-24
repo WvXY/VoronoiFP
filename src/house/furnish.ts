@@ -1,4 +1,4 @@
-import type { Placement } from '../experimental/furniture.ts'
+import type { Placement } from '../layout/furniture.ts'
 import type { Mesh } from './mesh.ts'
 import { part } from './model.ts'
 

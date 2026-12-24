@@ -1,3 +1,4 @@
+import { limits } from '../../solver/limits.ts'
 import { LockKeyhole, LockKeyholeOpen, Plus } from 'lucide-react'
 import { Connections } from './Connections.tsx'
 import { RoomEditor } from './RoomEditor.tsx'
@@ -31,7 +32,7 @@ export function Rooms({
             className="icon add"
             aria-label="Add room"
             title="Add room"
-            disabled={rooms.length >= 12 || plan.owner.length >= 128}
+            disabled={rooms.length >= limits.maxRooms || plan.owner.length >= limits.maxSites}
             onClick={() => select(rooms.length)}
           >
             <Plus />

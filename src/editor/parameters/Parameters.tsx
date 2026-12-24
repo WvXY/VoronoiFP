@@ -1,16 +1,22 @@
 import { CircleHelp, RotateCcw } from 'lucide-react'
 import { useState } from 'react'
-import { NumberBox, percent } from '../../common.tsx'
+import { limits, weightMax } from '../../solver/limits.ts'
+import { NumberBox, percent } from '../../shared/ui/numbers.tsx'
 import { defaults, defaultMergeDistance } from '../../solver/optimize.ts'
 import { Loss } from './Loss.tsx'
 import { WallFinish } from './WallFinish.tsx'
 import type { Studio } from '../../useStudio.ts'
 
 const params = [
-  ['area', 'Area matching', 'Match room sizes to their target areas.', 2],
-  ['wall', 'Wall length', 'Favor shorter, more axis-aligned walls.', 1],
-  ['topology', 'Connectivity', 'Join split rooms and bring linked rooms together.', 2],
-  ['lloyd', 'Lloyd relaxation', 'Spread sites evenly by moving each toward its cell centroid.', 1],
+  ['area', 'Area matching', 'Match room sizes to their target areas.', weightMax.area],
+  ['wall', 'Wall length', 'Favor shorter, more axis-aligned walls.', weightMax.wall],
+  ['topology', 'Connectivity', 'Join split rooms and bring linked rooms together.', weightMax.topology],
+  [
+    'lloyd',
+    'Lloyd relaxation',
+    'Spread sites evenly by moving each toward its cell centroid.',
+    weightMax.lloyd,
+  ],
 ] as const
 function WeightControl({ param, s }: { param: (typeof params)[number]; s: Studio }) {
   const [key, label, description, max] = param
@@ -88,8 +94,8 @@ export function Parameters({ studio: s }: { studio: Studio }) {
             Learning rate{' '}
             <NumberBox
               label="Learning rate"
-              min={0.001}
-              max={0.5}
+              min={limits.minLearningRate}
+              max={limits.maxLearningRate}
               step={0.005}
               digits={3}
               value={settings.learningRate}
@@ -101,7 +107,7 @@ export function Parameters({ studio: s }: { studio: Studio }) {
             <NumberBox
               label="Max iterations"
               min={1}
-              max={2000}
+              max={limits.maxIterations}
               step={1}
               value={settings.iterations}
               onChange={(v) => s.edit(s.plan, { ...settings, iterations: v })}
@@ -135,8 +141,8 @@ export function Parameters({ studio: s }: { studio: Studio }) {
                     label="Merge distance (m)"
                     value={settings.mergeDistance ?? defaultMergeDistance}
                     digits={2}
-                    min={0.05}
-                    max={10}
+                    min={limits.minMergeDistance}
+                    max={limits.maxMergeDistance}
                     step={0.05}
                     onChange={(mergeDistance) => s.edit(s.plan, { ...settings, mergeDistance })}
                   />

@@ -1,8 +1,8 @@
-import { arrange } from '../randomize.ts'
-import { readPlan } from '../project/format.ts'
+import { arrange } from '../solver/randomize.ts'
+import { validPlan } from '../project/format.ts'
 import { defaults, evaluate, type Plan } from '../solver/optimize.ts'
 import { seedInput, type Start } from './program.ts'
-import { normalizeBoundary } from './boundary.ts'
+import { normalizeBoundary } from './outline.ts'
 
 export type Preview = { plan: Plan } | { error: string }
 export function createStart(request: Start): Preview {
@@ -11,7 +11,7 @@ export function createStart(request: Start): Preview {
     const input = seedInput({ ...request, outline })
     const plan = arrange(input, request.seed, request.count)
     // Never accept a preview that cannot round-trip through project storage.
-    readPlan(JSON.stringify({ plan, settings: defaults }))
+    if (!validPlan(plan)) throw new Error('Invalid generated plan')
     const scene = evaluate(plan, defaults)
     if (!Number.isFinite(scene.loss) || scene.areas.some((a) => a <= 0)) throw new Error()
     return { plan }

@@ -1,6 +1,6 @@
 import { bounds, distance, type Point } from '../../../solver/geometry.ts'
-import { facades, midpoint, roomSpace } from '../../space.ts'
-import { fits, landing, overlap, routes, type Box } from '../../walkways.ts'
+import { facades, midpoint, roomSpace } from '../../../layout/space.ts'
+import { fits, landing, overlap, routes, type Box } from '../../../layout/walkways.ts'
 import type { Fixture, Network, StudyProps } from '../types.ts'
 
 export function initialEye(outline: Point[], clear: (p: Point) => boolean) {

@@ -1,19 +1,15 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, Check, Play, X } from 'lucide-react'
 import { defaults, type Settings } from '../solver/model.ts'
-import { useWorkerTask } from '../shared/useWorkerTask.ts'
 import type { Studio } from '../useStudio.ts'
 import { initialBoundary, resolveBoundary } from './boundary.ts'
 import { BoundaryStep } from './BoundaryStep.tsx'
 import { RoomsStep } from './RoomsStep.tsx'
 import { PreviewStep, settingsError } from './PreviewStep.tsx'
-import { initialProgram, programError, startError, type Start } from './program.ts'
-import type { Preview } from './start.ts'
+import { initialProgram, programError, type Start } from './program.ts'
+import { useStartPreview } from './useStartPreview.ts'
 
 const steps = ['Boundary', 'Rooms & graph', 'Preview']
-function createWorker() {
-  return new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })
-}
 
 type Props = { studio: Studio; close: () => void; refresh: () => void }
 export default function NewPlan({ studio, close, refresh }: Props) {
@@ -37,44 +33,27 @@ export default function NewPlan({ studio, close, refresh }: Props) {
     }),
     [program, boundary, seed, count],
   )
-  const invalid = startError(request)
-  const [result, show] = useState<{ request: Start; preview: Preview }>()
-  const task = useWorkerTask<Start, Preview>(createWorker)
+  const { plan, error } = useStartPreview(request, page === 2)
+  const issue = error || settingsError(options)
+  const planName = name.trim()
+  const blocked =
+    !planName || !!(page === 0 ? boundary.error : page === 1 ? programError(program) : issue || !plan)
+
   useLayoutEffect(() => {
     const dialog = modal.current!
     dialog.showModal()
     return () => dialog.close()
   }, [])
-  useEffect(() => {
-    if (page !== 2 || invalid || result?.request === request) return
-    task.run(
-      request,
-      (preview) => {
-        show({ request, preview })
-        return 'done'
-      },
-      () =>
-        show({
-          request,
-          preview: { error: 'Could not generate a layout. Try a different seed or reload the page.' },
-        }),
-    )
-    return task.cancel
-  }, [page, invalid, request, result, task])
-  const preview = result?.request === request ? result.preview : undefined
-  const issue = invalid || (preview && 'error' in preview ? preview.error : '') || settingsError(options)
-  const plan = preview && 'plan' in preview ? preview.plan : undefined
+
   function next() {
     if (page === 0 && !custom) update(initialProgram(boundary.total))
     go(page + 1)
   }
   function create(optimize: boolean) {
-    if (!plan || issue || !name.trim()) return
-    studio.create({ ...plan, name: name.trim() }, options, optimize)
+    if (!plan || issue || !planName) return
+    studio.create({ ...plan, name: planName }, options, optimize)
     refresh()
   }
-  const blocked =
-    !name.trim() || !!(page === 0 ? boundary.error : page === 1 ? programError(program) : issue || !plan)
   return (
     <dialog
       className="new-plan"
@@ -150,7 +129,7 @@ export default function NewPlan({ studio, close, refresh }: Props) {
             'Cancel'
           )}
         </button>
-        {!name.trim() && <span role="alert">Enter a plan name.</span>}
+        {!planName && <span role="alert">Enter a plan name.</span>}
         {page === 2 ? (
           <>
             <button className="setup-secondary" disabled={blocked} onClick={() => create(false)}>

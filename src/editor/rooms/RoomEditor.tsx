@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ArrowLeft, Check, Trash2 } from 'lucide-react'
-import { RoomIcon, symbols } from '../../common.tsx'
+import { limits } from '../../solver/limits.ts'
+import { RoomIcon, symbols } from '../../shared/ui/RoomIcon.tsx'
 import { colors, room } from '../../presets/rooms.ts'
 import type { Room } from '../../solver/optimize.ts'
 import { saveRoom, removeRoom } from '../edits.ts'
@@ -115,7 +116,7 @@ export function RoomEditor({ s, id, close }: { s: Studio; id: number; close: () 
         <Check />
         {adding ? 'Add room' : 'Apply changes'}
       </button>
-      {!adding && plan.rooms.length > 2 && (
+      {!adding && plan.rooms.length > limits.minRooms && (
         <button type="button" className="danger" onClick={() => (deleting ? remove() : confirm(true))}>
           <Trash2 />
           {deleting ? 'Confirm removal' : 'Remove room'}

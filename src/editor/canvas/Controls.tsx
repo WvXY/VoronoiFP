@@ -8,14 +8,14 @@ import {
   Plus,
   VectorSquare,
 } from 'lucide-react'
-import { Popover } from '../../common.tsx'
+import { Popover } from '../../shared/ui/overlays.tsx'
 import { HouseButton } from '../../house/HouseButton.tsx'
 import type { Studio } from '../../useStudio.ts'
 import type { Layers } from '../../shared/drawing/Drawing.tsx'
 import type { useViewport } from './useViewport.ts'
+import { tools, type Tool } from './interaction.ts'
 
-const tools = ['select', 'pan', 'outline', 'sites'] as const
-export type Tool = (typeof tools)[number]
+export type { Tool }
 const options: Record<keyof Layers, string> = {
   labels: 'Room labels',
   dimensions: 'Dimensions',

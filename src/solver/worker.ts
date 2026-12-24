@@ -8,7 +8,7 @@ import {
   type Moments,
 } from './optimize.ts'
 import { straighten } from './straighten.ts'
-import { randomize } from '../randomize.ts'
+import { randomize } from './randomize.ts'
 
 type Work =
   | { plan: Plan; settings: Settings; start: number; moments?: Moments }

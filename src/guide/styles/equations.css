@@ -1,0 +1,86 @@
+/* Typeset equations stay within the inspector, even at high text zoom. */
+.equation {
+  margin: 0;
+  padding: 12px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  background: var(--control);
+  border: 1px solid var(--control-border);
+  border-radius: 10px;
+  overflow-wrap: normal;
+}
+.paper .equation,
+details .equation {
+  margin-top: 12px;
+}
+.equation figcaption,
+.equation-result {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--toolbar-text);
+  font-variant-numeric: tabular-nums;
+}
+.equation figcaption span {
+  color: var(--subtle);
+  font-weight: 480;
+}
+.equation-lines {
+  display: grid;
+  gap: 10px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  padding: 4px 0;
+  color: var(--dark);
+}
+.guide-body math {
+  font-family: 'STIX Two Math', 'Cambria Math', 'Latin Modern Math', 'DejaVu Math TeX Gyre', math, serif;
+  font-size: 16px;
+  font-weight: 400;
+  font-variant-numeric: normal;
+  line-height: normal;
+  text-transform: none;
+  white-space: nowrap;
+}
+.equation math {
+  width: max-content;
+  margin-inline: auto;
+}
+.guide-body .equation > p {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--subtle);
+  padding: 0;
+  margin: 0;
+}
+.equation-result {
+  border-top: var(--line);
+  padding-top: 9px;
+  flex-wrap: wrap;
+  font-weight: 500;
+}
+.equation-result b {
+  color: var(--active-text);
+  font-weight: 610;
+}
+.loss-total b {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.loss-total math {
+  font-size: 15px;
+}
+@media (max-width: 420px) {
+  .loss-total math {
+    font-size: 13px;
+  }
+  .loss-total b {
+    gap: 5px;
+  }
+}

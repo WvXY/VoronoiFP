@@ -1,5 +1,5 @@
 import { bounds, distance, inside, type Point } from '../../../solver/geometry.ts'
-import { overlap, type Box } from '../../walkways.ts'
+import { overlap, type Box } from '../../../layout/walkways.ts'
 import type { StudyProps } from '../types.ts'
 
 export function beam(a: Point, b: Point, width: number): Box {

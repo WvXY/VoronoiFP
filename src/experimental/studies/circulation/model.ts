@@ -1,7 +1,7 @@
 import { bounds, clamp, distance, inside, type Point } from '../../../solver/geometry.ts'
 import { roomAt } from '../../../solver/straighten.ts'
-import { facades, midpoint, roomSpace } from '../../space.ts'
-import { fits, landing, offset, overlap, type Box } from '../../walkways.ts'
+import { facades, midpoint, roomSpace } from '../../../layout/space.ts'
+import { fits, landing, offset, overlap, type Box } from '../../../layout/walkways.ts'
 import { corners } from '../session.ts'
 import type { Network, StudyProps } from '../types.ts'
 

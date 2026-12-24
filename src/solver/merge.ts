@@ -1,3 +1,4 @@
+import { limits } from './limits.ts'
 import { cross, inside, type Point } from './geometry.ts'
 import type { Diagram } from './objective.ts'
 import type { Plan, Moments } from './model.ts'
@@ -40,7 +41,10 @@ export function mergeNearby(plan: Plan, state: Diagram, distance: number, moment
     let blocked = false
     for (let k = 0; k < owner.length; k++) {
       if (k === i || k === j || removed.has(k)) continue
-      if ((positions[2 * k] - mid.x) ** 2 + (positions[2 * k + 1] - mid.y) ** 2 < Math.max(d2, 0.025 ** 2)) {
+      if (
+        (positions[2 * k] - mid.x) ** 2 + (positions[2 * k + 1] - mid.y) ** 2 <
+        Math.max(d2, limits.minSiteSpacing ** 2)
+      ) {
         blocked = true
         break
       }

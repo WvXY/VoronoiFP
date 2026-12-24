@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { ArrowLeft, ArrowRight, BookOpen, ChevronRight } from 'lucide-react'
-import { WorkspaceSwitch } from '../app/Navigation.tsx'
+import { WorkspaceSwitch } from '../shared/ui/WorkspaceSwitch.tsx'
 import { ThemeSwitch } from '../shared/ThemeSwitch.tsx'
 import { guidePlan } from './examples.ts'
 import { Gradient } from './Gradient.tsx'

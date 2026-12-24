@@ -1,11 +1,11 @@
 import { Check, CircleAlert, LockKeyhole, Redo2, RotateCcw, Shuffle, Undo2, X } from 'lucide-react'
-import { ConnectionGraph } from '../../editor/rooms/Connections.tsx'
-import { saveRoom } from '../../editor/edits.ts'
+import { ConnectionGraph } from '../../shared/ui/ConnectionGraph.tsx'
+import { setRoom } from '../../layout/rooms.ts'
 import type { LayoutViews } from './useLayoutViews.ts'
-import { NumberBox } from '../../common.tsx'
+import { NumberBox } from '../../shared/ui/numbers.tsx'
 import type { Plan } from '../../solver/optimize.ts'
-import type { Brief, Report, Rule } from '../checks.ts'
-import { items, maxItems, suggested, type Item } from '../furniture.ts'
+import type { Brief, Report, Rule } from '../../layout/checks.ts'
+import { items, maxItems, suggested, type Item } from '../../layout/furniture.ts'
 
 export function BriefEditor({
   plan,
@@ -130,7 +130,9 @@ export function BriefEditor({
             min={0.01}
             max={view.scene.total - 0.01 * (plan.rooms.length - 1)}
             step={0.1}
-            onChange={(target) => edit(saveRoom(plan, view.scene, room, { ...selected, target }))}
+            onChange={(target) =>
+              edit({ ...plan, rooms: setRoom(plan.rooms, room, { ...selected, target }, view.scene.total) })
+            }
           />
           m²
         </label>

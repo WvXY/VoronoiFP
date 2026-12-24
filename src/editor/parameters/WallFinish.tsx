@@ -1,4 +1,5 @@
-import { percent } from '../../common.tsx'
+import { limits } from '../../solver/limits.ts'
+import { percent } from '../../shared/ui/numbers.tsx'
 import { defaultSmoothness, type WallMode } from '../../solver/optimize.ts'
 import type { Studio } from '../../useStudio.ts'
 
@@ -55,11 +56,14 @@ export function WallFinish({ studio: s }: { studio: Studio }) {
               <input
                 type="range"
                 id="wall-smoothing"
-                min="5"
-                max="100"
+                min={limits.minSmoothness}
+                max={limits.maxSmoothness}
                 step="5"
                 value={wallSmoothness}
-                style={percent(wallSmoothness - 5, 95)}
+                style={percent(
+                  wallSmoothness - limits.minSmoothness,
+                  limits.maxSmoothness - limits.minSmoothness,
+                )}
                 onChange={(e) => s.setWallFinish({ wallSmoothness: +e.target.value })}
               />
             </div>

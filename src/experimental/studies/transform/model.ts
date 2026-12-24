@@ -1,7 +1,7 @@
 import { distance } from '../../../solver/geometry.ts'
-import { items } from '../../furniture.ts'
-import { facades, midpoint, roomSpace } from '../../space.ts'
-import { along, fits, landing, offset, overlap, routes, type Box } from '../../walkways.ts'
+import { items } from '../../../layout/furniture.ts'
+import { facades, midpoint, roomSpace } from '../../../layout/space.ts'
+import { along, fits, landing, offset, overlap, routes, type Box } from '../../../layout/walkways.ts'
 import type { StudyProps } from '../types.ts'
 
 const sizes = { desk: items.desk, chair: items.chair, partition: { w: 1.5, h: 0.12 } }

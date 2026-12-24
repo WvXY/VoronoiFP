@@ -1,0 +1,41 @@
+.setup-preview {
+  align-items: center;
+  padding-top: 16px;
+}
+.setup-preview svg[role='img'] {
+  width: 100%;
+  min-height: 0;
+  flex: 1;
+}
+.setup-preview-tools {
+  padding: 12px;
+  gap: 12px;
+}
+.setup-preview .setup-summary {
+  width: 100%;
+}
+.setup-stage .preview-status {
+  padding: 12px 18px;
+  margin: auto 20px;
+  text-align: center;
+  background: var(--surface);
+  border-radius: 9px;
+}
+.setup-checks {
+  padding: 13px;
+  background: var(--quiet);
+  font-size: 12.5px;
+  border-radius: 9px;
+  line-height: 1.5;
+}
+.setup-checks p {
+  margin-top: 4px;
+}
+.setup-options summary {
+  font-weight: 560;
+  color: var(--active-text);
+  cursor: pointer;
+}
+.setup-weights {
+  margin-top: 13px;
+}

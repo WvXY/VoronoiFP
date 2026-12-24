@@ -204,12 +204,3 @@ a {
   background: #35404c;
   border: var(--line);
 }
-
-:root[data-theme='dark'] dialog::backdrop,
-:root[data-theme='dark'] .scrim {
-  background: #06090eb3;
-}
-:root[data-theme='dark'] .toast {
-  background: #35404c;
-  border: var(--line);
-}

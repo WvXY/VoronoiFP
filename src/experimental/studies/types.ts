@@ -2,10 +2,10 @@ import type { ComponentType, ReactNode } from 'react'
 import type { Point } from '../../solver/geometry.ts'
 import type { Plan, Settings } from '../../solver/optimize.ts'
 import type { Layout } from '../../solver/straighten.ts'
-import type { Brief } from '../checks.ts'
+import type { Brief } from '../../layout/checks.ts'
 import type { View } from '../view.ts'
-import type { Placement } from '../furniture.ts'
-import type { Box } from '../walkways.ts'
+import type { Placement } from '../../layout/furniture.ts'
+import type { Box } from '../../layout/walkways.ts'
 
 export type Material = 'solid' | 'glass' | 'open' | 'virtual'
 export type Network = { points: Point[]; width: number; loop: boolean }

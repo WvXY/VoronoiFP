@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { Stage } from '../Stage.tsx'
 import { corners, points } from '../session.ts'
 import { inside, type Point } from '../../../solver/geometry.ts'
-import { overlap, type Box } from '../../walkways.ts'
+import { overlap, type Box } from '../../../layout/walkways.ts'
 import type { StudyProps } from '../types.ts'
 import { beam, chooseOffset, columnGrid, conflicts, contained, structureContext } from './structure.ts'
 

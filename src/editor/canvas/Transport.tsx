@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ChevronDown, Pause, Play, RotateCcw, StepForward } from 'lucide-react'
-import { percent, Popover } from '../../common.tsx'
+import { percent } from '../../shared/ui/numbers.tsx'
+import { Popover } from '../../shared/ui/overlays.tsx'
 import type { Studio } from '../../useStudio.ts'
 
 export function Transport({ studio: s }: { studio: Studio }) {

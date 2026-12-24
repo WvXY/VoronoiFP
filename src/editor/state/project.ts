@@ -13,6 +13,12 @@ import { straighten } from '../../solver/straighten.ts'
 export type Project = { plan: Plan; settings: Settings; frames: Frame[]; cursor: number; moments?: Moments }
 export type WallFinishChange = Pick<Settings, 'wallMode' | 'wallStyle' | 'wallSmoothness'>
 
+// Replay can show a frame before the worker checkpoint, with a different site count.
+export function currentFrame({ plan, frames, cursor }: Pick<Project, 'plan' | 'frames' | 'cursor'>) {
+  const frame = frames[cursor]
+  return { plan: planAt(plan, frame), frame, finished: frame.finish !== undefined }
+}
+
 export function createProject(plan?: Plan, settings: Settings = defaults, finished = false): Project {
   if (!plan) {
     const sample = example()

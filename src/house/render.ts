@@ -1,9 +1,9 @@
 import { building } from './building.ts'
 import { floorTexture } from './floor.ts'
 import type { House, Section } from './model.ts'
-import { focal, lift, type Camera } from './camera.ts'
+import { focal, lift, viewAxes, type Camera } from './camera.ts'
 import { software } from './software.ts'
-import type { Mesh } from './mesh.ts'
+import { positionFloats, tintFloats, vertexFloats, type Mesh } from './mesh.ts'
 import type { RoofStyle } from './roof.ts'
 import type { Point } from '../solver/geometry.ts'
 
@@ -90,8 +90,10 @@ function gpu(canvas: HTMLCanvasElement, gl: WebGL2RenderingContext) {
   gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
   gl.enableVertexAttribArray(0)
   gl.enableVertexAttribArray(1)
-  gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 28, 0)
-  gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 28, 12)
+  const bytes = Float32Array.BYTES_PER_ELEMENT
+  const stride = vertexFloats * bytes
+  gl.vertexAttribPointer(0, positionFloats, gl.FLOAT, false, stride, 0)
+  gl.vertexAttribPointer(1, tintFloats, gl.FLOAT, false, stride, positionFloats * bytes)
   gl.bindTexture(gl.TEXTURE_2D, texture)
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
@@ -103,8 +105,8 @@ function gpu(canvas: HTMLCanvasElement, gl: WebGL2RenderingContext) {
     far = 0
   return {
     load({ solid, glass }: Mesh, image: HTMLCanvasElement, size: number, center: Point) {
-      opaque = solid.length / 7
-      panes = glass.length / 7
+      opaque = solid.length / vertexFloats
+      panes = glass.length / vertexFloats
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(solid.concat(glass)), gl.STATIC_DRAW)
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image)
       gl.generateMipmap(gl.TEXTURE_2D)
@@ -112,7 +114,7 @@ function gpu(canvas: HTMLCanvasElement, gl: WebGL2RenderingContext) {
       far = size * 15
     },
     draw(camera: Camera) {
-      const { point, yaw, pitch, distance, height } = camera
+      const { point, distance, height } = camera
       const dpr = Math.min(devicePixelRatio, 2)
       const w = Math.max(1, Math.round(canvas.clientWidth * dpr)),
         h = Math.max(1, Math.round(canvas.clientHeight * dpr))
@@ -122,7 +124,8 @@ function gpu(canvas: HTMLCanvasElement, gl: WebGL2RenderingContext) {
       }
       gl.viewport(0, 0, w, h)
       gl.uniform3f(target, point.x, point.y, height)
-      gl.uniform4f(axes, Math.cos(yaw), Math.sin(yaw), Math.cos(pitch), Math.sin(pitch))
+      const { cosYaw, sinYaw, cosPitch, sinPitch } = viewAxes(camera)
+      gl.uniform4f(axes, cosYaw, sinYaw, cosPitch, sinPitch)
       const f = focal(camera)
       gl.uniform1f(lensShift, lift(camera))
       gl.uniform4f(projection, (f * h) / w, f, distance, far + distance)

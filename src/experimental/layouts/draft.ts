@@ -1,5 +1,5 @@
 import type { Plan } from '../../solver/model.ts'
-import { defaultBrief, type Brief } from '../checks.ts'
+import { defaultBrief, type Brief } from '../../layout/checks.ts'
 import type { View } from '../view.ts'
 
 // Door spans point to actual wall objects. Keep the precise scene with the

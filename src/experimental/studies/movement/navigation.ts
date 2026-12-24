@@ -1,7 +1,7 @@
 import { bounds, distance, type Point } from '../../../solver/geometry.ts'
 import { contains } from '../../../solver/straighten.ts'
-import { midpoint } from '../../space.ts'
-import { overlap, type Box } from '../../walkways.ts'
+import { midpoint } from '../../../layout/space.ts'
+import { overlap, type Box } from '../../../layout/walkways.ts'
 import type { Network, StudyProps } from '../types.ts'
 
 function strip(a: Point, b: Point, h = 0.001): Box {

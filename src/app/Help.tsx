@@ -1,5 +1,5 @@
 import { ArrowUpRight } from 'lucide-react'
-import { Modal } from '../common.tsx'
+import { Modal } from '../shared/ui/overlays.tsx'
 import { paper, paperUrl } from '../shared/paper.ts'
 
 export function ResearchLinks() {

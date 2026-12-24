@@ -1,3 +1,4 @@
+import { siteLocks } from '../../../solver/sites.ts'
 import {
   adamStep,
   constrain,
@@ -36,7 +37,7 @@ export function optimizePower(job: OptimizeRequest, progress?: (step: number) =>
   if (!Number.isInteger(settings.iterations) || settings.iterations < 1 || settings.iterations > 500)
     throw new Error('Invalid iteration count')
   const start = performance.now(),
-    fixed = plan.owner.map((r) => !!plan.rooms[r].locked)
+    fixed = siteLocks(plan)
   const reference = optimizer(plan, settings)
   const xyMoments = moments(plan.xy),
     weightMoments = moments(job.weights)

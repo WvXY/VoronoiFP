@@ -1,0 +1,207 @@
+@media (min-width: 741px) {
+  .lesson-loss .graphic {
+    min-height: 280px;
+  }
+}
+@media (max-width: 1000px) {
+  .guide-body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .chapters {
+    border: 0;
+    border-bottom: var(--line);
+    padding: 0;
+  }
+  .chapters h1,
+  .chapters .guide-note,
+  .chapter-list a svg:last-child {
+    display: none;
+  }
+  .chapter-list {
+    flex: none;
+    flex-direction: row;
+    padding: 6px 10px;
+    margin: 0;
+    overflow-y: hidden;
+    scrollbar-width: none;
+  }
+  .chapter-list a {
+    min-height: 34px;
+    gap: 6px;
+    white-space: nowrap;
+    font-size: 12.5px;
+  }
+  .chapter-list .paper-link {
+    margin: 0 0 0 8px;
+  }
+  .paper-link::before {
+    top: 5px;
+    bottom: 5px;
+    left: -6px;
+    right: auto;
+    border-left: var(--line);
+  }
+}
+@media (max-width: 880px) {
+  .guide-header .guide-return {
+    width: 34px;
+    padding: 0;
+  }
+  .guide-return span {
+    display: none;
+  }
+  .discussion {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+}
+@media (max-width: 740px) {
+  .lesson {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(238px, 46dvh) minmax(0, 1fr);
+  }
+  .diagram {
+    padding: 10px 14px 12px;
+    gap: 9px;
+    overflow: visible;
+  }
+  .diagram-heading {
+    font-size: 12px;
+    line-height: 1.3;
+    padding: 3px 4px 3px 10px;
+    gap: 5px;
+  }
+  .diagram-heading span {
+    padding-right: 6px;
+  }
+  .diagram-heading button.quiet {
+    padding: 4px 6px;
+    gap: 4px;
+  }
+  .graphic {
+    min-height: 0;
+  }
+  .stat {
+    padding-inline: 8px;
+  }
+  .stat strong {
+    font-size: clamp(14px, 3.8vw, 17px);
+  }
+  .stat span {
+    font-size: 11.5px;
+  }
+  .figure-footer {
+    padding-block: 8px;
+  }
+  .lesson-copy {
+    border: 0;
+    border-top: var(--line);
+    padding: 18px 20px;
+    gap: 12px;
+  }
+  .chapter-footer {
+    min-height: 50px;
+    padding: 7px 12px max(7px, env(safe-area-inset-bottom));
+    font-size: 12px;
+  }
+  .chapter-footer a {
+    padding: 6px 8px;
+    gap: 5px;
+  }
+  .chapter-footer .next {
+    text-align: right;
+  }
+  .paper-reader {
+    padding: 12px;
+  }
+  .paper {
+    padding: 18px;
+  }
+  .article-links {
+    gap: 8px 14px;
+  }
+  .article-links button.quiet {
+    padding-left: 0;
+  }
+  .method-pair {
+    gap: 8px;
+  }
+  .method-panel {
+    gap: 5px;
+  }
+  .method-panel h3 {
+    font-size: 12px;
+  }
+  .method-panel span {
+    font-size: 11px;
+  }
+  .method-panel svg {
+    max-height: 17dvh;
+  }
+  .loss-demo {
+    gap: 6px;
+  }
+  .loss-demo:has(.targets),
+  .loss-demo {
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .targets {
+    display: none;
+  }
+  .loss-total {
+    padding: 6px 9px;
+    font-size: 12px;
+    gap: 5px;
+  }
+  .loss-stack {
+    height: 6px;
+  }
+}
+@media (max-width: 430px) {
+  .guide-header .brand {
+    display: none;
+  }
+  .header.guide-header .workspace-switch button,
+  .header.guide-header .guide-link {
+    padding-inline: 5px;
+  }
+  .guide-header .guide-return {
+    height: 32px;
+    width: 30px;
+  }
+}
+@media (max-width: 360px) {
+  .guide-header .workspace-switch svg {
+    display: none;
+  }
+}
+@media (max-height: 580px) {
+  .chapter-footer {
+    min-height: 44px;
+    padding-block: 5px;
+  }
+  .diagram {
+    gap: 6px;
+    padding-block: 8px;
+  }
+  .guide-note {
+    display: none;
+  }
+}
+@media (max-height: 580px) and (max-width: 740px) {
+  .lesson {
+    display: block;
+    overflow: auto;
+  }
+  .diagram {
+    min-height: 315px;
+  }
+  .graphic {
+    height: 184px;
+    flex: none;
+  }
+  .lesson-copy {
+    overflow: visible;
+  }
+}

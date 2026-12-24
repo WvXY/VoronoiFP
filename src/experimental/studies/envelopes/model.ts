@@ -1,7 +1,7 @@
 import { cross, type Point } from '../../../solver/geometry.ts'
-import { items, type Item } from '../../furniture.ts'
-import { facades, roomSpace } from '../../space.ts'
-import { fits, landing, offset, overlap, type Box } from '../../walkways.ts'
+import { items, type Item } from '../../../layout/furniture.ts'
+import { facades, roomSpace } from '../../../layout/space.ts'
+import { fits, landing, offset, overlap, type Box } from '../../../layout/walkways.ts'
 import { corners } from '../session.ts'
 import type { Barrier, Fixture, StudyProps } from '../types.ts'
 

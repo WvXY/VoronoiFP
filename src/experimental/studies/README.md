@@ -64,7 +64,7 @@ A new shared layer requires a type in [Environment](types.ts) and a neutral valu
 
 ## Host responsibilities
 
-- [registry.ts](registry.ts) joins eagerly loaded manifests with lazy panel loaders. [Studies.tsx](Studies.tsx) handles navigation and render failures. [host](host/) owns preferences, scoped state and layer cleanup.
+- [registry.ts](registry.ts) joins eagerly loaded manifests with lazy panel loaders. [Studies.tsx](Studies.tsx) handles navigation. [StudySlot](host/StudySlot.tsx) isolates render failures and suspends hidden panels. The rest of the [host](host/) owns preferences, scoped state and layer cleanup.
 - [Stage.tsx](Stage.tsx) composes controls and metrics with [StudyCanvas](stage/StudyCanvas.tsx) and [Layers](stage/Layers.tsx). Use `onPoint` for map clicks, `underlay` for SVG below walls, and `overlay` for SVG above fixtures. Coordinates are metres; positive y points down.
 - For synchronized views use `comparison={{scene, overlay, referenceTitle, currentTitle}}` on `Stage`. Both views share the same camera. `onPoint(point, reference)` distinguishes the reference map from the current one. A drawing needs only cells, walls and optional finished faces, not artificial gradients or a loss.
 - React Activity preserves local controls of visited studies on one preview, suspending effects when hidden. Workers must support cancellation and resuming or clearing busy indicators. **Reset studies** clears local settings, shared edits and pins. Leaving Experimental discards the session. Visibility, display names and within-group order are browser preferences, separate from project data. Use **Manage → Customize names & order** to change the menu without editing a manifest.

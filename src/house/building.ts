@@ -1,4 +1,4 @@
-import { offset, type Box } from '../experimental/walkways.ts'
+import { offset, type Box } from '../layout/walkways.ts'
 import { furnish } from './furnish.ts'
 import { mesh } from './mesh.ts'
 import { gable, defaultRoof, type RoofStyle } from './roof.ts'

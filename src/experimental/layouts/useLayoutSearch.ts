@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { useWorkerTask } from '../../shared/useWorkerTask.ts'
 import type { Plan, Settings } from '../../solver/optimize.ts'
-import type { Brief } from '../checks.ts'
+import type { Brief } from '../../layout/checks.ts'
 import type { Choice, Search } from '../search.ts'
 import type { SearchReply } from '../worker.ts'
-import { searchOptions, type SearchOptions } from './searchOptions.ts'
+import { searchOptions, type SearchOptions } from '../search/options.ts'
 
 function createSearchWorker() {
   return new Worker(new URL('../worker.ts', import.meta.url), { type: 'module' })

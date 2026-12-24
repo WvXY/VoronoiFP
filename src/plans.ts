@@ -8,7 +8,7 @@ import { templates } from './presets/templates.ts'
 export { rectangle } from './presets/builders.ts'
 export { example, residence } from './presets/residence.ts'
 export { colors, icons, room } from './presets/rooms.ts'
-export { random, samplePoint, seedPlan } from './presets/seeding.ts'
+export { random, samplePoint, seedPlan } from './solver/seeding.ts'
 
 const seeded = [...samples.map(sampleTemplate), ...templates]
 const catalog = [residence(), ...seeded]

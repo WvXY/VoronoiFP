@@ -1,3 +1,4 @@
+import { missingLinks } from '../../../solver/metrics.ts'
 import { area, diagram, type Point, type Segment, type Cell } from '../../../solver/geometry.ts'
 import type { Plan } from '../../../solver/model.ts'
 
@@ -161,7 +162,7 @@ export function partition(plan: Plan, weights: number[], geometry = powerCells(p
     adjoining[b][a] += length
   }
   const components = roomParts(plan, cells, walls, Math.sqrt(total))
-  const missing = plan.links.filter(([a, b]) => adjoining[a][b] < 0.01 * Math.sqrt(total))
+  const missing = missingLinks(plan.links, { adjoining, total })
   const length = walls.reduce((sum, e) => sum + e.length, 0)
   return { cells, edges: active, walls, empty, areas, adjoining, total, components, missing, length }
 }

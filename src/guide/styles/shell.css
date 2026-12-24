@@ -1,0 +1,140 @@
+:host {
+  display: block;
+}
+.guide-shell {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--surface);
+  color: var(--dark);
+  font-size: 14px;
+}
+.guide-header .guide-return {
+  height: 36px;
+  padding: 0 12px;
+  border: var(--line);
+  border-radius: 8px;
+  color: var(--toolbar-text);
+}
+.guide-body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: clamp(206px, 17vw, 248px) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  font-size: 13px;
+}
+.guide-body :is(h1, h3) {
+  margin: 0;
+}
+.guide-body a {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: inherit;
+  font-weight: 520;
+  text-decoration: none;
+  border-radius: 7px;
+}
+.guide-body :is(button, a, select, summary) {
+  touch-action: manipulation;
+}
+.guide-body :is(svg, button, input, select) {
+  min-width: 0;
+}
+.guide-body :is(a, button) svg {
+  flex: none;
+}
+.guide-body :is(.chapter-list, .lesson-copy, .diagram, .paper-reader, .lesson) {
+  scrollbar-width: thin;
+  scrollbar-color: var(--track-bg) transparent;
+}
+
+/* Chapter list, with the paper kept in the same workspace. */
+.chapters {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: clamp(18px, 2.7vh, 27px) 12px 0;
+  border-right: var(--line);
+}
+.chapters h1 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 10px 15px;
+  font-size: 16px;
+  letter-spacing: -0.4px;
+  font-weight: 640;
+}
+.chapters h1 span {
+  padding: 3px 7px;
+  color: var(--subtle);
+  background: var(--quiet);
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 550;
+}
+.chapter-list {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 4px;
+  margin: 0 -4px;
+  overflow: auto;
+}
+.chapter-list a {
+  flex: none;
+  gap: 10px;
+  min-height: 41px;
+  padding: 8px 10px;
+  letter-spacing: -0.1px;
+  color: var(--toolbar-text);
+}
+.chapter-list a span {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--subtle);
+  min-width: 16px;
+}
+.chapter-list a svg:last-child {
+  margin-left: auto;
+  visibility: hidden;
+}
+.chapter-list a:hover,
+.chapter-footer a:hover {
+  background: var(--hover);
+}
+.chapter-list a[aria-current] {
+  background: var(--active-soft);
+  color: var(--active-text);
+  font-weight: 600;
+}
+.chapter-list a[aria-current] span {
+  color: inherit;
+}
+.chapter-list a[aria-current] svg:last-child {
+  visibility: visible;
+}
+.chapter-list .paper-link {
+  margin-top: 18px;
+  position: relative;
+}
+.paper-link::before {
+  content: '';
+  position: absolute;
+  top: -11px;
+  left: 10px;
+  right: 10px;
+  border-top: var(--line);
+}
+.guide-note {
+  border-top: var(--line);
+  color: var(--subtle);
+  font-size: 12px;
+  line-height: 1.5;
+  padding: 16px 10px 20px;
+}

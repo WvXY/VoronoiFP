@@ -1,13 +1,14 @@
-import { NumberBox } from '../../../common.tsx'
+import { limits, weightMax } from '../../../solver/limits.ts'
+import { NumberBox } from '../../../shared/ui/numbers.tsx'
 import type { Optimization } from './useOptimization.ts'
 import type { differentiate } from './gradient.ts'
 import type { Snapshot } from './optimize.ts'
 
 const terms = [
-  ['area', 'Area', 2],
-  ['wall', 'Wall length', 1],
-  ['topology', 'Connectivity', 2],
-  ['lloyd', 'Lloyd', 1],
+  ['area', 'Area', weightMax.area],
+  ['wall', 'Wall length', weightMax.wall],
+  ['topology', 'Connectivity', weightMax.topology],
+  ['lloyd', 'Lloyd', weightMax.lloyd],
 ] as const
 
 function LossPlot({ frames, cursor }: { frames: Snapshot[]; cursor: number }) {
@@ -177,8 +178,8 @@ export function RunPanel({ opt, start, gradient, selected, group, arrows, show }
                 Learning rate
                 <NumberBox
                   label="Power learning rate"
-                  min={0.001}
-                  max={0.5}
+                  min={limits.minLearningRate}
+                  max={limits.maxLearningRate}
                   step={0.005}
                   digits={3}
                   value={settings.learningRate}

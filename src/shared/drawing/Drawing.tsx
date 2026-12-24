@@ -1,6 +1,6 @@
 import { useId } from 'react'
 import { LockKeyhole } from 'lucide-react'
-import { RoomIcon } from '../../common.tsx'
+import { RoomIcon } from '../ui/RoomIcon.tsx'
 import { line, path, wallPath, roomPath } from '../../wallPaths.ts'
 import { bounds } from '../../solver/geometry.ts'
 import type { Plan } from '../../solver/optimize.ts'

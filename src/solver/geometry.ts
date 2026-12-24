@@ -1,3 +1,5 @@
+import { limits } from './limits.ts'
+
 export type Point = { x: number; y: number }
 export type Vertex = Point & { edge: number } // incoming: adjacent site or -(boundary index + 1)
 export type Segment = {
@@ -61,11 +63,11 @@ export function project(p: Point, outline: Point[]) {
   return q
 }
 export function validOutline(poly: Point[]) {
-  if (poly.length < 3 || poly.length > 128 || !(area(poly) > 1)) return false
+  if (poly.length < 3 || poly.length > limits.maxCorners || !(area(poly) > 1)) return false
   for (let i = 0; i < poly.length; i++) {
     const a = poly[i],
       b = poly[(i + 1) % poly.length]
-    if (distance(a, b) < 0.05) return false
+    if (distance(a, b) < limits.minEdge) return false
     for (let j = 0; j < poly.length; j++) {
       if (j === i || j === (i + 1) % poly.length) continue
       const c = poly[j],

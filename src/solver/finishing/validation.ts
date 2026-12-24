@@ -1,3 +1,4 @@
+import { contactThreshold } from '../metrics.ts'
 import { cross, distance, inside, nearestOnLine, type Point } from '../geometry.ts'
 import type { Diagram, Plan } from '../optimize.ts'
 import { contains } from './selection.ts'
@@ -61,7 +62,7 @@ export function validLayout(plan: Plan, raw: Diagram, { walls, faces, adjoining 
     )
       return false
   }
-  const threshold = Math.sqrt(raw.total) * 0.01
+  const threshold = contactThreshold(raw.total)
   for (const [a, b] of plan.links)
     if (raw.adjoining[a][b] >= threshold && adjoining[a][b] < threshold) return false
   for (let i = 0; i < plan.owner.length; i++) {

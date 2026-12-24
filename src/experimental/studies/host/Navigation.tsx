@@ -10,7 +10,7 @@ import {
   SlidersHorizontal,
 } from 'lucide-react'
 import { moveStudy, standard, type MenuStyle } from './customization.ts'
-import { Modal } from '../../../common.tsx'
+import { Modal } from '../../../shared/ui/overlays.tsx'
 import type { StudyEntry } from '../catalog.ts'
 
 type TabsProps = {

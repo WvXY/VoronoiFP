@@ -1,4 +1,4 @@
-import { defaults, evaluate, optimizer, type Frame, type Plan } from '../solver/optimize.ts'
+import { defaults, recordTrajectory, type Plan } from '../solver/optimize.ts'
 import { polygon } from './builders.ts'
 import { room } from './rooms.ts'
 
@@ -68,9 +68,6 @@ export function residence(): Plan {
 
 // A short, real solve gives the opening document a scrubbable history.
 export function example() {
-  const plan = residence(),
-    step = optimizer(plan, defaults)
-  const frames: Frame[] = [{ xy: plan.xy, owner: plan.owner, loss: evaluate(plan, defaults).loss }]
-  for (let i = 0; i < 64; i++) frames.push(step())
-  return { plan, frames, moments: step.moments }
+  const plan = residence()
+  return { plan, ...recordTrajectory(plan, defaults, 64) }
 }

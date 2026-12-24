@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Save, Trash2 } from 'lucide-react'
-import { Modal } from '../common.tsx'
-import { readPlan } from '../files.ts'
+import { Modal } from '../shared/ui/overlays.tsx'
 import {
   deleteSnapshot,
   listSnapshots,
@@ -10,6 +9,7 @@ import {
   type Snapshot,
 } from '../project/library.ts'
 import type { Studio } from '../useStudio.ts'
+import { openProject, visibleSnapshot } from './useProjectCommands.ts'
 
 type Props = { studio: Studio; close: () => void; notify: (message: string) => void }
 
@@ -61,12 +61,8 @@ export function SaveAs({ studio, close, notify }: Props) {
   function save() {
     const title = name.trim()
     if (!title) return
-    const plan = { ...studio.plan, name: title }
     try {
-      const conflict = saveSnapshot(
-        { plan, settings: studio.doc.settings, finished: studio.finished },
-        replace,
-      )
+      const conflict = saveSnapshot(visibleSnapshot(studio, title), replace)
       if (conflict) {
         setError(replace ? 'This copy changed in another tab. Check it before replacing.' : '')
         setReplace(conflict)
@@ -155,9 +151,7 @@ export function SavedPlans({ studio, close, notify, refresh }: Props & { refresh
 
   function open(entry: Snapshot) {
     try {
-      const data = readPlan(entry.text)
-      studio.load(data.plan, data.settings, data.finished)
-      refresh()
+      openProject(entry.text, studio, refresh)
       notify(`Opened “${entry.name}”.`)
     } catch {
       setError('This saved plan could not be opened.')

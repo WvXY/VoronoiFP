@@ -1,7 +1,7 @@
-import { random } from '../../../presets/seeding.ts'
+import { random } from '../../../solver/seeding.ts'
 import { cross, type Point } from '../../../solver/geometry.ts'
 import { contains } from '../../../solver/straighten.ts'
-import { midpoint } from '../../space.ts'
+import { midpoint } from '../../../layout/space.ts'
 import type { StudyProps } from '../types.ts'
 
 type Door = { a: Point; b: Point }

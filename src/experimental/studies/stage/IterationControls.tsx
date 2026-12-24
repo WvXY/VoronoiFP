@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Pause, Play, StepBack, StepForward } from 'lucide-react'
-import { percent } from '../../../common.tsx'
+import { percent } from '../../../shared/ui/numbers.tsx'
 
 // A null cursor follows the result when a new run has a different length.
 export function useIterations(total: number) {

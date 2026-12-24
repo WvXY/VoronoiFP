@@ -1,7 +1,8 @@
 import { useId, useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
 import { Maximize, Minus, Plus, VectorSquare } from 'lucide-react'
-import { bounds, clamp, distance, nearestOnLine, type Point } from '../solver/geometry.ts'
+import { bounds, clamp, distance, type Point } from '../solver/geometry.ts'
 import type { Sketch } from './boundary.ts'
+import { insertOnEdge, moveCorner, setCorner } from './sketch.ts'
 
 type Edit = {
   snap: number
@@ -100,7 +101,7 @@ export function BoundaryCanvas({
       })
     } else {
       show(p)
-      if (d.corner >= 0) preview(points.map((q, i) => (i === d.corner ? p : q)))
+      if (d.corner >= 0) preview(moveCorner(points, d.corner, p))
     }
   }
   function up(e: PointerEvent<SVGSVGElement>) {
@@ -110,26 +111,21 @@ export function BoundaryCanvas({
     preview(null)
     show(null)
     if (d.pan && (d.moving || e.button !== 0 || e.shiftKey)) return
-    if (d.corner >= 0) {
-      if (!closed && d.corner === 0 && points.length >= 3 && !d.moving) edit.commit({ points, closed: true })
-      else if (d.moving)
-        edit.commit({ points: points.map((q, i) => (i === d.corner ? point(e) : q)), closed })
-      edit.select(d.corner)
-    } else if (!closed) {
-      if (points.length < 128) edit.commit({ points: [...points, point(e)], closed: false })
-      edit.select(-1)
-    } else {
-      const p = point(e, false)
-      const edge = points.findIndex(
-        (a, i) => distance(p, nearestOnLine(p, a, points[(i + 1) % points.length])) <= 8 * u,
-      )
-      if (edge >= 0 && points.length < 128) {
-        const inserted = points.slice()
-        inserted.splice(edge + 1, 0, nearestOnLine(p, points[edge], points[(edge + 1) % points.length]))
-        edit.commit({ points: inserted, closed: true })
-        edit.select(edge + 1)
+    if (d.corner < 0 && closed) {
+      const inserted = insertOnEdge(points, point(e, false), 8 * u)
+      if (inserted) {
+        edit.commit({ points: inserted.points, closed: true })
+        edit.select(inserted.selected)
       }
+      return
     }
+    if (d.corner < 0 || d.moving) {
+      const next = setCorner({ points, closed }, d.corner, point(e))
+      if (next) edit.commit(next)
+    } else if (!closed && d.corner === 0 && points.length >= 3) {
+      edit.commit({ points, closed: true })
+    }
+    edit.select(d.corner)
   }
   function zoom(factor: number) {
     move({ ...view, zoom: clamp(view.zoom * factor, 0.025, 30) })

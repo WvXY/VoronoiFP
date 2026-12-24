@@ -1,8 +1,10 @@
-import { random } from '../../../presets/seeding.ts'
+import { areaError, contactThreshold, missingLinks } from '../../../solver/metrics.ts'
+import { siteLocks } from '../../../solver/sites.ts'
+import { random } from '../../../solver/seeding.ts'
 import { distance, type Point } from '../../../solver/geometry.ts'
 import { constrain, optimizer, type Link, type Plan } from '../../../solver/optimize.ts'
 import { roomAt, type Layout } from '../../../solver/straighten.ts'
-import { assess } from '../../checks.ts'
+import { assess } from '../../../layout/checks.ts'
 import { finishedLayout } from '../../search.ts'
 import { barriersFor, pairKey } from '../session.ts'
 import type { Environment, Network, StudyProps, StudyView } from '../types.ts'
@@ -50,7 +52,7 @@ function trace(plan: Plan, scene: Layout, network: Network | null) {
 // Same substantial-contact cutoff as the solver; no site IDs or wall subdivisions.
 function contacts(scene: Layout) {
   const graph: Link[] = []
-  const threshold = Math.sqrt(scene.total) * 0.01
+  const threshold = contactThreshold(scene.total)
   scene.adjoining.forEach((row, i) => {
     for (let j = i + 1; j < row.length; j++) if (row[j] >= threshold) graph.push([i, j])
   })
@@ -61,7 +63,7 @@ export function founder({ plan, scene, report, title }: StudyView, network: Netw
 }
 export const signature = ({ graph }: Pick<Candidate, 'graph'>) => JSON.stringify(graph)
 export function missed(links: Link[], scene: Layout) {
-  return links.filter(([a, b]) => scene.adjoining[a][b] < Math.sqrt(scene.total) * 0.01)
+  return missingLinks(links, scene)
 }
 export function alignment(plan: Plan, scene: Layout, { samples }: Candidate['guide']) {
   return samples.map((p) => roomAt(plan, scene, p) === p.room)
@@ -148,7 +150,7 @@ export function breed({
     const owner = base.owner.map((id) =>
       swap && id === swap.i ? swap.j : swap && id === swap.j ? swap.i : id,
     )
-    const fixed = owner.map((id) => !!rooms[id].locked)
+    const fixed = siteLocks({ owner, rooms })
     const spacing = Math.sqrt(source.total / owner.length)
     const amplitude = mutation * spacing * (n < 2 ? 0.45 : 1)
     let xy = base.xy.map((v, i) => (fixed[i >> 1] ? v : v + amplitude * (rand() * 2 - 1)))
@@ -172,7 +174,7 @@ export function breed({
     const wallSmoothness = 30 + Math.floor(71 * rand())
     const scene = finishedLayout(plan, { ...opts, wallMode: 'auto', wallStyle: 'curved', wallSmoothness })
     const matches = seeding ? [] : alignment(plan, scene, guide)
-    const error = rooms.reduce((s, r, i) => s + Math.abs(r.target - scene.areas[i]), 0) / scene.total
+    const error = areaError(rooms, scene)
     const cost =
       4 * error +
       3 * scene.components.filter((n) => n > 1).length +

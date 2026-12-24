@@ -1,7 +1,7 @@
 import { useMemo, useReducer, useState } from 'react'
 import type { Plan, Settings } from '../../solver/optimize.ts'
 import type { Layout } from '../../solver/straighten.ts'
-import { assess, type Brief, type Report } from '../checks.ts'
+import { assess, type Brief, type Report } from '../../layout/checks.ts'
 import { finishedLayout, type Choice } from '../search.ts'
 import type { View } from '../view.ts'
 import { initialDraft, updateDraft } from './draft.ts'

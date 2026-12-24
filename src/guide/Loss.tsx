@@ -1,11 +1,10 @@
 import { useState } from 'react'
-import { evaluate, type Diagram, type Plan, type Link } from '../solver/optimize.ts'
-import { line } from '../wallPaths.ts'
-import { site } from './examples.ts'
-import { Figure, unit } from './Figure.tsx'
+import type { Plan } from '../solver/optimize.ts'
 import { Data, Lesson, Slider } from './Lesson.tsx'
-import { Formula, weightedLoss } from './Formula.tsx'
-import { breakdown, initialWeights, lessonSettings, type Term, type Weights } from './solver.ts'
+import { Formula } from './Formula.tsx'
+import { analyzeLoss } from './lossAnalysis.ts'
+import { LossDiagram } from './LossDiagram.tsx'
+import { initialWeights, type Term, type Weights } from './solver.ts'
 
 const explanations: Record<Term, { symbols: string; detail: string; tryIt: string }> = {
   area: {
@@ -39,42 +38,6 @@ const explanations: Record<Term, { symbols: string; detail: string; tryIt: strin
   },
 }
 
-function Overlay({ plan, scene, term, pairs }: { plan: Plan; scene: Diagram; term: Term; pairs: Link[] }) {
-  const u = unit(plan)
-  if (term === 'wall')
-    return <path d={scene.walls.map(line).join('')} stroke="#006857" strokeWidth={u * 5} fill="none" />
-  if (term === 'topology')
-    return (
-      <>
-        {pairs.map(([i, j]) => (
-          <path
-            key={`${i}:${j}`}
-            d={line({ a: site(plan, i), b: site(plan, j) })}
-            stroke="#6038a0"
-            strokeWidth={u * 4}
-            strokeDasharray={`${u * 7} ${u * 6}`}
-          />
-        ))}
-      </>
-    )
-  if (term === 'lloyd')
-    return (
-      <>
-        {scene.cells.map(({ center }, i) => (
-          <g key={i} fill="none" stroke="#714515" strokeWidth={2 * u}>
-            <path d={line({ a: site(plan, i), b: center })} />
-            <path
-              transform={`translate(${center.x} ${center.y}) scale(${u})`}
-              d="M-6 0H6 M0 -6V6"
-              strokeWidth={2.8}
-            />
-          </g>
-        ))}
-      </>
-    )
-  return null
-}
-
 export function Loss({
   plan,
   weights,
@@ -85,88 +48,16 @@ export function Loss({
   setWeights: (v: Weights) => void
 }) {
   const [index, select] = useState(0)
-  const pairs: Link[] = []
-  const settings = lessonSettings([], weights),
-    scene = evaluate(plan, settings, plan.xy, (i, j) => pairs.push([i, j])),
-    parts = breakdown(plan, settings),
-    current = parts[index]
+  const analysis = analyzeLoss(plan, weights, index)
+  const { scene, parts, current, worst, hasForce } = analysis
   const { key, raw, weighted, weight } = current,
     info = explanations[key]
-  const u = unit(plan)
-  const largest = Math.max(
-    ...plan.owner.map((_, i) => Math.hypot(current.grad[2 * i], current.grad[2 * i + 1])),
-  )
-  // Rescale each term separately; use a square-root display scale to keep
-  // small weights visible while preserving direction and relative lengths.
-  const arrowScale = largest > 1e-10 ? (46 * Math.sqrt(weight / current.max)) / largest : 0
-  const deviations = plan.rooms.map((r, i) => Math.abs(scene.areas[i] - r.target))
-  const worst = deviations.indexOf(Math.max(...deviations))
-  const graphic = (
-    <div className="loss-demo">
-      <Figure
-        label={`${current.name} on your starting plan`}
-        plan={plan}
-        scene={scene}
-        seams={key === 'lloyd'}
-      >
-        <Overlay plan={plan} scene={scene} term={key} pairs={pairs} />
-        {plan.owner.map((_, i) => {
-          const { x, y } = site(plan, i)
-          const dx = -current.grad[2 * i],
-            dy = -current.grad[2 * i + 1],
-            len = Math.hypot(dx, dy) * arrowScale
-          return (
-            <g key={i}>
-              {len > 7 && (
-                <path
-                  transform={`translate(${x} ${y}) rotate(${(Math.atan2(dy, dx) * 180) / Math.PI}) scale(${u})`}
-                  d={`M0 0H${len}m-5 -4l5 4 -5 4`}
-                  stroke="#2a3939"
-                  strokeWidth="2.6"
-                  fill="none"
-                />
-              )}
-              <circle cx={x} cy={y} r={u * 5} fill="#25342e" stroke="white" strokeWidth={u * 1.8} />
-            </g>
-          )
-        })}
-      </Figure>
-      {key === 'area' && (
-        <div className="targets">
-          {plan.rooms.map((room, i) => (
-            <span key={i}>
-              <i style={{ background: room.color }} />
-              {room.name}{' '}
-              <b>
-                {scene.areas[i].toFixed(1)} / {room.target}
-              </b>{' '}
-              m²
-            </span>
-          ))}
-        </div>
-      )}
-      <div className="loss-total">
-        <div>
-          <b>Weighted loss {weightedLoss}</b>
-          <strong aria-live="polite">{scene.loss.toFixed(5)}</strong>
-        </div>
-        <div className="loss-stack" aria-hidden="true">
-          {parts.map((t) => (
-            <i
-              key={t.key}
-              style={{ background: t.color, width: `${scene.loss ? (100 * t.weighted) / scene.loss : 0}%` }}
-            />
-          ))}
-        </div>
-      </div>
-    </div>
-  )
   return (
     <Lesson
       chapter="loss"
       title="What makes a plan better?"
       prompt="Change a weight without moving any sites."
-      diagram={graphic}
+      diagram={<LossDiagram {...analysis} />}
       reset={() => {
         setWeights(initialWeights)
         select(0)
@@ -227,7 +118,7 @@ export function Loss({
           </>
         )}
         {info.tryIt}{' '}
-        {largest > 1e-10
+        {hasForce
           ? 'Arrows show this term’s downhill direction, scaled for visibility.'
           : 'This term currently exerts no force.'}
       </p>

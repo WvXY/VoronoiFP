@@ -1,6 +1,6 @@
 import { roomPath, line, path, wallPath } from '../../../wallPaths.ts'
 import { Footprint } from '../../drawing.tsx'
-import { midpoint } from '../../space.ts'
+import { midpoint } from '../../../layout/space.ts'
 import { corners, points } from '../session.ts'
 import type { StageProps } from '../types.ts'
 

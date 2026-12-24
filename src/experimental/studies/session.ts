@@ -1,6 +1,5 @@
 import type { Point } from '../../solver/geometry.ts'
-import type { Box } from '../walkways.ts'
-import { offset } from '../walkways.ts'
+import { offset, type Box } from '../../layout/walkways.ts'
 import type { Barrier, Environment, Fixture, StudyView } from './types.ts'
 
 export function emptyEnvironment(): Environment {

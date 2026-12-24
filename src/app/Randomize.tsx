@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Dices, Shuffle } from 'lucide-react'
-import { Modal } from '../common.tsx'
-import type { Randomized } from '../randomize.ts'
+import { limits } from '../solver/limits.ts'
+import { Modal } from '../shared/ui/overlays.tsx'
+import type { Randomized } from '../solver/randomize.ts'
 import { useWorkerTask } from '../shared/useWorkerTask.ts'
 import type { Plan, Settings } from '../solver/optimize.ts'
 import type { Studio } from '../useStudio.ts'
@@ -80,7 +81,7 @@ export function Randomize({
               value={seed}
               disabled={busy}
               min="0"
-              max="4294967295"
+              max={limits.maxSeed}
               required
               onChange={(e) => setSeed(+e.target.value)}
             />
@@ -100,7 +101,7 @@ export function Randomize({
             type="number"
             className="field"
             min={minCount}
-            max="128"
+            max={limits.maxSites}
             required
             value={count || ''}
             disabled={busy}

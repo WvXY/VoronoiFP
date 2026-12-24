@@ -1,14 +1,22 @@
 import { distance, inside, nearestOnLine, type Point } from '../../solver/geometry.ts'
-import { constrain, type Plan } from '../../solver/optimize.ts'
+import type { Plan } from '../../solver/model.ts'
+import { limits } from '../../solver/limits.ts'
+import {
+  addSite,
+  deleteSite,
+  movableSites,
+  translateSites,
+  type SiteSelection,
+} from '../../layout/siteEdits.ts'
 import { roomAt, type Wall } from '../../solver/straighten.ts'
-import type { Brief, Report } from '../checks.ts'
-import type { Placement } from '../furniture.ts'
-import { facades, roomSpace } from '../space.ts'
+import type { Brief, Report } from '../../layout/checks.ts'
+import type { Placement } from '../../layout/furniture.ts'
+import { facades, roomSpace } from '../../layout/space.ts'
 import type { View } from '../view.ts'
-import { fits, landing, overlap, routes } from '../walkways.ts'
+import { fits, landing, overlap, routes } from '../../layout/walkways.ts'
 
 export type Layer = 'Rooms' | 'Sites' | 'Furniture'
-export type Hit = { room: number; index: number; wall?: Wall }
+export type Hit = SiteSelection
 
 // Hit the displayed room rings and fitted wall chords. Only the Sites layer
 // shows the original tessellation; its dots can lie outside the finished room.
@@ -57,17 +65,10 @@ export function hitTest({ plan, scene, report }: View, mode: Layer, p: Point, ra
   return { room, index }
 }
 
-export function moveSites(plan: Plan, { room, index, wall }: Hit, delta: Point): Plan {
-  const { owner, outline, rooms } = plan
-  const wallSites = wall && (wall.sites ?? [wall.i, wall.j])
-  const fixed = owner.map(
-    (id, i) =>
-      !!rooms[id].locked || (wallSites ? !wallSites.includes(i) : index >= 0 ? i !== index : id !== room),
-  )
-  if (fixed.every(Boolean) || (!delta.x && !delta.y)) return plan
-  const moved = plan.xy.map((value, i) => (fixed[i >> 1] ? value : value + (i % 2 ? delta.y : delta.x)))
-  const xy = constrain(moved, outline, fixed)
-  return xy.some((v, i) => v !== plan.xy[i]) ? { ...plan, xy } : plan
+export function moveSites(plan: Plan, hit: Hit, delta: Point): Plan {
+  if (!delta.x && !delta.y) return plan
+  const next = translateSites(plan, movableSites(plan, hit), delta)
+  return next.xy.some((v, i) => v !== plan.xy[i]) ? next : plan
 }
 
 // Keyboard insertion splits the chosen raw cell. A cell centroid can be
@@ -90,30 +91,19 @@ export function splitPoint({ plan, scene }: View, index: number) {
 }
 
 export function insertSite(plan: Plan, room: number, p: Point): Plan | string {
-  if (!plan.rooms[room] || !inside(p, plan.outline)) return 'Choose a point inside the plan.'
-  if (plan.rooms[room].locked) return 'This room’s sites are locked.'
-  if (plan.owner.length >= 128) return 'This plan already has 128 sites.'
-  return {
-    ...plan,
-    owner: [...plan.owner, room],
-    xy: constrain(
-      [...plan.xy, p.x, p.y],
-      plan.outline,
-      plan.owner.map(() => true),
-    ),
-  }
+  const result = inside(p, plan.outline) ? addSite(plan, room, p, 'preserve-existing') : 'outside'
+  if (result === 'outside') return 'Choose a point inside the plan.'
+  if (result === 'locked') return 'This room’s sites are locked.'
+  if (result === 'full') return `This plan already has ${limits.maxSites} sites.`
+  return result
 }
 
 export function removeSite(plan: Plan, index: number): Plan | string {
-  const room = plan.owner[index]
-  if (room === undefined) return 'Select a site to remove.'
-  if (plan.rooms[room].locked) return 'This room’s sites are locked.'
-  if (!plan.owner.some((id, i) => id === room && i !== index)) return 'Keep at least one site in each room.'
-  return {
-    ...plan,
-    owner: plan.owner.filter((_, i) => i !== index),
-    xy: plan.xy.filter((_, i) => i >> 1 !== index),
-  }
+  const result = deleteSite(plan, index)
+  if (result === 'missing') return 'Select a site to remove.'
+  if (result === 'locked') return 'This room’s sites are locked.'
+  if (result === 'last') return 'Keep at least one site in each room.'
+  return result
 }
 
 export function pose(piece: Placement, change: Point | 'rotate'): Placement {

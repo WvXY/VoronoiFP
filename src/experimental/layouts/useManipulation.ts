@@ -1,7 +1,7 @@
 import { useEffect, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import type { Point } from '../../solver/geometry.ts'
 import type { Plan } from '../../solver/optimize.ts'
-import type { Brief, Report } from '../checks.ts'
+import type { Brief, Report } from '../../layout/checks.ts'
 import type { View } from '../view.ts'
 import {
   hitTest,

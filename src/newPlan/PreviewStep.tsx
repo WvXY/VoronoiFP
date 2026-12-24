@@ -1,21 +1,22 @@
 import { useMemo, useState } from 'react'
 import { Shuffle } from 'lucide-react'
+import { limits, settingsIssue, weightMax } from '../solver/limits.ts'
+import { missingLinks } from '../solver/metrics.ts'
 import { Drawing, layers } from '../shared/drawing/Drawing.tsx'
 import { bounds } from '../solver/geometry.ts'
 import { defaults, evaluate, type Plan, type Settings, type WallStyle } from '../solver/optimize.ts'
 
 const weights = [
-  ['area', 'Area matching', 2],
-  ['wall', 'Wall length', 1],
-  ['topology', 'Connectivity', 2],
-  ['lloyd', 'Site spacing', 1],
+  ['area', 'Area matching', weightMax.area],
+  ['wall', 'Wall length', weightMax.wall],
+  ['topology', 'Connectivity', weightMax.topology],
+  ['lloyd', 'Site spacing', weightMax.lloyd],
 ] as const
 export function settingsError(options: Settings) {
-  if (!Number.isInteger(options.iterations) || options.iterations < 1 || options.iterations > 2000)
-    return 'Choose 1–2,000 iterations.'
-  if (!(options.learningRate >= 0.001 && options.learningRate <= 0.5))
-    return 'Set the learning rate between 0.001 and 0.5.'
-  if (weights.some(([key, , max]) => !(options[key] >= 0 && options[key] <= max)))
+  const issue = settingsIssue(options)
+  if (issue === 'iterations') return 'Choose 1–2,000 iterations.'
+  if (issue === 'learningRate') return 'Set the learning rate between 0.001 and 0.5.'
+  if (issue === 'weights')
     return 'Check the weight limits: 0–2 for area and connectivity, 0–1 for wall length and spacing.'
   if (!weights.some(([key]) => options[key] > 0)) return 'Give at least one objective a positive weight.'
   return ''
@@ -37,8 +38,7 @@ export function PreviewStep({ plan, error, options, change, seed, setSeed, count
   const scene = useMemo(() => (plan ? evaluate(plan, defaults) : null), [plan])
   const box = plan && bounds(plan.outline)
   const margin = box ? Math.max(box.width, box.height) * 0.08 : 0
-  const missing =
-    plan && scene ? plan.links.filter(([a, b]) => scene.adjoining[a][b] < Math.sqrt(scene.total) * 0.01) : []
+  const missing = plan && scene ? missingLinks(plan.links, scene) : []
   const split = scene?.components.filter((n) => n !== 1).length ?? 0
   return (
     <>
@@ -85,7 +85,7 @@ export function PreviewStep({ plan, error, options, change, seed, setSeed, count
               type="number"
               value={count}
               min={min}
-              max="128"
+              max={limits.maxSites}
               onChange={(e) => setCount(e.target.value)}
             />
           </label>
@@ -95,7 +95,7 @@ export function PreviewStep({ plan, error, options, change, seed, setSeed, count
               type="number"
               value={seed}
               min="0"
-              max="4294967295"
+              max={limits.maxSeed}
               onChange={(e) => setSeed(e.target.value)}
             />
           </label>
@@ -125,7 +125,7 @@ export function PreviewStep({ plan, error, options, change, seed, setSeed, count
             <input
               type="number"
               min="1"
-              max="2000"
+              max={limits.maxIterations}
               value={Number.isFinite(options.iterations) ? options.iterations : ''}
               onChange={(e) => change({ ...options, iterations: e.target.valueAsNumber })}
             />
@@ -134,8 +134,8 @@ export function PreviewStep({ plan, error, options, change, seed, setSeed, count
             Learning rate
             <input
               type="number"
-              min="0.001"
-              max="0.5"
+              min={limits.minLearningRate}
+              max={limits.maxLearningRate}
               step="0.001"
               value={Number.isFinite(options.learningRate) ? options.learningRate : ''}
               onChange={(e) => change({ ...options, learningRate: e.target.valueAsNumber })}

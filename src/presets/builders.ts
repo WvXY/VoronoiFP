@@ -1,7 +1,7 @@
 import { area, bounds, project, type Point } from '../solver/geometry.ts'
 import type { Link, Plan, Room } from '../solver/optimize.ts'
 import { room, roomStyle } from './rooms.ts'
-import { seedPlan } from './seeding.ts'
+import { seedPlan } from '../solver/seeding.ts'
 
 type Coordinates = [x: number, y: number]
 

@@ -1,0 +1,97 @@
+import { useEffect, useState } from 'react'
+import type { Plan } from '../solver/optimize.ts'
+import type { Studio } from '../useStudio.ts'
+import type { Panel } from './Navigation.tsx'
+import type { Menu } from './useProjectCommands.ts'
+
+export function useWorkspace(studio: Studio) {
+  // The standalone guide can open either workspace without loading the studio itself.
+  const [experimental, setExperimental] = useState(() => globalThis.location?.hash === '#experimental')
+  useEffect(() => {
+    if (location.hash === '#experimental')
+      window.history.replaceState(window.history.state, '', location.pathname + location.search)
+  }, [])
+  const [menu, open] = useState<Menu>(null)
+  const [panel, setPanel] = useState<Panel>(null)
+  const [selected, setSelected] = useState(-1)
+  const [highlight, hover] = useState(-1)
+  const [fitKey, fit] = useState(0)
+  const [error, warn] = useState('')
+
+  function close() {
+    open(null)
+  }
+  function select(n: number) {
+    setSelected(n)
+    hover(-1)
+    if (n >= 0) {
+      studio.pause()
+      setPanel('left')
+    } else setPanel(null)
+  }
+  function refresh() {
+    select(-1)
+    close()
+    fit((v) => v + 1)
+  }
+  function history(redo = false) {
+    studio.undo(redo)
+    select(-1)
+    close()
+  }
+  function dismissError() {
+    warn('')
+    studio.clearError()
+  }
+
+  useEffect(() => {
+    if (experimental) return
+    function key(e: KeyboardEvent) {
+      if (e.target instanceof HTMLInputElement || document.querySelector('dialog[open]')) return
+      if (e.key === 'Escape') {
+        close()
+        select(-1)
+        warn('')
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+        e.preventDefault()
+        history(e.shiftKey)
+      }
+    }
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  })
+
+  function edit() {
+    setExperimental(false)
+  }
+  function explore() {
+    studio.pause()
+    close()
+    select(-1)
+    setExperimental(true)
+  }
+  function apply(choice: Plan) {
+    studio.load(choice, studio.doc.settings, studio.wallMode !== 'off')
+    refresh()
+    edit()
+  }
+
+  return {
+    experimental,
+    navigation: { edit, explore },
+    apply,
+    actions: { studio, menu, open, close, warn },
+    refresh,
+    history,
+    panel,
+    setPanel,
+    selected,
+    select,
+    highlight,
+    hover,
+    fitKey,
+    error: error || studio.error,
+    dismissError,
+  }
+}

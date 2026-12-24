@@ -1,7 +1,7 @@
-import type { Box } from '../experimental/walkways.ts'
+import type { Box } from '../layout/walkways.ts'
 import { roomAt } from '../solver/straighten.ts'
 import { path, roomPath } from '../wallPaths.ts'
-import { runs, type House, type Section } from './model.ts'
+import type { House, Section } from './model.ts'
 
 // Bake plan fills and soft contact shadows once per model change, not per frame.
 // The drawing's even-odd room paths also cover split rooms and interior holes.
@@ -106,7 +106,7 @@ export function floorTexture(house: House, section: Section, furnished: boolean)
     c.fillRect(-b.w / 2, -b.h / 2, b.w, b.h)
     c.restore()
   }
-  for (const wall of house.walls) for (const b of runs(wall, wall.door)) shadow(b, true)
+  for (const b of house.barriers) shadow(b, true)
   if (furnished) pieces.forEach((b) => shadow(b, false))
   if (section === 'Roof') {
     c.fillStyle = '#4f41301a'

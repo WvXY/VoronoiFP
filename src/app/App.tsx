@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { X } from 'lucide-react'
 import { Canvas } from '../editor/canvas/Canvas.tsx'
 import { Rooms } from '../editor/rooms/Rooms.tsx'
@@ -7,85 +7,29 @@ import { useStudio } from '../useStudio.ts'
 import { ThemeSwitch } from '../shared/ThemeSwitch.tsx'
 import { Help } from './Help.tsx'
 import { Learn } from './Learn.tsx'
-import { HistoryButtons, MobileBar, WorkspaceSwitch, type Panel } from './Navigation.tsx'
-import { ProjectActions, ProjectMenu, type Menu } from './ProjectActions.tsx'
+import { WorkspaceSwitch } from '../shared/ui/WorkspaceSwitch.tsx'
+import { HistoryButtons, MobileBar } from './Navigation.tsx'
+import { ProjectActions, ProjectMenu } from './ProjectActions.tsx'
 import { RenamePlan } from './ProjectDialogs.tsx'
 import { Randomize } from './Randomize.tsx'
+import { useWorkspace } from './useWorkspace.ts'
 
 const Experimental = lazy(() => import('../experimental/Experimental.tsx'))
 const NewPlan = lazy(() => import('../newPlan/NewPlan.tsx'))
 
 export function App() {
-  const studio = useStudio(),
-    { plan, doc } = studio
-  // The standalone guide can open either workspace without loading the studio itself.
-  const [experimental, setExperimental] = useState(() => globalThis.location?.hash === '#experimental')
-  useEffect(() => {
-    if (location.hash === '#experimental')
-      window.history.replaceState(window.history.state, '', location.pathname + location.search)
-  }, [])
-  const [menu, open] = useState<Menu>(null),
-    [panel, setPanel] = useState<Panel>(null)
-  const [selected, setSelected] = useState(-1),
-    [highlight, hover] = useState(-1),
-    [fitKey, fit] = useState(0)
-  const [seed, setSeed] = useState(42),
-    [error, warn] = useState('')
-
-  function close() {
-    open(null)
-  }
-  function select(n: number) {
-    setSelected(n)
-    hover(-1)
-    if (n >= 0) {
-      studio.pause()
-      setPanel('left')
-    } else setPanel(null)
-  }
-  function refresh() {
-    select(-1)
-    close()
-    fit((v) => v + 1)
-  }
-  function history(redo = false) {
-    studio.undo(redo)
-    select(-1)
-    close()
-  }
-
-  useEffect(() => {
-    if (experimental) return
-    const key = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement || document.querySelector('dialog[open]')) return
-      if (e.key === 'Escape') {
-        close()
-        select(-1)
-        warn('')
-      }
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
-        e.preventDefault()
-        history(e.shiftKey)
-      }
-    }
-    window.addEventListener('keydown', key)
-    return () => window.removeEventListener('keydown', key)
-  })
-
-  function explore() {
-    studio.pause()
-    close()
-    select(-1)
-    setExperimental(true)
-  }
-  const navigation = { edit: () => setExperimental(false), explore }
-  const workspace = <WorkspaceSwitch active={experimental ? 'experimental' : 'editor'} {...navigation} />
+  const studio = useStudio()
+  const workspace = useWorkspace(studio)
+  const { experimental, navigation, actions, refresh, selected, select, panel, error } = workspace
+  const { menu, close, warn } = actions
+  const [seed, setSeed] = useState(42)
+  const switcher = <WorkspaceSwitch active={experimental ? 'experimental' : 'editor'} {...navigation} />
   const learn = <Learn pause={studio.pause} {...navigation} />
   if (experimental)
     return (
       <>
         <header className="header lab-header">
-          {workspace}
+          {switcher}
           <span>Independent experiments · Not part of the 2024 paper</span>
           <ThemeSwitch />
         </header>
@@ -97,51 +41,47 @@ export function App() {
           }
         >
           <Experimental
-            plan={plan}
+            plan={studio.plan}
             scene={studio.scene}
-            settings={doc.settings}
-            apply={(choice) => {
-              studio.load(choice, doc.settings, studio.wallMode !== 'off')
-              refresh()
-              setExperimental(false)
-            }}
+            settings={studio.doc.settings}
+            apply={workspace.apply}
           />
         </Suspense>
         {learn}
       </>
     )
 
-  const actions = { studio, menu, open, close, warn }
   return (
     <>
       <header className="header">
-        {workspace}
+        {switcher}
         <i className="divider" />
         <ProjectMenu {...actions} refresh={refresh} />
         <i className="divider project-line" />
-        <HistoryButtons studio={studio} history={history} />
+        <HistoryButtons studio={studio} history={workspace.history} />
         <ProjectActions {...actions} />
       </header>
       <main>
         {panel && <div className="scrim" onClick={() => select(-1)} />}
         <aside className={'left ' + (panel === 'left' ? 'expanded' : '')}>
-          <Rooms studio={studio} selected={selected} select={select} hover={hover} />
+          <Rooms studio={studio} selected={selected} select={select} hover={workspace.hover} />
         </aside>
-        <Canvas studio={studio} selected={selected} select={select} highlight={highlight} fitKey={fitKey} />
+        <Canvas
+          studio={studio}
+          selected={selected}
+          select={select}
+          highlight={workspace.highlight}
+          fitKey={workspace.fitKey}
+        />
         <aside className={'right ' + (panel === 'right' ? 'expanded' : '')}>
           <Parameters studio={studio} />
         </aside>
       </main>
-      <MobileBar panel={panel} setPanel={setPanel} explore={explore} />
-      {(error || studio.error) && (
+      <MobileBar panel={panel} setPanel={workspace.setPanel} explore={navigation.explore} />
+      {error && (
         <div role="alert" className="toast">
-          {error || studio.error}
-          <button
-            onClick={() => {
-              warn('')
-              studio.clearError()
-            }}
-          >
+          {error}
+          <button onClick={workspace.dismissError}>
             <X />
           </button>
         </div>

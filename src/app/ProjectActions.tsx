@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef } from 'react'
 import {
   Building2,
   Check,
@@ -18,80 +18,26 @@ import {
   Waypoints,
 } from 'lucide-react'
 import departmentHall from '../../examples/department-hall.json?raw'
-import { Popover } from '../common.tsx'
+import { Popover } from '../shared/ui/overlays.tsx'
 import { ThemeSwitch } from '../shared/ThemeSwitch.tsx'
-import { readPlan, save, type ExportFormat } from '../files.ts'
-import { preset, presetPreviews } from '../plans.ts'
-import type { Studio } from '../useStudio.ts'
+import { presetPreviews } from '../plans.ts'
 import { ResearchLinks } from './Help.tsx'
 import { SaveAs, SavedPlans } from './SavedPlans.tsx'
+import {
+  openProject,
+  useProjectActions,
+  useProjectMenu,
+  type ActionProps,
+  type ProjectMenuProps,
+} from './useProjectCommands.ts'
 
-export type Menu = 'new' | 'project' | 'export' | 'help' | 'random' | 'rename' | 'save' | 'saved' | null
+export type { Menu } from './useProjectCommands.ts'
 
-type ActionProps = {
-  studio: Studio
-  menu: Menu
-  open: (menu: Menu) => void
-  close: () => void
-  warn: (message: string) => void
-}
-
-export function ProjectMenu({
-  studio,
-  menu,
-  open,
-  close,
-  refresh,
-  warn,
-}: ActionProps & { refresh: () => void }) {
-  const { plan, pause } = studio
+export function ProjectMenu(props: ProjectMenuProps) {
+  const { studio, menu, open, close, refresh } = props
+  const { plan } = studio
   const input = useRef<HTMLInputElement>(null)
-  const [notice, setNotice] = useState('')
-
-  function notify(message: string) {
-    warn('')
-    setNotice(message)
-  }
-  useEffect(() => {
-    if (!notice) return
-    const timer = window.setTimeout(() => setNotice(''), 3000)
-    return () => window.clearTimeout(timer)
-  }, [notice])
-  useEffect(() => {
-    function shortcut(event: KeyboardEvent) {
-      if (
-        !(event.ctrlKey || event.metaKey) ||
-        event.altKey ||
-        event.shiftKey ||
-        event.key.toLowerCase() !== 's'
-      )
-        return
-      event.preventDefault()
-      if (event.repeat || document.querySelector('dialog[open]')) return
-      pause()
-      open('save')
-    }
-    window.addEventListener('keydown', shortcut)
-    return () => window.removeEventListener('keydown', shortcut)
-  }, [pause, open])
-
-  async function upload(file?: File) {
-    close()
-    if (!file) return
-    try {
-      if (file.size > 500000) throw new Error()
-      const data = readPlan(await file.text())
-      studio.load(data.plan, data.settings, data.finished)
-      refresh()
-      notify(`Opened “${data.plan.name}”.`)
-    } catch {
-      warn(
-        file.name.toLowerCase().endsWith('.boundary.json')
-          ? 'Use New plan to import a boundary. Open project JSON needs an editable project.'
-          : 'Could not open this file. Choose a valid VoronoiFP project JSON.',
-      )
-    }
-  }
+  const { notice, notify, upload, loadPreset, toggleProject, newPlan } = useProjectMenu(props)
 
   return (
     <>
@@ -100,10 +46,7 @@ export function ProjectMenu({
           className="project"
           title="Plan menu · New, save or open a plan"
           aria-expanded={menu === 'project'}
-          onClick={() => {
-            studio.pause()
-            open(menu === 'project' ? null : 'project')
-          }}
+          onClick={toggleProject}
         >
           <span>{plan.name}</span>
           <ChevronDown />
@@ -115,10 +58,7 @@ export function ProjectMenu({
               aria-label="New plan"
               aria-haspopup="dialog"
               title="Draw or import a boundary, set rooms and connections"
-              onClick={() => {
-                studio.pause()
-                open('new')
-              }}
+              onClick={newPlan}
             >
               <Plus />
               <span>
@@ -147,10 +87,7 @@ export function ProjectMenu({
               <button
                 key={i}
                 className={plan.name === name ? 'active' : undefined}
-                onClick={() => {
-                  studio.load(i ? preset(i) : undefined)
-                  refresh()
-                }}
+                onClick={() => loadPreset(i)}
               >
                 <svg viewBox={viewBox} fill="none" stroke="currentColor">
                   <polygon points={points} strokeWidth={strokeWidth} />
@@ -160,11 +97,7 @@ export function ProjectMenu({
             ))}
             <button
               className={plan.name === 'Department Hall' ? 'active' : undefined}
-              onClick={() => {
-                const sample = readPlan(departmentHall)
-                studio.load(sample.plan, sample.settings, sample.finished)
-                refresh()
-              }}
+              onClick={() => openProject(departmentHall, studio, refresh)}
             >
               <Building2 />
               Department Hall
@@ -195,24 +128,9 @@ export function ProjectMenu({
   )
 }
 
-export function ProjectActions({ studio, menu, open, close, warn }: ActionProps) {
-  const [exporting, setExporting] = useState(false)
-  async function download(format: ExportFormat) {
-    close()
-    warn('')
-    setExporting(true)
-    try {
-      await save(studio.plan, studio.doc.settings, format, studio.finished, studio.scene.areas)
-    } catch {
-      warn(
-        format === 'png'
-          ? 'Unable to export PNG. Try Vector drawing (.svg) or Editable project (.json).'
-          : `Unable to export .${format}. Check download permissions and try again.`,
-      )
-    } finally {
-      setExporting(false)
-    }
-  }
+export function ProjectActions(props: ActionProps) {
+  const { menu, open, close } = props
+  const { exporting, download, toggleExport, randomize } = useProjectActions(props)
 
   return (
     <div className="actions">
@@ -227,15 +145,7 @@ export function ProjectActions({ studio, menu, open, close, warn }: ActionProps)
         <CircleHelp />
       </button>
       <i className="divider" />
-      <button
-        className="random"
-        title="Randomize layout"
-        aria-label="Randomize layout"
-        onClick={() => {
-          studio.pause()
-          open('random')
-        }}
-      >
+      <button className="random" title="Randomize layout" aria-label="Randomize layout" onClick={randomize}>
         <Shuffle />
         <span>Randomize</span>
       </button>
@@ -246,10 +156,7 @@ export function ProjectActions({ studio, menu, open, close, warn }: ActionProps)
           aria-expanded={menu === 'export'}
           aria-busy={exporting}
           disabled={exporting}
-          onClick={() => {
-            studio.pause()
-            open(menu === 'export' ? null : 'export')
-          }}
+          onClick={toggleExport}
         >
           <Download />
           <span>{exporting ? 'Exporting…' : 'Export'}</span>

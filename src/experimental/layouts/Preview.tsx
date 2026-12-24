@@ -1,13 +1,14 @@
 import { useId, useMemo, useState } from 'react'
 import { BedDouble, LayoutGrid, RotateCw, Scan, Trash2, Waypoints } from 'lucide-react'
+import { limits } from '../../solver/limits.ts'
 import { Drawing, layers } from '../../shared/drawing/Drawing.tsx'
 import { HouseButton } from '../../house/HouseButton.tsx'
 import { bounds } from '../../solver/geometry.ts'
 import { defaults, evaluate } from '../../solver/optimize.ts'
-import type { Brief } from '../checks.ts'
+import type { Brief } from '../../layout/checks.ts'
 import { Footprint, viewBox } from '../drawing.tsx'
-import { items, type Placement } from '../furniture.ts'
-import { midpoint } from '../space.ts'
+import { items, type Placement } from '../../layout/furniture.ts'
+import { midpoint } from '../../layout/space.ts'
 import type { View } from '../view.ts'
 import type { Hit, Layer } from './manipulation.ts'
 import { useManipulation, type PreviewProps } from './useManipulation.ts'
@@ -112,7 +113,7 @@ export function Preview(props: PreviewProps) {
     if (mode === 'Sites') {
       if (active.index >= 0)
         return `Site ${active.index + 1} of ${plan.owner.length} · ${plan.rooms[active.room].locked ? 'Locked' : 'Drag to move'}`
-      return `Drag a site · Tap empty space to add · ${plan.owner.length}/128 sites`
+      return `Drag a site · Tap empty space to add · ${plan.owner.length}/${limits.maxSites} sites`
     }
     return piece
       ? `${items[piece.item].name} · Drag or use arrow keys to move`

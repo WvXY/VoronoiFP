@@ -2,13 +2,14 @@ import { useMemo, useRef, useState } from 'react'
 import { moveHistory, record, type History } from './editor/state/history.ts'
 import {
   createProject,
+  currentFrame,
   updateWallFinish,
   type Project,
   type WallFinishChange,
 } from './editor/state/project.ts'
 import { initialProject, useAutosave } from './editor/state/useAutosave.ts'
 import { usePlayback } from './editor/state/usePlayback.ts'
-import { defaults, evaluate, planAt, type Plan, type Settings } from './solver/optimize.ts'
+import { defaults, evaluate, type Plan, type Settings } from './solver/optimize.ts'
 import { straighten, type Layout } from './solver/straighten.ts'
 
 export type { Project }
@@ -19,13 +20,14 @@ export function useStudio() {
   const [draft, preview] = useState<Plan | null>(null)
   const history = useRef<History>({ past: [], future: [] })
   const playback = usePlayback(doc, setDoc)
-  useAutosave(doc)
+  const { plan: base, frames, cursor, settings } = doc
+  const current = useMemo(() => currentFrame({ plan: base, frames, cursor }), [base, frames, cursor])
+  useAutosave(doc, current)
 
-  const { frames, cursor, settings } = doc
-  const plan = useMemo(() => draft ?? planAt(doc.plan, frames[cursor]), [draft, doc.plan, frames, cursor])
-  const frame = frames[cursor]
+  // A drag preview changes the display, never the committed autosave.
+  const plan = draft ?? current.plan
+  const { frame, finished } = current
   const wallMode = settings.wallMode ?? 'auto'
-  const finished = frame.finish !== undefined
   const showFit = !draft && wallMode !== 'off' && (finished || (!playback.running && wallMode === 'paused'))
   const raw = useMemo(() => evaluate(plan, settings), [plan, settings])
   const scene = useMemo<Layout>(() => {

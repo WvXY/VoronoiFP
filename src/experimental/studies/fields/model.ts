@@ -1,14 +1,16 @@
+import { siteAt } from '../../../solver/sites.ts'
+import { areaError, contactThreshold } from '../../../solver/metrics.ts'
 import { distance, type Point } from '../../../solver/geometry.ts'
 import { constrain, type Plan, type Settings } from '../../../solver/optimize.ts'
 import type { Layout } from '../../../solver/straighten.ts'
 import { finishedLayout } from '../../search.ts'
-import { facades, midpoint, type Span } from '../../space.ts'
+import { facades, midpoint, type Span } from '../../../layout/space.ts'
 
 export type Mark = { room: number; at: Point; strength: number; site?: number } & (
   | { kind: 'Attract' | 'Repel' }
   | { kind: 'Arrow'; tip: Point }
 )
-export const siteAt = (xy: number[], i: number) => ({ x: xy[2 * i], y: xy[2 * i + 1] })
+export { siteAt }
 
 // Department Hall has no separate service room. Use the entrance-facing café
 // site as a service proxy, keeping its original index throughout relaxation.
@@ -80,10 +82,10 @@ export function preview(
   // The editor can show raw cells even in auto mode. Compare like with like.
   const style: Settings = before.faces ? settings : { ...settings, wallMode: 'off' }
   const scene = shift ? finishedLayout(copy, style) : before
-  const contact = span * 0.01
+  const contact = contactThreshold(before.total)
   const lost = plan.links.filter(
     ([a, b]) => before.adjoining[a][b] >= contact && scene.adjoining[a][b] < contact,
   )
-  const error = plan.rooms.reduce((sum, r, i) => sum + Math.abs(scene.areas[i] - r.target), 0) / scene.total
+  const error = areaError(plan.rooms, scene)
   return { plan: copy, scene, lost, error, meanShift: shift / (count || 1) }
 }

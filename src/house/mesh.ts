@@ -1,5 +1,23 @@
-import { offset, type Box } from '../experimental/walkways.ts'
+import { offset, type Box } from '../layout/walkways.ts'
 import type { Point } from '../solver/geometry.ts'
+
+// Both renderers read XYZ followed by shaded sRGB and opacity. Only WebGL
+// converts the packed numbers to Float32, when uploading the vertex buffer.
+export const positionFloats = 3
+export const tintFloats = 4
+export const vertexFloats = positionFloats + tintFloats
+export const triangleFloats = 3 * vertexFloats
+
+// Zero selects the floor atlas, so it belongs in the opaque pass.
+export const isGlass = (opacity: number) => opacity > 0 && opacity < 1
+
+export function edgeAtY(a: Point, b: Point, y: number) {
+  return { x: a.x + ((b.x - a.x) * (y - a.y)) / (b.y - a.y), y }
+}
+
+export function sideShade(dx: number, dy: number, length: number) {
+  return 0.91 + (0.105 * dx - 0.115 * dy) / length
+}
 
 // Slice a concave outline into trapezoids. Extra rows can mark roof folds or
 // material seams; even/odd crossings keep notches and courtyards open.
@@ -14,7 +32,7 @@ export function* strips(ring: Point[], cuts: number[] = []) {
       .flatMap((a, k) => {
         const b = ring[(k + 1) % ring.length]
         if (a.y > middle === b.y > middle) return []
-        return [(y: number) => ({ x: a.x + ((b.x - a.x) * (y - a.y)) / (b.y - a.y), y })]
+        return [(y: number) => edgeAtY(a, b, y)]
       })
       .sort((a, b) => a(middle).x - b(middle).x)
     for (let j = 1; j < edges.length; j += 2) {
@@ -25,13 +43,11 @@ export function* strips(ring: Point[], cuts: number[] = []) {
   }
 }
 
-// Interleaved position and shaded sRGB. Alpha zero selects the floor atlas;
-// translucent panes are drawn separately, after all the opaque surfaces.
 export function mesh() {
   const solid: number[] = [],
     glass: number[] = []
   function face(points: [Point, number][], color: number, shade: number, opacity = 1) {
-    const buffer = opacity > 0 && opacity < 1 ? glass : solid
+    const buffer = isGlass(opacity) ? glass : solid
     function vertex([p, z]: [Point, number]) {
       const light = shade * (0.84 + 0.16 * Math.min(1, Math.max(0, z / 1.8)))
       buffer.push(
@@ -65,7 +81,7 @@ export function mesh() {
             [a, high],
           ],
           color,
-          0.91 + (0.105 * dx - 0.115 * dy) / length,
+          sideShade(dx, dy, length),
         )
     })
   }

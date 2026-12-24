@@ -1,0 +1,68 @@
+.boundary-board {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  background: var(--canvas);
+}
+.boundary-board > svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  user-select: none;
+}
+.boundary-board > svg.sketch {
+  cursor: crosshair;
+}
+.boundary-position,
+.boundary-zoom,
+.boundary-empty {
+  position: absolute;
+}
+.boundary-position {
+  bottom: 18px;
+  left: 14px;
+  padding: 4px 6px;
+  border-radius: 5px;
+  background: var(--canvas);
+  color: var(--subtle);
+  font-size: 12px;
+  pointer-events: none;
+}
+.boundary-empty {
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: max-content;
+  max-width: 90%;
+  display: grid;
+  justify-items: center;
+  gap: 9px;
+  background: var(--canvas);
+  color: var(--subtle);
+  font-weight: 510;
+  pointer-events: none;
+  padding: 12px;
+  border-radius: 9px;
+  text-align: center;
+}
+.boundary-empty svg {
+  color: var(--active-text);
+}
+.boundary-zoom {
+  bottom: 12px;
+  right: 12px;
+  gap: 1px;
+  padding: 3px;
+  border-radius: 9px;
+}
+.corner-form,
+.setup-weights {
+  display: grid;
+  gap: 12px;
+}
+.corner-form,
+.setup-total {
+  padding-top: 15px;
+  border-top: var(--line);
+}

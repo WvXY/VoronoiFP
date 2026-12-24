@@ -1,86 +1,124 @@
-import { area, distance, project, validOutline } from '../solver/geometry.ts'
-import { defaults, type Settings, type Plan } from '../solver/model.ts'
+import { area, distance, project, validOutline, type Point } from '../solver/geometry.ts'
+import { limits, settingsIssue } from '../solver/limits.ts'
+import type { Plan, Room, Settings } from '../solver/model.ts'
+import { siteAt } from '../solver/sites.ts'
 import { icons } from '../presets/rooms.ts'
 
 export type SavedPlan = { plan: Plan; settings: Settings; finished?: boolean }
+const maxLinks = (limits.maxRooms * (limits.maxRooms - 1)) / 2
+const record = (v: unknown): v is Record<string, unknown> =>
+  typeof v === 'object' && v !== null && !Array.isArray(v)
+const name = (v: unknown): v is string => typeof v === 'string' && v.length > 0 && v.length <= 60
+const coordinate = (v: unknown): v is number =>
+  typeof v === 'number' && Number.isFinite(v) && Math.abs(v) <= limits.maxCoordinate
+function validPoint(p: unknown): p is Point {
+  return record(p) && coordinate(p.x) && coordinate(p.y)
+}
+function validRoom(r: unknown): r is Room {
+  return (
+    record(r) &&
+    name(r.name) &&
+    typeof r.icon === 'string' &&
+    icons.includes(r.icon) &&
+    typeof r.color === 'string' &&
+    /^#[a-f0-9]{6}$/i.test(r.color) &&
+    typeof r.target === 'number' &&
+    Number.isFinite(r.target) &&
+    r.target > 0 &&
+    (r.locked === undefined || typeof r.locked === 'boolean')
+  )
+}
+
+// Import tolerances are intentionally distinct from interactive snapping and
+// the optimizer's minimum spacing. Older projects can contain close sites.
+function validSites(outline: Point[], xy: number[]) {
+  for (let i = 0; i < xy.length / 2; i++) {
+    const p = siteAt(xy, i)
+    if (distance(p, project(p, outline)) > 0.0001) return false
+    for (let j = 0; j < i; j++) if (distance(p, siteAt(xy, j)) < 0.00001) return false
+  }
+  return true
+}
+export function validPlan(value: unknown): value is Plan {
+  if (!record(value) || !name(value.name)) return false
+  const { outline, rooms, owner, xy, links } = value
+  if (
+    !Array.isArray(outline) ||
+    outline.length > limits.maxCorners ||
+    !outline.every(validPoint) ||
+    !validOutline(outline)
+  )
+    return false
+  if (
+    !Array.isArray(rooms) ||
+    rooms.length < limits.minRooms ||
+    rooms.length > limits.maxRooms ||
+    !rooms.every(validRoom)
+  )
+    return false
+  if (
+    !Array.isArray(owner) ||
+    owner.length > limits.maxSites ||
+    !Array.isArray(xy) ||
+    xy.length !== owner.length * 2 ||
+    !xy.every(coordinate)
+  )
+    return false
+  const roomId = (i: unknown) => typeof i === 'number' && Number.isInteger(i) && i >= 0 && i < rooms.length
+  if (!owner.every(roomId) || !rooms.every((_, i) => owner.includes(i))) return false
+  if (
+    !Array.isArray(links) ||
+    links.length > maxLinks ||
+    !links.every(
+      (link) => Array.isArray(link) && link.length === 2 && link.every(roomId) && link[0] !== link[1],
+    )
+  )
+    return false
+  if (Math.abs(rooms.reduce((total, r) => total + r.target, 0) - area(outline)) > 0.01) return false
+  return validSites(outline, xy)
+}
+
+function validSettings(value: unknown): value is Settings {
+  if (!record(value) || settingsIssue(value)) return false
+  const { mergeSites, mergeDistance, wallMode, wallStyle, wallSmoothness } = value
+  if (mergeSites !== undefined && typeof mergeSites !== 'boolean') return false
+  if (
+    mergeDistance !== undefined &&
+    !(
+      typeof mergeDistance === 'number' &&
+      mergeDistance >= limits.minMergeDistance &&
+      mergeDistance <= limits.maxMergeDistance
+    )
+  )
+    return false
+  if (wallMode !== undefined && wallMode !== 'auto' && wallMode !== 'paused' && wallMode !== 'off')
+    return false
+  if (
+    wallStyle !== undefined &&
+    wallStyle !== 'orthogonal' &&
+    wallStyle !== 'angled' &&
+    wallStyle !== 'curved'
+  )
+    return false
+  return (
+    wallSmoothness === undefined ||
+    (typeof wallSmoothness === 'number' &&
+      wallSmoothness >= limits.minSmoothness &&
+      wallSmoothness <= limits.maxSmoothness)
+  )
+}
+
+// Autosave, named snapshots and editable uploads all pass through this gate.
 export function readPlan(text: string): SavedPlan {
-  const { plan: p, settings: s, finished } = JSON.parse(text) as SavedPlan
-  const invalid = () => {
+  const data: unknown = JSON.parse(text)
+  if (
+    !record(data) ||
+    !validPlan(data.plan) ||
+    !validSettings(data.settings) ||
+    (data.finished !== undefined && typeof data.finished !== 'boolean')
+  ) {
     throw new Error('Invalid VoronoiFP project. Choose a project JSON exported from this editor.')
   }
-  const coord = (v: number) => Number.isFinite(v) && Math.abs(v) <= 10000
-  const name = (v: string) => typeof v === 'string' && v.length > 0 && v.length <= 60
-  if (
-    !p ||
-    !name(p.name) ||
-    !Array.isArray(p.outline) ||
-    !p.outline.every((pt) => coord(pt.x) && coord(pt.y)) ||
-    !validOutline(p.outline)
-  )
-    invalid()
-  if (
-    !Array.isArray(p.owner) ||
-    !Array.isArray(p.xy) ||
-    p.xy.length !== 2 * p.owner.length ||
-    p.owner.length > 128 ||
-    !p.xy.every(coord)
-  )
-    invalid()
-  if (
-    !Array.isArray(p.rooms) ||
-    p.rooms.length < 2 ||
-    p.rooms.length > 12 ||
-    !Array.isArray(p.links) ||
-    p.links.length > 66
-  )
-    invalid()
-  const id = (i: number) => Number.isInteger(i) && i >= 0 && i < p.rooms.length
-  if (
-    !p.links.every((l) => Array.isArray(l) && l.length === 2 && l.every(id) && l[0] !== l[1]) ||
-    !p.owner.every(id)
-  )
-    invalid()
-  p.rooms.forEach((r, i) => {
-    if (
-      !p.owner.includes(i) ||
-      !name(r.name) ||
-      !icons.includes(r.icon) ||
-      typeof r.color !== 'string' ||
-      !/^#[a-f0-9]{6}$/i.test(r.color) ||
-      !(r.target > 0 && Number.isFinite(r.target)) ||
-      (r.locked !== undefined && typeof r.locked !== 'boolean')
-    )
-      invalid()
-  })
-  if (Math.abs(p.rooms.reduce((n, r) => n + r.target, 0) - area(p.outline)) > 0.01) invalid()
-  for (let i = 0; i < p.owner.length; i++) {
-    const pt = { x: p.xy[2 * i], y: p.xy[2 * i + 1] }
-    if (distance(pt, project(pt, p.outline)) > 0.0001) invalid()
-    for (let j = 0; j < i; j++) if (distance(pt, { x: p.xy[2 * j], y: p.xy[2 * j + 1] }) < 0.00001) invalid()
-  }
-  if (
-    !s ||
-    (finished !== undefined && typeof finished !== 'boolean') ||
-    (s.mergeSites !== undefined && typeof s.mergeSites !== 'boolean') ||
-    (s.mergeDistance !== undefined &&
-      (!Number.isFinite(s.mergeDistance) || s.mergeDistance < 0.05 || s.mergeDistance > 10)) ||
-    (s.wallMode !== undefined && !['auto', 'paused', 'off'].includes(s.wallMode)) ||
-    (s.wallStyle !== undefined && !['orthogonal', 'angled', 'curved'].includes(s.wallStyle)) ||
-    (s.wallSmoothness !== undefined &&
-      (!Number.isFinite(s.wallSmoothness) || s.wallSmoothness < 5 || s.wallSmoothness > 100)) ||
-    Object.keys(defaults).some(
-      (k) => !Number.isFinite(s[k as keyof typeof defaults]) || s[k as keyof typeof defaults] < 0,
-    ) ||
-    s.topology > 2 ||
-    s.area > 2 ||
-    s.wall > 1 ||
-    s.lloyd > 1 ||
-    s.learningRate < 0.001 ||
-    s.learningRate > 0.5 ||
-    !Number.isInteger(s.iterations) ||
-    s.iterations < 1 ||
-    s.iterations > 2000
-  )
-    invalid()
-  return finished ? { plan: p, settings: s, finished } : { plan: p, settings: s }
+  const { plan, settings, finished } = data
+  return finished ? { plan, settings, finished } : { plan, settings }
 }

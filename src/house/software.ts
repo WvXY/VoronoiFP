@@ -1,6 +1,6 @@
 import { clamp, type Point } from '../solver/geometry.ts'
-import { focal, lift, type Camera } from './camera.ts'
-import type { Mesh } from './mesh.ts'
+import { focal, lift, viewAxes, type Camera } from './camera.ts'
+import { isGlass, positionFloats, triangleFloats, vertexFloats, type Mesh } from './mesh.ts'
 
 // A bounded-resolution depth buffer for browsers with GPU rendering disabled.
 // Consume the same triangles, floor texture and camera as the WebGL renderer.
@@ -31,11 +31,8 @@ export function rasterize(
   depth: Float32Array,
 ) {
   const { width, height, data } = frame
-  const { yaw, pitch, point, distance } = camera
-  const cs = Math.cos(yaw),
-    sn = Math.sin(yaw),
-    cp = Math.cos(pitch),
-    sp = Math.sin(pitch)
+  const { point, distance } = camera
+  const { cosYaw, sinYaw, cosPitch, sinPitch } = viewAxes(camera)
   const scale = (focal(camera) * height) / 2
   const horizon = ((1 - lift(camera)) * height) / 2
   data.fill(0)
@@ -44,14 +41,15 @@ export function rasterize(
     const x = buffer[i] - point.x,
       y = buffer[i + 1] - point.y,
       z = buffer[i + 2] - camera.height
-    const ahead = x * sn - y * cs
+    const ahead = x * sinYaw - y * cosYaw
+    const tint = i + positionFloats
     return {
-      x: x * cs + y * sn,
-      y: ahead * sp + z * cp,
-      z: ahead * cp - z * sp + distance,
-      r: buffer[i + 3] * 255,
-      g: buffer[i + 4] * 255,
-      b: buffer[i + 5] * 255,
+      x: x * cosYaw + y * sinYaw,
+      y: ahead * sinPitch + z * cosPitch,
+      z: ahead * cosPitch - z * sinPitch + distance,
+      r: buffer[tint] * 255,
+      g: buffer[tint + 1] * 255,
+      b: buffer[tint + 2] * 255,
       u: ((buffer[i] - center.x) / size + 0.5) * atlas.width,
       v: ((buffer[i + 1] - center.y) / size + 0.5) * atlas.height,
     }
@@ -70,7 +68,7 @@ export function rasterize(
     const area = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy)
     if (x0 > x1 || y0 > y1 || Math.abs(area) < 1e-7) return
     // Perspective-correct barycentric interpolation using reciprocal depth.
-    const glass = opacity > 0 && opacity < 1
+    const glass = isGlass(opacity)
     for (let y = y0; y <= y1; y++)
       for (let x = x0; x <= x1; x++) {
         const dx = x + 0.5 - cx,
@@ -104,11 +102,11 @@ export function rasterize(
       }
   }
   for (const buffer of [model.solid, model.glass])
-    for (let i = 0; i < buffer.length; i += 21) {
+    for (let i = 0; i < buffer.length; i += triangleFloats) {
       const a = vertex(buffer, i),
-        b = vertex(buffer, i + 7),
-        c = vertex(buffer, i + 14),
-        alpha = buffer[i + 6]
+        b = vertex(buffer, i + vertexFloats),
+        c = vertex(buffer, i + 2 * vertexFloats),
+        alpha = buffer[i + vertexFloats - 1]
       if (a.z >= near && b.z >= near && c.z >= near) {
         triangle(a, b, c, alpha)
         continue

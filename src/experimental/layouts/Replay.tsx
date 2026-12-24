@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Pause, Play, RotateCcw, StepBack, StepForward } from 'lucide-react'
-import { Modal, percent } from '../../common.tsx'
+import { areaError } from '../../solver/metrics.ts'
+import { Modal } from '../../shared/ui/overlays.tsx'
+import { percent } from '../../shared/ui/numbers.tsx'
 import { Drawing, layers } from '../../shared/drawing/Drawing.tsx'
 import { bounds } from '../../solver/geometry.ts'
 import { defaults, evaluate, planAt, type Plan } from '../../solver/optimize.ts'
 import { viewBox } from '../drawing.tsx'
 import type { Choice } from '../search.ts'
-import { solverSettings } from './searchOptions.ts'
+import { solverSettings } from '../search/options.ts'
 
 function LossTrace({ choice, cursor }: { choice: Choice; cursor: number }) {
   const { frames, passes, options } = choice.trace
@@ -76,7 +78,7 @@ export function Replay({
   const plan = useMemo(() => planAt(choice.plan, frames[cursor]), [choice, frames, cursor])
   const scene = useMemo(() => evaluate(plan, solverSettings(defaults, options)), [plan, options])
   const box = bounds(plan.outline)
-  const error = plan.rooms.reduce((sum, r, i) => sum + Math.abs(scene.areas[i] - r.target), 0) / scene.total
+  const error = areaError(plan.rooms, scene)
   const accepted = passes.find((p) => p.change && cursor >= p.index - options.refine && cursor <= p.index)
   const phase =
     cursor === 0
