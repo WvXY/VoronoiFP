@@ -146,6 +146,23 @@ dialog.house-dialog {
 .house-tools .divider {
   margin: 0 3px;
 }
+.roof-choice {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 3px 0 6px;
+  color: var(--toolbar-text);
+  font-size: 13px;
+  font-weight: 520;
+}
+.roof-choice select {
+  height: 34px;
+  border: var(--line);
+  padding: 0 6px;
+  border-radius: 7px;
+  background: var(--control);
+  cursor: pointer;
+}
 #house-hint {
   font-size: 12px;
   line-height: 1.6;
@@ -244,6 +261,7 @@ dialog.house-dialog {
 }
 @media (max-width: 540px) {
   .house-title > svg,
+  .roof-choice span,
   .house-tools button span {
     display: none;
   }
@@ -263,11 +281,24 @@ dialog.house-dialog {
   .house-tools .divider {
     margin: 0 2px;
   }
+  .roof-choice,
+  .roof-choice select {
+    font-size: 12px;
+    padding-inline: 2px;
+  }
   .house-tools button:nth-child(-n + 3) svg {
     display: none;
   }
   #house-hint {
     font-size: 11px;
+  }
+}
+@media (max-width: 360px) {
+  .house-tools button {
+    padding-inline: 5px;
+  }
+  .roof-choice select {
+    max-width: 88px;
   }
 }
 @media (max-width: 410px) {

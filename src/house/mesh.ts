@@ -1,6 +1,30 @@
 import { offset, type Box } from '../experimental/walkways.ts'
 import type { Point } from '../solver/geometry.ts'
 
+// Slice a concave outline into trapezoids. Extra rows can mark roof folds or
+// material seams; even/odd crossings keep notches and courtyards open.
+export function* strips(ring: Point[], cuts: number[] = []) {
+  const rows = [...new Set([...ring.map((p) => p.y), ...cuts])].sort((a, b) => a - b)
+  for (let i = 1; i < rows.length; i++) {
+    const y0 = rows[i - 1],
+      y1 = rows[i],
+      middle = (y0 + y1) / 2
+    if (y1 - y0 < 1e-10) continue
+    const edges = ring
+      .flatMap((a, k) => {
+        const b = ring[(k + 1) % ring.length]
+        if (a.y > middle === b.y > middle) return []
+        return [(y: number) => ({ x: a.x + ((b.x - a.x) * (y - a.y)) / (b.y - a.y), y })]
+      })
+      .sort((a, b) => a(middle).x - b(middle).x)
+    for (let j = 1; j < edges.length; j += 2) {
+      const a = edges[j - 1],
+        b = edges[j]
+      yield [a(y0), b(y0), b(y1), a(y1)]
+    }
+  }
+}
+
 // Interleaved position and shaded sRGB. Alpha zero selects the floor atlas;
 // translucent panes are drawn separately, after all the opaque surfaces.
 export function mesh() {
@@ -45,47 +69,20 @@ export function mesh() {
         )
     })
   }
-  // Slab tops may be concave. Slice between vertex rows; each even/odd pair
-  // is a trapezoid entirely inside the outline, including around deep notches.
   function slab(ring: Point[], low: number, high: number, color: number, floor = false) {
     sides(ring, low, high, color)
-    const rows = [...new Set(ring.map((p) => p.y))].sort((a, b) => a - b)
-    for (let i = 1; i < rows.length; i++) {
-      const y0 = rows[i - 1],
-        y1 = rows[i],
-        middle = (y0 + y1) / 2
-      const edges = ring
-        .flatMap((a, k) => {
-          const b = ring[(k + 1) % ring.length]
-          if (a.y > middle === b.y > middle) return []
-          return [(y: number) => ({ x: a.x + ((b.x - a.x) * (y - a.y)) / (b.y - a.y), y })]
-        })
-        .sort((a, b) => a(middle).x - b(middle).x)
-      for (let j = 1; j < edges.length; j += 2) {
-        const a = edges[j - 1],
-          b = edges[j]
-        face(
-          [
-            [a(y0), high],
-            [b(y0), high],
-            [b(y1), high],
-            [a(y1), high],
-          ],
-          color,
-          1.08,
-          floor ? 0 : 1,
-        )
-        face(
-          [
-            [a(y0), low],
-            [b(y0), low],
-            [b(y1), low],
-            [a(y1), low],
-          ],
-          0xfff9ec,
-          1,
-        )
-      }
+    for (const row of strips(ring)) {
+      face(
+        row.map((p) => [p, high]),
+        color,
+        1.08,
+        floor ? 0 : 1,
+      )
+      face(
+        row.map((p) => [p, low]),
+        0xfff9ec,
+        1,
+      )
     }
   }
   function block(box: Box, low: number, high: number, color: number, rounding = 0, top = color) {

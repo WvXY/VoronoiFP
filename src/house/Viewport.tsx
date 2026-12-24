@@ -3,18 +3,20 @@ import { distance, type Point } from '../solver/geometry.ts'
 import { look, pan, zoom, type Camera } from './camera.ts'
 import type { House, Section } from './model.ts'
 import { renderer } from './render.ts'
+import type { RoofStyle } from './roof.ts'
 
 type Props = {
   camera: Camera
   change: (camera: Camera) => void
   house: House
   section: Section | 'Walk'
+  roof: RoofStyle
   furnished: boolean
   limit: number
   resize: (aspect: number) => void
 }
 
-export function Viewport({ camera, change, house, section, furnished, limit, resize }: Props) {
+export function Viewport({ camera, change, house, section, roof, furnished, limit, resize }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const engine = useRef<ReturnType<typeof renderer> | null>(null)
   const [error, warn] = useState('')
@@ -53,12 +55,12 @@ export function Viewport({ camera, change, house, section, furnished, limit, res
     }
   }, [generation, resize])
   useLayoutEffect(() => {
-    engine.current?.load(house, section, furnished)
-  }, [generation, house, section, furnished])
+    engine.current?.load(house, section, furnished, roof)
+  }, [generation, house, section, furnished, roof])
   useLayoutEffect(() => {
     current.current = camera
     engine.current?.draw(camera)
-  }, [generation, camera, house, section, furnished])
+  }, [generation, camera, house, section, furnished, roof])
   useEffect(() => {
     const element = canvas.current!
     function wheel(e: WheelEvent) {

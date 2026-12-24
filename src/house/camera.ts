@@ -1,5 +1,6 @@
 import { clamp, type Point } from '../solver/geometry.ts'
 import { ceiling, walk, type House, type Section } from './model.ts'
+import { defaultRoof, type RoofStyle } from './roof.ts'
 
 // Yaw zero faces north. Positive pitch looks down. Orbit and eye-level views
 // share one projection; in walk mode the camera is exactly at its target.
@@ -9,29 +10,33 @@ export const focal = (camera: Camera) => (camera.distance ? 2.5 : 1.47)
 export const lift = (camera: Camera) =>
   camera.distance ? 0.3 * Math.cos(camera.pitch) * Math.min(1, camera.pitch / 0.38) : 0
 
-export function home(house: House, section: Section, aspect: number): Camera {
-  const roof = section === 'Roof'
-  const pitch = roof ? 0.38 : section === 'Walls' ? 1.07 : 0.91
-  const yaw = -0.46,
-    height = section === 'Cutaway' ? 0.67 : 1.35
+export function home(house: House, section: Section, aspect: number, style: RoofStyle = defaultRoof): Camera {
+  const gable = section === 'Roof' && style !== 'Flat'
+  const pitch = gable ? 0.31 : section === 'Roof' ? 0.38 : section === 'Walls' ? 1.07 : 0.91
+  const yaw = gable ? -0.76 : -0.46,
+    height = section === 'Cutaway' ? 0.67 : 1.35 + (gable ? house.roof.rise / 2 : 0)
   const camera = { point: house.center, yaw, pitch, height, distance: 4 }
   // Fit the footprint in perspective, including the nearer, taller vertices.
   const margin = 0.88,
     shift = lift(camera)
-  for (const p of house.plan.outline)
-    for (const z of [-0.2, section === 'Cutaway' ? 1.7 : ceiling + 0.3]) {
-      const x = p.x - house.center.x,
-        y = p.y - house.center.y
-      const horizontal = x * Math.cos(yaw) + y * Math.sin(yaw),
-        ahead = x * Math.sin(yaw) - y * Math.cos(yaw)
-      const up = ahead * Math.sin(pitch) + (z - height) * Math.cos(pitch)
-      const depth = ahead * Math.cos(pitch) - (z - height) * Math.sin(pitch)
-      const required = Math.max(
-        Math.abs(horizontal) / (margin * Math.max(0.1, aspect)),
-        Math.abs(up) / (margin - Math.sign(up) * shift),
-      )
-      camera.distance = Math.max(camera.distance, focal(camera) * required - depth)
-    }
+  function fit(p: Point, z: number) {
+    const x = p.x - house.center.x,
+      y = p.y - house.center.y
+    const horizontal = x * Math.cos(yaw) + y * Math.sin(yaw),
+      ahead = x * Math.sin(yaw) - y * Math.cos(yaw)
+    const up = ahead * Math.sin(pitch) + (z - height) * Math.cos(pitch)
+    const depth = ahead * Math.cos(pitch) - (z - height) * Math.sin(pitch)
+    const required = Math.max(
+      Math.abs(horizontal) / (margin * Math.max(0.1, aspect)),
+      Math.abs(up) / (margin - Math.sign(up) * shift),
+    )
+    camera.distance = Math.max(camera.distance, focal(camera) * required - depth)
+  }
+  for (const p of house.plan.outline) {
+    fit(p, -0.2)
+    fit(p, section === 'Cutaway' ? 1.7 : ceiling + 0.3)
+  }
+  if (gable) for (const p of house.roof.eaves) fit(house.roof.world(p), house.roof.height(p.y))
   return camera
 }
 

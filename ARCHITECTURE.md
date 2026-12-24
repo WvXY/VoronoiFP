@@ -38,7 +38,7 @@ The editor owns the project. Experimental reads a preview, works on temporary st
 
 ## Interactive 3D preview
 
-[HouseButton](src/house/HouseButton.tsx) opens a lazy [viewer](src/house/HouseView.tsx) over the editor or the selected layout preview. The [house model](src/house/model.ts) uses the displayed scene and Experimental assessment, not a second solver. It splits walls at passing door spans for both the [mesh](src/house/building.ts) and walk collisions. Coordinates remain in plan metres; height is the third axis. The [floor texture](src/house/floor.ts) reuses the drawing’s even-odd room paths. The [renderer](src/house/render.ts) uploads the mesh and texture when the model changes, with a [CPU path](src/house/software.ts) for browsers without WebGL 2. Camera state and furniture variants live only in the dialog.
+[HouseButton](src/house/HouseButton.tsx) opens a lazy [viewer](src/house/HouseView.tsx) over the editor or the selected layout preview. The [house model](src/house/model.ts) uses the displayed scene and Experimental assessment, not a second solver. It splits walls at passing door spans for both the [mesh](src/house/building.ts) and walk collisions. Coordinates remain in plan metres; height is the third axis. The [floor texture](src/house/floor.ts) reuses the drawing’s even-odd room paths. The [renderer](src/house/render.ts) uploads the mesh and texture when the model changes, with a [CPU path](src/house/software.ts) for browsers without WebGL 2. The [roof profile](src/house/roof.ts) aligns a single ridge to the footprint and splits the roof, soffits and gable walls at the same folds. Roof style, camera state and furniture variants live only in the dialog.
 
 ## Experimental workspaces
 

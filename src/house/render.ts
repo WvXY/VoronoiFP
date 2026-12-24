@@ -4,6 +4,7 @@ import type { House, Section } from './model.ts'
 import { focal, lift, type Camera } from './camera.ts'
 import { software } from './software.ts'
 import type { Mesh } from './mesh.ts'
+import type { RoofStyle } from './roof.ts'
 import type { Point } from '../solver/geometry.ts'
 
 const vertex = `#version 300 es
@@ -41,7 +42,8 @@ void main() {
     pixel.rgb = mix(pixel.rgb,vec3(0.89,0.91,0.895),smoothstep(0.43,0.50,max(abs(uv.x-.5),abs(uv.y-.5))));
     pixel.rgb = mix(pixel.rgb,vec3(0.945,0.963,0.97),smoothstep(1.,4.,depth/atlas.z));
   }
-  if(world.z > 3.035 && world.z < 3.045) {
+  // The seam pattern belongs only on the horizontal flat-roof surface.
+  if(abs(world.z - 3.04) < 0.00001 && fwidth(world.z) < 0.00001) {
     float seam = abs(fract(world.x*1.65)-.5);
     pixel.rgb *= 1. - 0.17*(1.-smoothstep(0.,0.026+fwidth(world.x),seam));
   }
@@ -52,8 +54,8 @@ export function renderer(canvas: HTMLCanvasElement) {
   const backend = gl ? gpu(canvas, gl) : software(canvas)
   return {
     ...backend,
-    load(house: House, section: Section | 'Walk', furnished: boolean) {
-      const mesh = building(house, section, furnished)
+    load(house: House, section: Section | 'Walk', furnished: boolean, roof: RoofStyle) {
+      const mesh = building(house, section, furnished, roof)
       const { image, size } = floorTexture(house, section === 'Walk' ? 'Roof' : section, furnished)
       backend.load(mesh, image, size, house.center)
     },

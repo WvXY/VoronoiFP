@@ -1,10 +1,16 @@
 import { offset, type Box } from '../experimental/walkways.ts'
 import { furnish } from './furnish.ts'
 import { mesh } from './mesh.ts'
+import { gable, defaultRoof, type RoofStyle } from './roof.ts'
 import { ceiling, part, runs, type House, type Section } from './model.ts'
 
 // The front door is closed for the exterior elevation and open for the tour.
-export function building(house: House, section: Section | 'Walk', furnished: boolean) {
+export function building(
+  house: House,
+  section: Section | 'Walk',
+  furnished: boolean,
+  roof: RoofStyle = defaultRoof,
+) {
   const model = mesh()
   const { block, face, slab } = model
   const { walls, center, box, plan } = house
@@ -25,7 +31,10 @@ export function building(house: House, section: Section | 'Walk', furnished: boo
     0,
   )
   slab(plan.outline, -0.2, 0, 0x8e897d, true)
-  if (covered) slab(plan.outline, height, height + 0.19, 0x485965)
+  if (covered) {
+    slab(plan.outline, height, height + (roof === 'Flat' ? 0.19 : 0.09), 0x485965)
+    if (roof !== 'Flat') gable(model, house.roof, roof)
+  }
   for (const wall of walls) {
     const { exterior, door, window, w, h } = wall
     const plaster = exterior ? 0xfff9eb : 0xfffdf5
@@ -87,7 +96,10 @@ export function building(house: House, section: Section | 'Walk', furnished: boo
           block(part(wall, 0, -0.27 - i * 0.38, gap + 0.42, 0.38), -0.2, -0.02 - i * 0.06, 0xbcab96)
       }
     }
-    if (exterior && covered) {
+    if (exterior && covered && roof !== 'Flat') {
+      block(part(wall, 0, 0, w + 0.2, 0.24), height - 0.055, height + 0.1, 0xede1cb)
+    }
+    if (exterior && covered && roof === 'Flat') {
       block(part(wall, 0, 0, w + 0.36, 0.42), height - 0.065, height + 0.18, 0x40525d)
       block(part(wall, 0, 0, w + 0.2, 0.18), height + 0.18, height + 0.28, 0x667681)
     }

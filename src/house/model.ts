@@ -5,6 +5,7 @@ import { offset, type Box } from '../experimental/walkways.ts'
 import { bounds, distance, inside, type Point } from '../solver/geometry.ts'
 import type { Plan } from '../solver/model.ts'
 import type { Layout } from '../solver/straighten.ts'
+import { roofProfile } from './roof.ts'
 
 export type Source = { plan: Plan; scene: Layout; brief?: Brief; report?: Report }
 export type Wall = Box & { exterior: boolean; door: number; window: number }
@@ -71,7 +72,8 @@ export function buildHouse({
   const rooms = plan.rooms.map((_, i) => roomSpace(plan, scene, i, outside[i]))
   const box = bounds(plan.outline)
   const center = { x: box.x + box.width / 2, y: box.y + box.height / 2 }
-  return { plan, scene, walls, pieces, barriers, obstacles, rooms, box, center, entry: brief.entry }
+  const roof = roofProfile(plan.outline, ceiling)
+  return { plan, scene, walls, pieces, barriers, obstacles, rooms, box, center, entry: brief.entry, roof }
 }
 
 // Choose an actual free patch, not a polygon centroid (which can be in a

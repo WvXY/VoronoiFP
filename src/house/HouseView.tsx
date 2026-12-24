@@ -16,14 +16,15 @@ import {
 import { defaultBrief } from '../experimental/checks.ts'
 import { home, look, zoom, type Camera } from './camera.ts'
 import { buildHouse, type Section, type Source } from './model.ts'
+import { defaultRoof, type RoofStyle } from './roof.ts'
 import { Viewport } from './Viewport.tsx'
 import { useWalk, WalkControls } from './Walk.tsx'
 import './house.css'
 
 const sections = [
-  ['Cutaway', Rows2],
-  ['Walls', Layers],
   ['Roof', Roof],
+  ['Walls', Layers],
+  ['Cutaway', Rows2],
 ] as const
 const movement = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'])
 
@@ -45,13 +46,14 @@ export default function HouseView({ source, close }: { source: Source; close: ()
     const rules = brief.rules.map((r) => ({ ...r, variant: r.variant + variant }))
     return buildHouse({ plan, scene, brief: { ...brief, rules } })
   }, [initial, variant])
-  const [section, setSection] = useState<Section>('Cutaway')
+  const [section, setSection] = useState<Section>('Roof')
+  const [roof, setRoof] = useState<RoofStyle>(defaultRoof)
   const [furnished, furnish] = useState(true)
   const [aspect, resize] = useState(1)
   const [orbit, setOrbit] = useState<Camera | null>(null)
   const walk = useWalk(house, furnished)
   const walking = !!walk.visitor
-  const fit = useMemo(() => home(house, section, aspect), [house, section, aspect])
+  const fit = useMemo(() => home(house, section, aspect, roof), [house, section, aspect, roof])
   const camera = walk.visitor ?? orbit ?? fit
   const limit = fit.distance * 4
   function reset() {
@@ -129,6 +131,7 @@ export default function HouseView({ source, close }: { source: Source; close: ()
         <Viewport
           house={house}
           section={walking ? 'Walk' : section}
+          roof={roof}
           furnished={furnished}
           camera={camera}
           change={walking ? walk.visit : setOrbit}
@@ -161,36 +164,55 @@ export default function HouseView({ source, close }: { source: Source; close: ()
                 }}
               >
                 <Icon />
-                {mode}
+                {mode === 'Roof' ? 'Full house' : mode}
               </button>
             ))}
             <i className="divider" />
-            <button
-              aria-pressed={furnished}
-              aria-label="Furniture"
-              title="Show furniture"
-              onClick={() => furnish(!furnished)}
-              disabled={section === 'Roof'}
-            >
-              <Sofa />
-              <span>Furniture</span>
-            </button>
-            <button
-              title="Rearrange furniture for this preview"
-              aria-label="Rearrange furniture"
-              disabled={!furnished || section === 'Roof' || !house.pieces.length}
-              onClick={() => shuffle((n) => n + 1)}
-            >
-              <Shuffle />
-            </button>
-            {variant > 0 && (
-              <button
-                title="Restore original furniture"
-                aria-label="Restore original furniture"
-                onClick={() => shuffle(0)}
-              >
-                <RotateCcw />
-              </button>
+            {section === 'Roof' ? (
+              <label className="roof-choice">
+                <span>Roof</span>
+                <select
+                  aria-label="Roof style"
+                  value={roof}
+                  onChange={(e) => {
+                    setRoof(e.target.value as RoofStyle)
+                    if ((roof === 'Flat') !== (e.target.value === 'Flat')) setOrbit(null)
+                  }}
+                >
+                  <option value="Clay">Clay gable</option>
+                  <option value="Slate">Slate gable</option>
+                  <option value="Flat">Flat</option>
+                </select>
+              </label>
+            ) : (
+              <>
+                <button
+                  aria-pressed={furnished}
+                  aria-label="Furniture"
+                  title="Show furniture"
+                  onClick={() => furnish(!furnished)}
+                >
+                  <Sofa />
+                  <span>Furniture</span>
+                </button>
+                <button
+                  title="Rearrange furniture for this preview"
+                  aria-label="Rearrange furniture"
+                  disabled={!furnished || !house.pieces.length}
+                  onClick={() => shuffle((n) => n + 1)}
+                >
+                  <Shuffle />
+                </button>
+                {variant > 0 && (
+                  <button
+                    title="Restore original furniture"
+                    aria-label="Restore original furniture"
+                    onClick={() => shuffle(0)}
+                  >
+                    <RotateCcw />
+                  </button>
+                )}
+              </>
             )}
           </div>
         )}

@@ -52,11 +52,12 @@ For a Git-connected **Pages** project, use the repository root, framework preset
 
 Select **3D** above the plan to pause playback and explore the displayed layout. In **Experimental → Layouts**, the same button opens the selected preview with its proposed doors and furniture. The viewer runs locally and requires no model download.
 
-- **Orbit:** Drag to rotate, Shift-drag to pan, and scroll or pinch to zoom. Switch from a low **Cutaway** to full-height **Walls** or **Roof**. Toggle furniture, shuffle its placement or restore the original arrangement.
+- **Full house** opens with a pitched clay roof. Use **Roof** to compare clay and slate gables with a flat roof. The roof follows the footprint and stays on during a walkthrough.
+- **Orbit:** Drag to rotate, Shift-drag to pan, and scroll or pinch to zoom. Switch to **Walls** to lift the roof or **Cutaway** to lower the walls. In either view, toggle furniture, shuffle its placement or restore the original arrangement.
 - **Walk:** Move with WASD or the on-screen arrows. Drag or use the keyboard arrows to look around. Walls, windows and visible furniture block movement. Use the map or room menu to jump to a clear spot, even in an unconnected room.
 - **Reset view** or **0** resets the camera. **Esc** closes the preview. Edits still happen in 2D; the camera and temporary furnishing changes never affect the saved project.
 
-This is a single-storey schematic model. It uses the footprint and displayed partitions, including sampled curves. Wall heights, windows, finishes and the flat roof are illustrative. The editor uses the default Experimental room brief for furnishing and door spans, not the decorative door arcs on the drawing. A requested link without a usable straight span stays closed. Camera clearance and jump points are not accessibility or egress checks.
+This is a single-storey schematic model. It uses the footprint and displayed partitions, including sampled curves. Wall heights, windows, finishes and roof geometry are illustrative. The roof choice lasts until you close the viewer. The editor uses the default Experimental room brief for furnishing and door spans, not the decorative door arcs on the drawing. A requested link without a usable straight span stays closed. Camera clearance and jump points are not accessibility or egress checks.
 
 ## Experimental workspace (not part of the 2024 paper)
 
