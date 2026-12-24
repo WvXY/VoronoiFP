@@ -9,10 +9,11 @@ import { Help } from './Help.tsx'
 import { Learn } from './Learn.tsx'
 import { HistoryButtons, MobileBar, WorkspaceSwitch, type Panel } from './Navigation.tsx'
 import { ProjectActions, ProjectMenu, type Menu } from './ProjectActions.tsx'
-import { NewPlan, RenamePlan } from './ProjectDialogs.tsx'
+import { RenamePlan } from './ProjectDialogs.tsx'
 import { Randomize } from './Randomize.tsx'
 
 const Experimental = lazy(() => import('../experimental/Experimental.tsx'))
+const NewPlan = lazy(() => import('../newPlan/NewPlan.tsx'))
 
 export function App() {
   const studio = useStudio(),
@@ -157,7 +158,17 @@ export function App() {
           warn={warn}
         />
       )}
-      {menu === 'new' && <NewPlan studio={studio} close={close} refresh={refresh} />}
+      {menu === 'new' && (
+        <Suspense
+          fallback={
+            <div className="toast" role="status">
+              Opening new plan…
+            </div>
+          }
+        >
+          <NewPlan studio={studio} close={close} refresh={refresh} />
+        </Suspense>
+      )}
       {menu === 'rename' && <RenamePlan studio={studio} close={close} />}
     </>
   )

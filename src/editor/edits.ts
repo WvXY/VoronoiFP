@@ -1,7 +1,13 @@
 import { area, validOutline, type Point } from '../solver/geometry.ts'
-import { constrain, type Plan, type Room } from '../solver/optimize.ts'
+import { constrain, type Link, type Plan, type Room } from '../solver/optimize.ts'
 import { roomAt, type Layout } from '../solver/straighten.ts'
 import { samplePoint } from '../presets/seeding.ts'
+
+export function toggleLink(links: Link[], a: number, b: number): Link[] {
+  if (a === b) return links
+  const existing = links.find((link) => link.includes(a) && link.includes(b))
+  return existing ? links.filter((link) => link !== existing) : [...links, [a, b]]
+}
 
 export function reshape(base: Plan, next: Point[]): Plan | null {
   if (!validOutline(next)) return null

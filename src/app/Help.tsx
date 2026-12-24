@@ -23,6 +23,11 @@ export function Help({ close }: { close: () => void }) {
           Learn the algorithm in seven interactive chapters
         </a>
         <p>
+          <b>Start from scratch.</b> Open the plan name → New plan. Size a rectangle, draw and close a
+          boundary, or import a coordinate file. Set rooms and areas, click pairs in the graph to request
+          shared walls, then preview the starting layout and choose Create &amp; optimize.
+        </p>
+        <p>
           <b>Shape a room.</b> Click a room to change its target area, name, or color. Drag the room or a
           shared wall to move its generating sites. Lock sites to keep them in place.
         </p>
@@ -50,8 +55,11 @@ export function Help({ close }: { close: () => void }) {
           finishes on the same frame, At end for the final layout, or Off to see the raw Voronoi walls.
         </p>
         <p>
-          <b>Navigate.</b> Scroll to zoom, H to pan, V to select, 0 to fit. Your latest plan is kept in this
-          browser. Use Export → Editable project for a backup or to move it to another device.
+          <b>Navigate.</b> Scroll to zoom, H to pan, V to select, 0 to fit.
+        </p>
+        <p>
+          <b>Save and reuse.</b> Ctrl/⌘+S keeps a named copy under Saved plans, separate from autosave. Export
+          an editable project for backup, a boundary for a new plan, or a room area table for a spreadsheet.
         </p>
         <p>
           <b>Explore in 3D.</b> Choose 3D above the plan. Full house lets you compare clay, slate and flat

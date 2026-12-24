@@ -22,15 +22,19 @@ export function usePlayback(doc: Project, setDoc: Dispatch<SetStateAction<Projec
     play(goal !== null)
   }
 
+  function start() {
+    setError('')
+    setGoal(null)
+    play(true)
+  }
+
   function toggle() {
     if (running) {
       pause()
       return
     }
     if (doc.cursor === settings.iterations) setDoc((prev) => replayTo(prev, 0))
-    setError('')
-    setGoal(null)
-    play(true)
+    start()
   }
 
   // Restart from the latest checkpoint on a speed or goal change, not on every frame.
@@ -104,5 +108,5 @@ export function usePlayback(doc: Project, setDoc: Dispatch<SetStateAction<Projec
     }
   }, [running, speed, settings, goal, pause, setDoc])
 
-  return { pause, toggle, running, seek, speed, setSpeed, error, clearError: () => setError('') }
+  return { pause, start, toggle, running, seek, speed, setSpeed, error, clearError: () => setError('') }
 }

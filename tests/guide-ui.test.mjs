@@ -28,7 +28,9 @@ test('both guide entries render the workspace switch, chapter links and paper re
       assert.equal(html.includes('aria-label="Return to workspace"'), embedded)
       assert.ok(html.includes(`href="${guideHash(id, embedded)}" aria-current="step"`))
       assert.ok(html.includes(`class="lesson lesson-${id}"`))
-      assert.match(html, /<figure class="equation">/)
+      const captions = [...html.matchAll(/<figcaption>([^<]+)/g)].map((match) => match[1])
+      assert.ok(captions.length > 0, `No equations in ${id}`)
+      assert.equal(new Set(captions).size, captions.length, `Repeated equation in ${id}`)
       assert.match(html, /<math display="block" aria-label="[^"]+"><mrow>/)
       assert.doesNotMatch(html, /NaN|Infinity/)
       if (id === 'gradients') {

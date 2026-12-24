@@ -1,26 +1,32 @@
-import { useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   Building2,
+  Check,
   ChevronDown,
   CircleHelp,
   Download,
   FileCode2,
   FileJson,
+  Folder,
   FolderOpen,
   Image,
   Pencil,
   Plus,
+  Save,
   Shuffle,
+  Table2,
+  Waypoints,
 } from 'lucide-react'
 import departmentHall from '../../examples/department-hall.json?raw'
 import { Popover } from '../common.tsx'
 import { ThemeSwitch } from '../shared/ThemeSwitch.tsx'
-import { readPlan, save } from '../files.ts'
+import { readPlan, save, type ExportFormat } from '../files.ts'
 import { preset, presetPreviews } from '../plans.ts'
 import type { Studio } from '../useStudio.ts'
 import { ResearchLinks } from './Help.tsx'
+import { SaveAs, SavedPlans } from './SavedPlans.tsx'
 
-export type Menu = 'new' | 'project' | 'export' | 'help' | 'random' | 'rename' | null
+export type Menu = 'new' | 'project' | 'export' | 'help' | 'random' | 'rename' | 'save' | 'saved' | null
 
 type ActionProps = {
   studio: Studio
@@ -38,8 +44,36 @@ export function ProjectMenu({
   refresh,
   warn,
 }: ActionProps & { refresh: () => void }) {
-  const { plan } = studio
+  const { plan, pause } = studio
   const input = useRef<HTMLInputElement>(null)
+  const [notice, setNotice] = useState('')
+
+  function notify(message: string) {
+    warn('')
+    setNotice(message)
+  }
+  useEffect(() => {
+    if (!notice) return
+    const timer = window.setTimeout(() => setNotice(''), 3000)
+    return () => window.clearTimeout(timer)
+  }, [notice])
+  useEffect(() => {
+    function shortcut(event: KeyboardEvent) {
+      if (
+        !(event.ctrlKey || event.metaKey) ||
+        event.altKey ||
+        event.shiftKey ||
+        event.key.toLowerCase() !== 's'
+      )
+        return
+      event.preventDefault()
+      if (event.repeat || document.querySelector('dialog[open]')) return
+      pause()
+      open('save')
+    }
+    window.addEventListener('keydown', shortcut)
+    return () => window.removeEventListener('keydown', shortcut)
+  }, [pause, open])
 
   async function upload(file?: File) {
     close()
@@ -49,9 +83,13 @@ export function ProjectMenu({
       const data = readPlan(await file.text())
       studio.load(data.plan, data.settings, data.finished)
       refresh()
-      warn('')
+      notify(`Opened “${data.plan.name}”.`)
     } catch {
-      warn('Could not open this file. Choose a valid VoronoiFP project JSON.')
+      warn(
+        file.name.toLowerCase().endsWith('.boundary.json')
+          ? 'Use New plan to import a boundary. Open project JSON needs an editable project.'
+          : 'Could not open this file. Choose a valid VoronoiFP project JSON.',
+      )
     }
   }
 
@@ -60,6 +98,8 @@ export function ProjectMenu({
       <div className="relative">
         <button
           className="project"
+          title="Plan menu · New, save or open a plan"
+          aria-expanded={menu === 'project'}
           onClick={() => {
             studio.pause()
             open(menu === 'project' ? null : 'project')
@@ -71,17 +111,31 @@ export function ProjectMenu({
         {menu === 'project' && (
           <Popover className="projects" close={close}>
             <button
+              className="new-plan-action"
+              aria-label="New plan"
+              aria-haspopup="dialog"
+              title="Draw or import a boundary, set rooms and connections"
               onClick={() => {
                 studio.pause()
                 open('new')
               }}
             >
               <Plus />
-              New plan
+              <span>
+                New plan<small>Draw or import a boundary</small>
+              </span>
             </button>
             <button onClick={() => open('rename')}>
               <Pencil />
               Rename plan
+            </button>
+            <button aria-haspopup="dialog" aria-keyshortcuts="Control+S Meta+S" onClick={() => open('save')}>
+              <Save />
+              Save as… <kbd>Ctrl / ⌘ S</kbd>
+            </button>
+            <button aria-haspopup="dialog" onClick={() => open('saved')}>
+              <Folder />
+              Saved plans
             </button>
             <button onClick={() => input.current?.click()}>
               <FolderOpen />
@@ -119,6 +173,14 @@ export function ProjectMenu({
           </Popover>
         )}
       </div>
+      {menu === 'save' && <SaveAs {...{ studio, close, notify }} />}
+      {menu === 'saved' && <SavedPlans {...{ studio, close, refresh, notify }} />}
+      {notice && (
+        <div className="toast project-notice" role="status">
+          <Check size={17} />
+          {notice}
+        </div>
+      )}
       <input
         type="file"
         ref={input}
@@ -134,12 +196,21 @@ export function ProjectMenu({
 }
 
 export function ProjectActions({ studio, menu, open, close, warn }: ActionProps) {
-  async function download(format: 'png' | 'svg' | 'json') {
+  const [exporting, setExporting] = useState(false)
+  async function download(format: ExportFormat) {
     close()
+    warn('')
+    setExporting(true)
     try {
-      await save(studio.plan, studio.doc.settings, format, studio.finished)
+      await save(studio.plan, studio.doc.settings, format, studio.finished, studio.scene.areas)
     } catch {
-      warn('Unable to export this image. Try SVG or project JSON.')
+      warn(
+        format === 'png'
+          ? 'Unable to export PNG. Try Vector drawing (.svg) or Editable project (.json).'
+          : `Unable to export .${format}. Check download permissions and try again.`,
+      )
+    } finally {
+      setExporting(false)
     }
   }
 
@@ -172,10 +243,16 @@ export function ProjectActions({ studio, menu, open, close, warn }: ActionProps)
         <button
           className="export"
           aria-label="Export"
-          onClick={() => open(menu === 'export' ? null : 'export')}
+          aria-expanded={menu === 'export'}
+          aria-busy={exporting}
+          disabled={exporting}
+          onClick={() => {
+            studio.pause()
+            open(menu === 'export' ? null : 'export')
+          }}
         >
           <Download />
-          <span>Export</span>
+          <span>{exporting ? 'Exporting…' : 'Export'}</span>
           <ChevronDown />
         </button>
         {menu === 'export' && (
@@ -192,6 +269,20 @@ export function ProjectActions({ studio, menu, open, close, warn }: ActionProps)
             <button onClick={() => download('json')}>
               <FileJson />
               Editable project (.json)
+            </button>
+            <button onClick={() => download('rooms.csv')}>
+              <Table2 />
+              Room areas (.csv)
+            </button>
+            <hr />
+            <div className="menu-title">Boundary only · metres</div>
+            <button onClick={() => download('boundary.json')}>
+              <Waypoints />
+              Boundary (.json)
+            </button>
+            <button onClick={() => download('boundary.csv')}>
+              <Table2 />
+              Coordinates (.csv)
             </button>
           </Popover>
         )}

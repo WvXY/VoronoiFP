@@ -1,32 +1,12 @@
 import { useState } from 'react'
 import { CircleHelp, X } from 'lucide-react'
 import { RoomIcon } from '../../common.tsx'
-import type { Link } from '../../solver/optimize.ts'
+import type { Link, Room } from '../../solver/optimize.ts'
+import type { Layout } from '../../solver/straighten.ts'
+import { toggleLink } from '../edits.ts'
 import type { Studio } from '../../useStudio.ts'
 
 export function Connections({ s, hover }: { s: Studio; hover: (n: number) => void }) {
-  const { plan, scene } = s,
-    { rooms, links } = plan
-  const [first, start] = useState(-1),
-    [over, enter] = useState(-1)
-  const coords = rooms.map((_, i) => {
-    if (!i) return [110, 92]
-    const a = ((i - 1) * Math.PI * 2) / (rooms.length - 1) - (Math.PI * 5) / 6
-    return [110 + 86 * Math.cos(a), 92 + 71 * Math.sin(a)]
-  })
-  function connect(id: number) {
-    if (first < 0 || first >= rooms.length) {
-      start(id)
-      return
-    }
-    if (id !== first) {
-      const existing = links.find((e) => e.includes(first) && e.includes(id))
-      const next: Link[] = existing ? links.filter((e) => e !== existing) : [...links, [first, id]]
-      s.edit({ ...plan, links: next })
-    }
-    start(-1)
-  }
-  const missing = links.filter(([a, b]) => scene.adjoining[a][b] < Math.sqrt(scene.total) * 0.01).length
   return (
     <section className="connections block">
       <div className="heading">
@@ -39,8 +19,56 @@ export function Connections({ s, hover }: { s: Studio; hover: (n: number) => voi
           <CircleHelp />
         </span>
       </div>
+      <ConnectionGraph
+        rooms={s.plan.rooms}
+        links={s.plan.links}
+        scene={s.scene}
+        hover={hover}
+        change={(links) => s.edit({ ...s.plan, links })}
+      />
+    </section>
+  )
+}
+
+// The same two-click interaction edits the setup brief and the live plan.
+// Until a layout exists there is no notion of an unsatisfied (dashed) link.
+export function ConnectionGraph({
+  rooms,
+  links,
+  scene,
+  hover,
+  change,
+}: {
+  rooms: Room[]
+  links: Link[]
+  scene?: Layout
+  hover: (id: number) => void
+  change: (links: Link[]) => void
+}) {
+  const [first, start] = useState(-1),
+    [over, enter] = useState(-1)
+  const coords = rooms.map((_, i) => {
+    if (!i) return [110, 92]
+    const a = ((i - 1) * Math.PI * 2) / (rooms.length - 1) - (Math.PI * 5) / 6
+    return [110 + 86 * Math.cos(a), 92 + 71 * Math.sin(a)]
+  })
+  function connect(id: number) {
+    if (first < 0 || first >= rooms.length) {
+      start(id)
+      return
+    }
+    if (id !== first) change(toggleLink(links, first, id))
+    start(-1)
+  }
+  const missing = scene
+    ? links.filter(([a, b]) => scene.adjoining[a][b] < Math.sqrt(scene.total) * 0.01).length
+    : 0
+  return (
+    <>
       <svg
-        viewBox="0 0 220 184"
+        viewBox={scene ? '0 0 220 184' : '-13 -7 246 210'}
+        role="group"
+        aria-label="Room connections"
         width="100%"
         className="graph"
         onClick={(e) => {
@@ -56,7 +84,7 @@ export function Connections({ s, hover }: { s: Studio; hover: (n: number) => voi
             y2={coords[b][1]}
             stroke={[a, b].includes(over) || [a, b].includes(first) ? '#ee652a' : '#a5a9ad'}
             strokeWidth="1.55"
-            strokeDasharray={scene.adjoining[a][b] < Math.sqrt(scene.total) * 0.01 ? '4 3' : ''}
+            strokeDasharray={scene && scene.adjoining[a][b] < Math.sqrt(scene.total) * 0.01 ? '4 3' : ''}
           />
         ))}
         {rooms.map((r, i) => {
@@ -68,9 +96,13 @@ export function Connections({ s, hover }: { s: Studio; hover: (n: number) => voi
               transform={`translate(${x},${y})`}
               role="button"
               aria-label={'Connect ' + r.name}
+              aria-pressed={first === i}
               tabIndex={0}
               onKeyDown={(e) => {
-                if (e.key === 'Enter') connect(i)
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault()
+                  connect(i)
+                }
               }}
               onClick={() => connect(i)}
               onMouseEnter={() => {
@@ -92,6 +124,20 @@ export function Connections({ s, hover }: { s: Studio; hover: (n: number) => voi
               <g transform={`translate(${-radius / 2} ${-radius / 2})`}>
                 <RoomIcon icon={r.icon} size={radius} />
               </g>
+              {!scene && (
+                <text
+                  y={radius + 8}
+                  fontSize="6.8"
+                  textAnchor="middle"
+                  fill="var(--dark)"
+                  fontWeight="580"
+                  stroke="var(--canvas)"
+                  strokeWidth="2.6"
+                  paintOrder="stroke"
+                >
+                  {r.name.length > 12 ? r.name.slice(0, 11) + '…' : r.name || `Room ${i + 1}`}
+                </text>
+              )}
             </g>
           )
         })}
@@ -99,7 +145,7 @@ export function Connections({ s, hover }: { s: Studio; hover: (n: number) => voi
       <div className="graph-note">
         {first >= 0 ? (
           <button onClick={() => start(-1)}>
-            Select a second room <X size={13} />
+            {!scene && `${rooms[first]?.name} → `}Select a second room <X size={13} />
           </button>
         ) : missing ? (
           `${missing} of ${links.length} connections missing`
@@ -107,6 +153,6 @@ export function Connections({ s, hover }: { s: Studio; hover: (n: number) => voi
           'Select two rooms to link or unlink'
         )}
       </div>
-    </section>
+    </>
   )
 }

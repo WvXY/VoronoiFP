@@ -21,6 +21,12 @@ The editor owns the project. Experimental reads a preview, works on temporary st
 
 [Equations](src/guide/Formula.tsx) defines the numbered, native MathML expressions; chapter components supply the corresponding values from the displayed solver state. [Examples](src/guide/examples.ts) supplies the teaching plans. The [method comparison](src/guide/comparison.ts) uses explicit polygons and a fresh Voronoi partition of the same footprint. The [loss breakdown](src/guide/solver.ts) isolates terms with the actual evaluator. The [optimization chapter](src/guide/Optimization.tsx) runs the chosen weights in a dedicated [worker](src/guide/worker.ts). Neither mode passes the editor project into the tutorial. [Paper references](src/shared/paper.ts) are shared with editor help.
 
+## New plans and project files
+
+[New plan](src/newPlan/NewPlan.tsx) owns an isolated three-step draft. [Boundary parsing](src/newPlan/boundary.ts) normalizes measurements and orientation and checks the polygon with the solver's outline validator. [Room setup](src/newPlan/program.ts) normalizes targets, and [Connections](src/editor/rooms/Connections.tsx) is shared with the editor. A cancellable [worker](src/newPlan/worker.ts) runs graph-aware placement; only the current preview can become an undoable project. Starting optimization reuses normal editor playback.
+
+[Saved plans](src/app/SavedPlans.tsx) uses [named snapshots](src/project/library.ts) in separate local storage keys, independent of autosave. [Data exports](src/project/export.ts) produce project, boundary and room-area files. [Downloads](src/project/download.ts) also handles the SVG clone and PNG encoding.
+
 ## Editor state and workers
 
 [useStudio.ts](src/useStudio.ts) composes draft state, the displayed scene and the edit API. The [state modules](src/editor/state/) separate project construction and finish changes, undo/redo, timeline transitions, browser persistence and playback.

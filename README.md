@@ -36,6 +36,27 @@ The [Vite configuration](vite.config.ts) builds both the studio and the guide. D
 
 For a Git-connected **Pages** project, use the repository root, framework preset **None**, build command `npm run build`, and output directory `dist`. The Node version is pinned in `.node-version`. Alternatively, build locally and use Pages Direct Upload with the contents of `dist/`. Deploy the entire build, including `assets/`, which contains the optimizer worker. The included `_headers` enables immutable caching for content-hashed assets, not the HTML document. Serve over HTTP(S), not `file://`.
 
+## Start from a new boundary
+
+Open the plan name → **New plan**. Changes in the setup dialog do not replace the editor plan until you create the new one. Cancel or press Escape to discard the draft. After creating the plan, Undo returns to the previous document.
+
+1. **Boundary** — Start with a rectangle, reuse the current outline, or choose **Draw** or **Import**. Check the width, depth and area before continuing. **Edit corners on grid** also works for imported shapes.
+2. **Rooms & graph** — Choose 2–12 rooms. Change each icon, color, name and target area. Click two graph nodes to toggle a requested shared wall; select **Star**, **Chain** or **Clear** for a different starting graph. **Fit areas** rescales targets proportionally to the footprint, which also happens on creation. You can reuse the current room list and graph with fresh, unlocked sites.
+3. **Preview** — The worker arranges sites according to the graph and area targets. Compare seeds, inspect missing connections, and adjust the site count, iterations, learning rate, wall finish and objective weights. **Create plan** starts paused at iteration 0; **Create & optimize** runs the normal editor optimizer from the displayed layout. Connections are goals, not guarantees.
+
+### Drawing and file formats
+
+- **Draw**: click or tap corners in sequence, then click the first corner or **Close outline**. Enter precise X and Y values instead if needed. Drag a corner, click a closed edge to insert a point, or select a corner to update or remove it. Shift-drag to pan, use the zoom and fit buttons, or hold Alt to bypass snapping.
+- **Import**: upload or paste one polygon (up to 500 KB). Try the [125 m² example](examples/house-boundary.csv). CSV or plain text takes one `x,y` or `x y` pair per line with an optional `x,y` header. JSON accepts an array like `[[0,0],[12,0],[12,8],[0,8]]`, an `outline` of points, or an editable project's outline. Local, planar GeoJSON Polygon coordinates are supported; geographic coordinates are not reprojected.
+- SVG accepts a VoronoiFP drawing or a single untransformed rectangle, polygon, closed polyline or straight path (`M`, `L`, `H`, `V`, `Z`). Use **Fit width** to calibrate arbitrary drawing units. Curved paths, multiple outlines and holes are not supported.
+- Coordinates increase rightward and downward. Input defaults to metres; JSON can specify `units` as `m`, `cm`, `mm` or `ft`. A width override scales both axes, and **Move to the origin** subtracts the minimum X and Y. Either winding and an optional repeated closing vertex are accepted. Use 3–128 corners, at least 5 cm per edge, no crossings and more than 1 m² of area.
+
+## Save and export
+
+The latest project is autosaved. Use **Save as…** (Ctrl/⌘+S) to keep independent named copies in this browser. **Saved plans** shows the most recent copies first and lets you reopen or delete them. Replacing or deleting a named copy requires confirmation. Clearing browser storage can remove these copies.
+
+Use **Export → Editable project** to back up the visible plan, site assignments, graph, targets and settings; reopen it with **Open project JSON**. Use **Boundary (.json)** or **Coordinates (.csv)** to reuse just the outline in metres. **Room areas (.csv)** compares current and target areas, differences, site counts and locks. SVG and PNG export the drawing without hover and selection marks. Exports and named copies do not include the replay or undo stack.
+
 ## Working with plans
 
 - **Modern House** opens at iteration 64 of a real 250-step run. Drag the timeline back to see its starting state, or choose **Randomize** for a new deterministic seed and site count. The plan menu also contains **New plan**, example presets (**Shape A**, **Shape B**, **Shape C**, **Duck**, **City Apartment**, **L-Shaped Villa**, **Courtyard House**, **Townhouse**, **Design Studio**, **Pavilion House**, **Octagon House**, **Curved Pavilion**), rename and reopen actions.
@@ -46,7 +67,7 @@ For a Git-connected **Pages** project, use the repository root, framework preset
 - **Merge nearby sites** is off by default. Enable it in **Parameters**, choose a **Merge distance** (default 0.75 m), and start optimization. Press **S** to see the cells; the panel reports how many sites remain and how many merged. To compare runs from the same starting layout, rewind to iteration 0 before toggling. Changing the switch or distance starts a new timeline from the visible frame, just like the loss weights.
 - **Parameters → Wall finish** controls timing separately from shape. **At end** fits the last frame, **On pause** previews any paused frame, and **Off** shows the raw cells. Choose **90°** (default) for axis-aligned walls where possible, **Angled** for fewer straight segments at arbitrary angles, or **Curved** for smooth transitions between them. Increase **Smoothing** to remove smaller zigzags and round bends more broadly. Choose **Preview on pause** to try different finishes without starting a new timeline. The footprint and Voronoi generators do not change.
 - **Department Hall** in the plan menu is a ready-to-open [5,164 m² example](examples/department-hall.json) with 12 zones around a central gallery. Switch between **Curved**, **Angled**, and **90°** on the same sites. Its low **Wall length** weight reduces the optimizer's axis preference before finishing.
-- **Export → Editable project** saves the current layout and settings as JSON; open it from the plan menu. SVG and PNG export the drawing. The latest plan is also saved in this browser and reopens after a reload or a closed tab; if several tabs are edited, the last change wins. If the browser can't store it, the editor asks before you leave. Missing, corrupt or outdated saved data opens **Modern House** instead. Neither project files nor the browser copy include the animation or undo stack.
+- Autosave reopens the latest plan after a reload or closed tab. If several tabs are edited, the last change wins. If the browser can't store it, the editor asks before you leave. Missing, corrupt or outdated autosave data opens **Modern House** instead.
 
 ## Explore in 3D
 

@@ -1,3 +1,4 @@
+import { useId } from 'react'
 import { LockKeyhole } from 'lucide-react'
 import { RoomIcon } from '../../common.tsx'
 import { line, path, wallPath, roomPath } from '../../wallPaths.ts'
@@ -64,6 +65,7 @@ export function Drawing({
   highlight?: number
   selected?: number
 }) {
+  const clip = useId()
   const { outline, rooms, owner } = plan,
     box = bounds(outline)
   const paths = rooms.map((_, id) => roomPath(plan, scene, id))
@@ -78,11 +80,11 @@ export function Drawing({
         </g>
       )}
       <defs>
-        <clipPath id="footprint">
+        <clipPath id={clip}>
           <path d={path(outline)} />
         </clipPath>
       </defs>
-      <g clipPath="url(#footprint)">
+      <g clipPath={`url(#${clip})`}>
         {rooms.map((room, id) => {
           return <path key={id} data-room={id} d={paths[id]} fill={room.color} fillRule="evenodd" />
         })}
@@ -98,7 +100,14 @@ export function Drawing({
         <path d={path(outline)} fill="white" fillOpacity=".24" />
         {rooms.map((room, id) =>
           id === highlight || id === selected ? (
-            <path key={id} d={paths[id]} fillRule="evenodd" fill={room.color} fillOpacity=".52" />
+            <path
+              key={id}
+              data-editor-only="true"
+              d={paths[id]}
+              fillRule="evenodd"
+              fill={room.color}
+              fillOpacity=".52"
+            />
           ) : null,
         )}
       </g>
@@ -124,6 +133,7 @@ export function Drawing({
       {selected >= 0 && (
         <path
           fill="none"
+          data-editor-only="true"
           stroke="#f45d24"
           strokeWidth={3 * w}
           d={scene.walls

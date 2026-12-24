@@ -62,6 +62,10 @@ export function useStudio() {
     fitSkipped: showFit && !scene.faces,
     doc,
     edit: (change: Plan, options = settings) => push(createProject(change, options)),
+    create: (plan: Plan, options: Settings, optimize: boolean) => {
+      push(createProject(plan, options))
+      if (optimize) playback.start()
+    },
     rename: (name: string) => push({ ...doc, plan: { ...doc.plan, name } }),
     preview,
     ...playback,

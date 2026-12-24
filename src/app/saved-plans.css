@@ -1,0 +1,68 @@
+.popup.export-menu {
+  min-width: 218px;
+}
+.export[aria-busy='true'] {
+  color: var(--subtle);
+  opacity: 1;
+  cursor: progress;
+}
+.projects kbd {
+  margin-left: auto;
+  color: var(--subtle);
+  font: inherit;
+  font-size: 11px;
+}
+.snapshots {
+  overflow-wrap: anywhere;
+}
+.snapshots ul {
+  max-height: 52dvh;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+}
+.snapshots li,
+.snapshot-confirm > div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.snapshots li {
+  border-top: var(--line);
+  padding: 12px 0;
+}
+.snapshots li > div {
+  flex: 1;
+}
+.snapshots strong {
+  font-weight: 580;
+}
+.snapshots small {
+  display: block;
+  color: var(--subtle);
+  margin-top: 4px;
+  font-size: 12px;
+}
+.snapshots li button,
+.snapshot-confirm button {
+  padding-inline: 12px;
+  min-height: 38px;
+  border: var(--line);
+}
+.snapshot-confirm p {
+  margin: 8px 0 20px;
+}
+.snapshot-confirm > div {
+  justify-content: flex-end;
+}
+.snapshots p[role='alert'] {
+  color: var(--warning);
+}
+.toast.project-notice {
+  top: calc(var(--header) + 12px);
+  bottom: auto;
+  width: max-content;
+  max-width: 90vw;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}

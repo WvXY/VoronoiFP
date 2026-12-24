@@ -7,3 +7,5 @@
 @import './styles/dialogs.css';
 @import './styles/responsive.css';
 @import './styles/workspace.css';
+@import './app/saved-plans.css';
+@import './newPlan/setup.css';
