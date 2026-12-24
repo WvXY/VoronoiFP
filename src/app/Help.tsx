@@ -54,6 +54,12 @@ export function Help({ close }: { close: () => void }) {
           browser. Use Export → Editable project for a backup or to move it to another device.
         </p>
         <p>
+          <b>Explore in 3D.</b> Choose 3D above the plan. Drag to orbit and scroll or pinch to zoom. Switch
+          between Cutaway, Walls and Roof, or try another furniture arrangement. Choose Walk to move with WASD
+          or the on-screen arrows. Drag to look around, or jump to a room on the map. Escape returns to your
+          unchanged plan.
+        </p>
+        <p>
           <b>Experimental.</b> Compare alternative layouts on a copy. Only Apply layout changes your project.
           These checks and search methods are not part of the 2024 paper.
         </p>

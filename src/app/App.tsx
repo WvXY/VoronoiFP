@@ -51,7 +51,7 @@ export function App() {
   useEffect(() => {
     if (experimental) return
     const key = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement || document.querySelector('dialog.learn-dialog[open]')) return
+      if (e.target instanceof HTMLInputElement || document.querySelector('dialog[open]')) return
       if (e.key === 'Escape') {
         close()
         select(-1)

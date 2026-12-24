@@ -48,6 +48,16 @@ For a Git-connected **Pages** project, use the repository root, framework preset
 - **Department Hall** in the plan menu is a ready-to-open [5,164 m² example](examples/department-hall.json) with 12 zones around a central gallery. Switch between **Curved**, **Angled**, and **90°** on the same sites. Its low **Wall length** weight reduces the optimizer's axis preference before finishing.
 - **Export → Editable project** saves the current layout and settings as JSON; open it from the plan menu. SVG and PNG export the drawing. The latest plan is also saved in this browser and reopens after a reload or a closed tab; if several tabs are edited, the last change wins. If the browser can't store it, the editor asks before you leave. Missing, corrupt or outdated saved data opens **Modern House** instead. Neither project files nor the browser copy include the animation or undo stack.
 
+## Explore in 3D
+
+Select **3D** above the plan to pause playback and explore the displayed layout. In **Experimental → Layouts**, the same button opens the selected preview with its proposed doors and furniture. The viewer runs locally and requires no model download.
+
+- **Orbit:** Drag to rotate, Shift-drag to pan, and scroll or pinch to zoom. Switch from a low **Cutaway** to full-height **Walls** or **Roof**. Toggle furniture, shuffle its placement or restore the original arrangement.
+- **Walk:** Move with WASD or the on-screen arrows. Drag or use the keyboard arrows to look around. Walls, windows and visible furniture block movement. Use the map or room menu to jump to a clear spot, even in an unconnected room.
+- **Reset view** or **0** resets the camera. **Esc** closes the preview. Edits still happen in 2D; the camera and temporary furnishing changes never affect the saved project.
+
+This is a single-storey schematic model. It uses the footprint and displayed partitions, including sampled curves. Wall heights, windows, finishes and the flat roof are illustrative. The editor uses the default Experimental room brief for furnishing and door spans, not the decorative door arcs on the drawing. A requested link without a usable straight span stays closed. Camera clearance and jump points are not accessibility or egress checks.
+
 ## Experimental workspace (not part of the 2024 paper)
 
 [Experimental roadmap and demo](ROADMAP.md) · [Edit or remove studies](src/experimental/studies/README.md)

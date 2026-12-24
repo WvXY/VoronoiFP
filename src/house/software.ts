@@ -1,0 +1,161 @@
+import { clamp, type Point } from '../solver/geometry.ts'
+import { focal, lift, type Camera } from './camera.ts'
+import type { Mesh } from './mesh.ts'
+
+// A bounded-resolution depth buffer for browsers with GPU rendering disabled.
+// Consume the same triangles, floor texture and camera as the WebGL renderer.
+type Vertex = { x: number; y: number; z: number; r: number; g: number; b: number; u: number; v: number }
+const near = 0.03
+function intersect(a: Vertex, b: Vertex): Vertex {
+  const t = (near - a.z) / (b.z - a.z)
+  const mix = (x: number, y: number) => x + (y - x) * t
+  return {
+    x: mix(a.x, b.x),
+    y: mix(a.y, b.y),
+    z: near,
+    r: mix(a.r, b.r),
+    g: mix(a.g, b.g),
+    b: mix(a.b, b.b),
+    u: mix(a.u, b.u),
+    v: mix(a.v, b.v),
+  }
+}
+
+export function rasterize(
+  model: Mesh,
+  atlas: ImageData,
+  size: number,
+  center: Point,
+  camera: Camera,
+  frame: ImageData,
+  depth: Float32Array,
+) {
+  const { width, height, data } = frame
+  const { yaw, pitch, point, distance } = camera
+  const cs = Math.cos(yaw),
+    sn = Math.sin(yaw),
+    cp = Math.cos(pitch),
+    sp = Math.sin(pitch)
+  const scale = (focal(camera) * height) / 2
+  const horizon = ((1 - lift(camera)) * height) / 2
+  data.fill(0)
+  depth.fill(0)
+  function vertex(buffer: number[], i: number): Vertex {
+    const x = buffer[i] - point.x,
+      y = buffer[i + 1] - point.y,
+      z = buffer[i + 2] - camera.height
+    const ahead = x * sn - y * cs
+    return {
+      x: x * cs + y * sn,
+      y: ahead * sp + z * cp,
+      z: ahead * cp - z * sp + distance,
+      r: buffer[i + 3] * 255,
+      g: buffer[i + 4] * 255,
+      b: buffer[i + 5] * 255,
+      u: ((buffer[i] - center.x) / size + 0.5) * atlas.width,
+      v: ((buffer[i + 1] - center.y) / size + 0.5) * atlas.height,
+    }
+  }
+  function triangle(a: Vertex, b: Vertex, c: Vertex, opacity: number) {
+    const ax = width / 2 + (scale * a.x) / a.z,
+      ay = horizon - (scale * a.y) / a.z
+    const bx = width / 2 + (scale * b.x) / b.z,
+      by = horizon - (scale * b.y) / b.z
+    const cx = width / 2 + (scale * c.x) / c.z,
+      cy = horizon - (scale * c.y) / c.z
+    const x0 = Math.max(0, Math.ceil(Math.min(ax, bx, cx) - 0.5)),
+      x1 = Math.min(width - 1, Math.max(ax, bx, cx) - 0.5)
+    const y0 = Math.max(0, Math.ceil(Math.min(ay, by, cy) - 0.5)),
+      y1 = Math.min(height - 1, Math.max(ay, by, cy) - 0.5)
+    const area = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy)
+    if (x0 > x1 || y0 > y1 || Math.abs(area) < 1e-7) return
+    // Perspective-correct barycentric interpolation using reciprocal depth.
+    const glass = opacity > 0 && opacity < 1
+    for (let y = y0; y <= y1; y++)
+      for (let x = x0; x <= x1; x++) {
+        const dx = x + 0.5 - cx,
+          dy = y + 0.5 - cy
+        const l = ((by - cy) * dx + (cx - bx) * dy) / area,
+          m = ((cy - ay) * dx + (ax - cx) * dy) / area
+        if (l < -1e-8 || m < -1e-8 || l + m > 1.00000001) continue
+        const p = l / a.z,
+          q = m / b.z,
+          r = (1 - l - m) / c.z
+        const z = p + q + r,
+          k = y * width + x
+        if (z <= depth[k]) continue
+        const i = 4 * k
+        if (!glass) depth[k] = z
+        if (opacity === 0) {
+          const u = clamp(Math.floor((p * a.u + q * b.u + r * c.u) / z), 0, atlas.width - 1)
+          const v = clamp(Math.floor((p * a.v + q * b.v + r * c.v) / z), 0, atlas.height - 1)
+          const j = (v * atlas.width + u) * 4
+          data[i] = atlas.data[j]
+          data[i + 1] = atlas.data[j + 1]
+          data[i + 2] = atlas.data[j + 2]
+        } else {
+          const back = glass ? ((1 - opacity) * data[i + 3]) / 255 : 0
+          const alpha = opacity + back
+          data[i] = (((p * a.r + q * b.r + r * c.r) * opacity) / z + data[i] * back) / alpha
+          data[i + 1] = (((p * a.g + q * b.g + r * c.g) * opacity) / z + data[i + 1] * back) / alpha
+          data[i + 2] = (((p * a.b + q * b.b + r * c.b) * opacity) / z + data[i + 2] * back) / alpha
+        }
+        data[i + 3] = glass ? 255 * opacity + (1 - opacity) * data[i + 3] : 255
+      }
+  }
+  for (const buffer of [model.solid, model.glass])
+    for (let i = 0; i < buffer.length; i += 21) {
+      const a = vertex(buffer, i),
+        b = vertex(buffer, i + 7),
+        c = vertex(buffer, i + 14),
+        alpha = buffer[i + 6]
+      if (a.z >= near && b.z >= near && c.z >= near) {
+        triangle(a, b, c, alpha)
+        continue
+      }
+      if (a.z < near && b.z < near && c.z < near) continue
+      // Clip at the eye, rather than dropping walls when walking past a corner.
+      const clipped: Vertex[] = []
+      let prev = c
+      for (const p of [a, b, c]) {
+        if (prev.z >= near !== p.z >= near) clipped.push(intersect(prev, p))
+        if (p.z >= near) clipped.push(p)
+        prev = p
+      }
+      for (let j = 2; j < clipped.length; j++) triangle(clipped[0], clipped[j - 1], clipped[j], alpha)
+    }
+}
+
+export function software(canvas: HTMLCanvasElement) {
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw new Error('This browser cannot create a canvas for the 3D house.')
+  let model: Mesh, atlas: ImageData, center: Point, size: number
+  let frame: ImageData, depth: Float32Array
+  return {
+    load(mesh: Mesh, image: HTMLCanvasElement, extent: number, origin: Point) {
+      model = mesh
+      center = origin
+      size = extent
+      atlas = image.getContext('2d')!.getImageData(0, 0, image.width, image.height)
+    },
+    draw(camera: Camera) {
+      const w = canvas.clientWidth,
+        h = canvas.clientHeight
+      if (!w || !h) return
+      const scale = Math.min(devicePixelRatio, Math.sqrt(480000 / (w * h)))
+      const width = Math.round(w * scale),
+        height = Math.round(h * scale)
+      if (!frame || width !== canvas.width || height !== canvas.height) {
+        canvas.width = width
+        canvas.height = height
+        frame = ctx.createImageData(width, height)
+        depth = new Float32Array(width * height)
+      }
+      rasterize(model, atlas, size, center, camera, frame, depth)
+      ctx.putImageData(frame, 0, 0)
+    },
+    dispose() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height)
+    },
+  }
+}

@@ -36,6 +36,10 @@ The editor owns the project. Experimental reads a preview, works on temporary st
 
 [straighten.ts](src/solver/straighten.ts) chooses a wall style and fallback order. [Finishing](src/solver/finishing/) separates graph tracing, orthogonal routing, area fitting, assembly, validation and selection. A shared wall has one geometry referenced by both faces. Finishing must preserve the outer boundary, satisfied links and area tolerances. Keep changes to finish styles independent of the loss computation.
 
+## Interactive 3D preview
+
+[HouseButton](src/house/HouseButton.tsx) opens a lazy [viewer](src/house/HouseView.tsx) over the editor or the selected layout preview. The [house model](src/house/model.ts) uses the displayed scene and Experimental assessment, not a second solver. It splits walls at passing door spans for both the [mesh](src/house/building.ts) and walk collisions. Coordinates remain in plan metres; height is the third axis. The [floor texture](src/house/floor.ts) reuses the drawing’s even-odd room paths. The [renderer](src/house/render.ts) uploads the mesh and texture when the model changes, with a [CPU path](src/house/software.ts) for browsers without WebGL 2. Camera state and furniture variants live only in the dialog.
+
 ## Experimental workspaces
 
 [Experimental.tsx](src/experimental/Experimental.tsx) assembles the [layout controls](src/experimental/layouts/) and study host. The search hook owns the cancellable job; the view hook derives the current, candidate and before-moves previews. [View](src/experimental/view.ts) is the shared contract. [checks.ts](src/experimental/checks.ts) scores the displayed geometry with the same checks used in search.

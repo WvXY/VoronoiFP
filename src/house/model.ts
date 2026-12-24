@@ -1,0 +1,137 @@
+import { assess, defaultBrief, type Brief, type Report } from '../experimental/checks.ts'
+import type { Placement } from '../experimental/furniture.ts'
+import { facades, midpoint, roomSpace, type Span } from '../experimental/space.ts'
+import { offset, type Box } from '../experimental/walkways.ts'
+import { bounds, distance, inside, type Point } from '../solver/geometry.ts'
+import type { Plan } from '../solver/model.ts'
+import type { Layout } from '../solver/straighten.ts'
+
+export type Source = { plan: Plan; scene: Layout; brief?: Brief; report?: Report }
+export type Wall = Box & { exterior: boolean; door: number; window: number }
+export type House = ReturnType<typeof buildHouse>
+export type Section = 'Cutaway' | 'Walls' | 'Roof'
+export const ceiling = 2.85
+export const radius = 0.2
+
+// Plan coordinates are metres, with north along -y. Height is the third axis.
+export function part(box: Box, x: number, y: number, w: number, h: number): Box {
+  return { center: offset(box, x, y), cos: box.cos, sin: box.sin, w, h }
+}
+
+// The same solid runs are used for the mesh, shadows and pedestrian collisions.
+export function runs(wall: Wall, gap: number) {
+  if (!gap) return [wall]
+  const width = (wall.w - gap) / 2
+  return [-1, 1].map((side) => part(wall, (side * (wall.w + gap)) / 4, 0, width, wall.h))
+}
+
+export function clearance(p: Point, boxes: Box[]) {
+  let best = Infinity
+  for (const b of boxes) {
+    const x = p.x - b.center.x,
+      y = p.y - b.center.y
+    const dx = Math.max(0, Math.abs(x * b.cos + y * b.sin) - b.w / 2)
+    const dy = Math.max(0, Math.abs(y * b.cos - x * b.sin) - b.h / 2)
+    best = Math.min(best, dx * dx + dy * dy)
+  }
+  return Math.sqrt(best)
+}
+
+export function buildHouse({
+  plan,
+  scene,
+  brief = defaultBrief(plan),
+  report = assess(plan, scene, brief),
+}: Source) {
+  const outside = facades(plan, scene)
+  const walls: Wall[] = []
+  function add(span: Span, exterior: boolean) {
+    const { a, b, length: w } = span
+    if (w < 1e-7) return
+    // Exterior spans are re-split at the same junctions as in the assessment.
+    const pass = report.doors.some(
+      ({ span: d, pass }) => pass && d && distance(a, d.a) < 1e-7 && distance(b, d.b) < 1e-7,
+    )
+    walls.push({
+      center: midpoint(span),
+      cos: (b.x - a.x) / w,
+      sin: (b.y - a.y) / w,
+      w,
+      h: exterior ? 0.2 : 0.13,
+      exterior,
+      door: pass ? Math.min(w - 0.14, brief.door) : 0,
+      window: exterior && !pass && w > 1.9 ? Math.min(3.6, w * 0.61) : 0,
+    })
+  }
+  outside.flat().forEach((span) => add(span, true))
+  scene.walls.forEach((span) => add(span, false))
+  const pieces = report.furniture.flatMap(({ pieces }) => pieces.filter((p): p is Placement => !!p))
+  const barriers = walls.flatMap((wall) => runs(wall, wall.door))
+  const obstacles = [...barriers, ...pieces]
+  const rooms = plan.rooms.map((_, i) => roomSpace(plan, scene, i, outside[i]))
+  const box = bounds(plan.outline)
+  const center = { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+  return { plan, scene, walls, pieces, barriers, obstacles, rooms, box, center, entry: brief.entry }
+}
+
+// Choose an actual free patch, not a polygon centroid (which can be in a
+// cupboard, a hole, or even a different room). Face into the longest clear view.
+export function viewpoint(house: House, id: number, furnished: boolean) {
+  const space = house.rooms[id]
+  const obstacles = furnished ? house.obstacles : house.barriers
+  const { x, y, width, height } = space.box
+  const points = space.starts.slice()
+  for (let j = 1; j < 12; j++)
+    for (let i = 1; i < 12; i++) {
+      const p = { x: x + (i * width) / 12, y: y + (j * height) / 12 }
+      if (space.within(p)) points.push(p)
+    }
+  let point: Point | undefined,
+    best = radius
+  for (const p of points) {
+    const free = clearance(p, obstacles)
+    if (free > best) {
+      point = p
+      best = free
+    }
+  }
+  if (!point) return null
+  let yaw = 0,
+    score = 0
+  for (let i = 0; i < 24; i++) {
+    const angle = (i * Math.PI) / 12
+    for (let d = 0.25; d <= 10; d += 0.25) {
+      const p = { x: point.x + Math.sin(angle) * d, y: point.y - Math.cos(angle) * d }
+      if (!inside(p, house.plan.outline) || clearance(p, house.barriers) < 0.13) break
+      if (d > score) {
+        score = d
+        yaw = angle
+      }
+    }
+  }
+  return { point, yaw }
+}
+
+// Substep even on a slow frame and slide along walls instead of tunnelling.
+export function walk(house: House, start: Point, dx: number, dy: number, furnished: boolean) {
+  const { box } = house
+  function clear(p: Point) {
+    return (
+      p.x > box.x - 4 &&
+      p.x < box.x + box.width + 4 &&
+      p.y > box.y - 4 &&
+      p.y < box.y + box.height + 4 &&
+      clearance(p, furnished ? house.obstacles : house.barriers) >= radius
+    )
+  }
+  const steps = Math.ceil(Math.hypot(dx, dy) / (radius / 2))
+  let p = start
+  for (let i = 0; i < steps; i++) {
+    const x = p.x + dx / steps,
+      y = p.y + dy / steps
+    if (clear({ x, y })) p = { x, y }
+    else if (clear({ x, y: p.y })) p = { x, y: p.y }
+    else if (clear({ x: p.x, y })) p = { x: p.x, y }
+  }
+  return p
+}

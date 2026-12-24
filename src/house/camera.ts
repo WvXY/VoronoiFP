@@ -1,0 +1,86 @@
+import { clamp, type Point } from '../solver/geometry.ts'
+import { ceiling, walk, type House, type Section } from './model.ts'
+
+// Yaw zero faces north. Positive pitch looks down. Orbit and eye-level views
+// share one projection; in walk mode the camera is exactly at its target.
+export type Camera = { point: Point; height: number; yaw: number; pitch: number; distance: number }
+export const focal = (camera: Camera) => (camera.distance ? 2.5 : 1.47)
+// Leave more space for the nearer facade without moving the orbit pivot.
+export const lift = (camera: Camera) =>
+  camera.distance ? 0.3 * Math.cos(camera.pitch) * Math.min(1, camera.pitch / 0.38) : 0
+
+export function home(house: House, section: Section, aspect: number): Camera {
+  const roof = section === 'Roof'
+  const pitch = roof ? 0.38 : section === 'Walls' ? 1.07 : 0.91
+  const yaw = -0.46,
+    height = section === 'Cutaway' ? 0.67 : 1.35
+  const camera = { point: house.center, yaw, pitch, height, distance: 4 }
+  // Fit the footprint in perspective, including the nearer, taller vertices.
+  const margin = 0.88,
+    shift = lift(camera)
+  for (const p of house.plan.outline)
+    for (const z of [-0.2, section === 'Cutaway' ? 1.7 : ceiling + 0.3]) {
+      const x = p.x - house.center.x,
+        y = p.y - house.center.y
+      const horizontal = x * Math.cos(yaw) + y * Math.sin(yaw),
+        ahead = x * Math.sin(yaw) - y * Math.cos(yaw)
+      const up = ahead * Math.sin(pitch) + (z - height) * Math.cos(pitch)
+      const depth = ahead * Math.cos(pitch) - (z - height) * Math.sin(pitch)
+      const required = Math.max(
+        Math.abs(horizontal) / (margin * Math.max(0.1, aspect)),
+        Math.abs(up) / (margin - Math.sign(up) * shift),
+      )
+      camera.distance = Math.max(camera.distance, focal(camera) * required - depth)
+    }
+  return camera
+}
+
+export function eye({ point, yaw }: { point: Point; yaw: number }): Camera {
+  return { point, yaw, pitch: 0.12, height: 1.58, distance: 0 }
+}
+
+export function look(camera: Camera, dx: number, dy: number) {
+  const orbit = camera.distance > 0
+  return {
+    ...camera,
+    yaw: camera.yaw + dx * 0.006,
+    pitch: clamp(camera.pitch + dy * 0.006, orbit ? 0.08 : -1.18, 1.52),
+  }
+}
+
+export function zoom(camera: Camera, factor: number, max: number) {
+  return camera.distance ? { ...camera, distance: clamp(camera.distance * factor, 2, max) } : camera
+}
+
+export function pan(camera: Camera, dx: number, dy: number, pixels: number) {
+  const { point, yaw, distance, pitch } = camera
+  const scale = (2 * distance) / (pixels * focal(camera))
+  const x = -dx * scale,
+    y = (dy * scale) / Math.max(0.25, Math.sin(pitch))
+  return {
+    ...camera,
+    point: {
+      x: point.x + x * Math.cos(yaw) + y * Math.sin(yaw),
+      y: point.y + x * Math.sin(yaw) - y * Math.cos(yaw),
+    },
+  }
+}
+
+export function drive(
+  house: House,
+  camera: Camera,
+  keys: Set<string>,
+  dt: number,
+  furnished: boolean,
+): Camera {
+  const held = (key: string) => +keys.has(key)
+  const turn = held('ArrowRight') - held('ArrowLeft')
+  const forward = held('KeyW') - held('KeyS'),
+    side = held('KeyD') - held('KeyA')
+  const yaw = camera.yaw + dt * 1.65 * turn
+  const pitch = clamp(camera.pitch + dt * (held('ArrowDown') - held('ArrowUp')), -1.18, 1.52)
+  const step = (dt * 2.45) / Math.max(1, Math.hypot(forward, side))
+  const dx = step * (forward * Math.sin(yaw) + side * Math.cos(yaw))
+  const dy = step * (-forward * Math.cos(yaw) + side * Math.sin(yaw))
+  return { ...camera, yaw, pitch, point: walk(house, camera.point, dx, dy, furnished) }
+}

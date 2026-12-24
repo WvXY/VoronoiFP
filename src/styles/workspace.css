@@ -205,3 +205,20 @@
 @media(max-width:335px){
   .header.lab-header .workspace-switch button,.header.lab-header .guide-link {padding-inline:5px}
 }
+
+.toolbar .house-launch,
+.lab-layers .house-launch {
+  height: 34px;
+  padding: 0 10px;
+  color: var(--active-text);
+  background: var(--active-soft);
+  gap: 5px;
+  font-weight: 620;
+}
+.house-launch:hover { color: var(--active-hover); box-shadow: inset 0 0 0 1px currentColor; }
+@media (max-width: 735px) {
+  .toolbar .house-launch { height: 32px; padding: 0 7px; }
+}
+@media (max-width: 400px) {
+  .toolbar .house-launch svg, .lab-layers button:not(.house-launch) svg { display: none; }
+}

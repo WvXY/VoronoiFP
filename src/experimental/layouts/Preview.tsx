@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { BedDouble, LayoutGrid, Waypoints, Scan } from 'lucide-react'
 import { Drawing, layers } from '../../shared/drawing/Drawing.tsx'
+import { HouseButton } from '../../house/HouseButton.tsx'
 import { bounds } from '../../solver/geometry.ts'
 import { roomAt } from '../../solver/straighten.ts'
 import type { Brief } from '../checks.ts'
@@ -98,6 +99,7 @@ export function Preview({
             {m}
           </button>
         ))}
+        <HouseButton source={{ ...view, brief }} />
       </div>
       <svg
         className="lab-drawing"

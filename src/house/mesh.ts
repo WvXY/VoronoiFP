@@ -1,0 +1,122 @@
+import { offset, type Box } from '../experimental/walkways.ts'
+import type { Point } from '../solver/geometry.ts'
+
+// Interleaved position and shaded sRGB. Alpha zero selects the floor atlas;
+// translucent panes are drawn separately, after all the opaque surfaces.
+export function mesh() {
+  const solid: number[] = [],
+    glass: number[] = []
+  function face(points: [Point, number][], color: number, shade: number, opacity = 1) {
+    const buffer = opacity > 0 && opacity < 1 ? glass : solid
+    function vertex([p, z]: [Point, number]) {
+      const light = shade * (0.84 + 0.16 * Math.min(1, Math.max(0, z / 1.8)))
+      buffer.push(
+        p.x,
+        p.y,
+        z,
+        (((color >> 16) & 255) * light) / 255,
+        (((color >> 8) & 255) * light) / 255,
+        ((color & 255) * light) / 255,
+        opacity,
+      )
+    }
+    for (let i = 2; i < points.length; i++) {
+      vertex(points[0])
+      vertex(points[i - 1])
+      vertex(points[i])
+    }
+  }
+  function sides(ring: Point[], low: number, high: number, color: number) {
+    ring.forEach((a, i) => {
+      const b = ring[(i + 1) % ring.length]
+      const dx = b.x - a.x,
+        dy = b.y - a.y
+      const length = Math.hypot(dx, dy)
+      if (length > 1e-8)
+        face(
+          [
+            [a, low],
+            [b, low],
+            [b, high],
+            [a, high],
+          ],
+          color,
+          0.91 + (0.105 * dx - 0.115 * dy) / length,
+        )
+    })
+  }
+  // Slab tops may be concave. Slice between vertex rows; each even/odd pair
+  // is a trapezoid entirely inside the outline, including around deep notches.
+  function slab(ring: Point[], low: number, high: number, color: number, floor = false) {
+    sides(ring, low, high, color)
+    const rows = [...new Set(ring.map((p) => p.y))].sort((a, b) => a - b)
+    for (let i = 1; i < rows.length; i++) {
+      const y0 = rows[i - 1],
+        y1 = rows[i],
+        middle = (y0 + y1) / 2
+      const edges = ring
+        .flatMap((a, k) => {
+          const b = ring[(k + 1) % ring.length]
+          if (a.y > middle === b.y > middle) return []
+          return [(y: number) => ({ x: a.x + ((b.x - a.x) * (y - a.y)) / (b.y - a.y), y })]
+        })
+        .sort((a, b) => a(middle).x - b(middle).x)
+      for (let j = 1; j < edges.length; j += 2) {
+        const a = edges[j - 1],
+          b = edges[j]
+        face(
+          [
+            [a(y0), high],
+            [b(y0), high],
+            [b(y1), high],
+            [a(y1), high],
+          ],
+          color,
+          1.08,
+          floor ? 0 : 1,
+        )
+        face(
+          [
+            [a(y0), low],
+            [b(y0), low],
+            [b(y1), low],
+            [a(y1), low],
+          ],
+          0xfff9ec,
+          1,
+        )
+      }
+    }
+  }
+  function block(box: Box, low: number, high: number, color: number, rounding = 0, top = color) {
+    if (high <= low || box.w <= 0 || box.h <= 0) return
+    const r = Math.min(rounding, box.w / 2, box.h / 2)
+    const corners = [
+      [-1, -1],
+      [1, -1],
+      [1, 1],
+      [-1, 1],
+    ]
+    const ring = corners.flatMap(([sx, sy], i) => {
+      if (!r) return [offset(box, (sx * box.w) / 2, (sy * box.h) / 2)]
+      return [0, 1, 2, 3].map((j) => {
+        const a = Math.PI * (1 + i / 2 + j / 6)
+        return offset(box, sx * (box.w / 2 - r) + r * Math.cos(a), sy * (box.h / 2 - r) + r * Math.sin(a))
+      })
+    })
+    sides(ring, low, high, color)
+    face(
+      ring.map((p) => [p, high]),
+      top,
+      1.09,
+    )
+    if (low > 0)
+      face(
+        ring.map((p) => [p, low]),
+        color,
+        0.78,
+      )
+  }
+  return { solid, glass, face, slab, block }
+}
+export type Mesh = ReturnType<typeof mesh>

@@ -7,6 +7,7 @@ The original 11 **first experiments** and a whole-plan power diagram study are a
 ## Try, edit or remove
 
 - Start in [Layouts](README.md#experimental-workspace-not-part-of-the-2024-paper). Choose the current plan or an alternative before opening **Studies**. Click the map to interact, drag to pan, and use the toolbar for zoom and room names.
+- Choose **3D** above the editor plan or a Layouts preview to [walk through the model](README.md#explore-in-3d). Try changing the furniture or entrance in Layouts and reopening the walkthrough. Study-only overlays are not part of the model.
 - Use **Manage** to hide prototypes on this browser. Edit a study’s own `manifest.ts` to rename or reorder it. For a project-wide switch, change `excluded` in [catalog.ts](src/experimental/studies/catalog.ts). You can also add or remove a study folder without editing the host. See the [module guide](src/experimental/studies/README.md).
 - **Pin results for comparison** keeps the displayed values for that study and preview, not a saved plan. Keep the same input settings when comparing. Material changes, reserved routes, structures and moved furniture are shared between compatible studies. Other local controls restart when switching panels. **Reset studies** clears shared changes and pins. Leaving Experimental discards the session.
 

@@ -296,7 +296,7 @@ export function Canvas({
             ))}
         </g>
       </svg>
-      <Toolbar {...{ tool, choose, showLayers, update, open, show }} />
+      <Toolbar studio={s} {...{ tool, choose, showLayers, update, open, show }} />
       <ViewportControls {...camera} />
       <Transport studio={s} />
     </section>
