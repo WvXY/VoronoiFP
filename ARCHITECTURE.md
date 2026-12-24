@@ -42,6 +42,14 @@ The editor owns the project. Experimental reads a preview, works on temporary st
 
 [Studies](src/experimental/studies/Studies.tsx) handles workspace selection, not feature logic. Each study declares its group, order and writable layers locally. The [registry](src/experimental/studies/registry.ts) loads metadata eagerly and the active panel lazily. The [host state](src/experimental/studies/host/state.ts) scopes shared geometry and pinned results to their source preview. Keep study-specific controls and model code in the study's folder; never import a sibling study.
 
+### Differentiable power diagrams
+
+The [power study](src/experimental/studies/power/) owns the weights, grouping, targets and replay. The shared solver accepts optional per-site weights for clipping and objective derivatives. `evaluate` still builds an ordinary Voronoi diagram; `scorePartition` scores either partition. The weighted Lloyd integral includes the moving-edge contribution, even across two sites of the same room. The connectivity penalty differentiates the current attraction pairs, not changes in adjacency.
+
+[Joint Adam](src/experimental/studies/power/optimize.ts) uses the position and weight derivatives directly. In constrained mode, [Newton balancing](src/experimental/studies/power/balance.ts) first solves `A(x,w) = target`. The [implicit gradient](src/experimental/studies/power/gradient.ts) solves `A_wᵀ λ = E_w` and returns `E_x − A_xᵀ λ` without differentiating the Newton iterations. Both solves use the same symmetric area Jacobian. Each shared edge contributes its length divided by twice the distance between generators to a graph Laplacian. Adding a constant to all weights changes nothing, so the solve fixes one weight and recenters the result.
+
+The [study worker](src/experimental/studies/power/optimize.worker.ts) pairs each weighted frame with an ordinary Adam frame. Site ownership stays fixed and neither trajectory goes through wall finishing. No editor state or saved frame carries experimental weights.
+
 ## Verification
 
 Run `npm test` and `npm run build`. For smaller checks:

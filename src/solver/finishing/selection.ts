@@ -10,7 +10,7 @@ export function contains(rings: Point[][], p: Point) {
   return hit
 }
 
-export function roomAt(plan: Plan, scene: Layout, p: Point) {
+export function roomAt(plan: Plan, scene: Pick<Layout, 'cells' | 'faces'>, p: Point) {
   if (scene.faces) return scene.faces.findIndex((rings) => contains(rings, p))
   return plan.owner[scene.cells.findIndex((c) => inside(p, c.vertices))] ?? -1
 }

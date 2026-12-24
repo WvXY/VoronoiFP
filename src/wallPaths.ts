@@ -31,7 +31,7 @@ export function facePath(ring: Sample[]) {
 
 // All renderers use the same even-odd path for holes, curved boundaries and
 // disconnected site clusters, including thumbnails and study overlays.
-export function roomPath(plan: Plan, scene: Layout, id: number) {
+export function roomPath(plan: Plan, scene: Pick<Layout, 'cells' | 'faces'>, id: number) {
   return scene.faces
     ? scene.faces[id].map(facePath).join('')
     : scene.cells.map((cell, i) => (plan.owner[i] === id ? path(cell.vertices) : '')).join('')

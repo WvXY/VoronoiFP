@@ -79,7 +79,7 @@ export function validOutline(poly: Point[]) {
 
 // Clip by perpendicular bisectors, retaining the two supporting lines at each
 // intersection. No raster resolution is involved, even for a concave outline.
-function cell(i: number, xy: number[], outline: Vertex[]): Cell {
+function cell(i: number, xy: number[], outline: Vertex[], weights?: readonly number[]): Cell {
   const x = xy[i * 2],
     y = xy[i * 2 + 1]
   let v = outline
@@ -87,11 +87,14 @@ function cell(i: number, xy: number[], outline: Vertex[]): Cell {
     if (i === j) continue
     const dx = xy[j * 2] - x,
       dy = xy[j * 2 + 1] - y
+    // Power distance is |p - site|² - weight. Only the difference of
+    // weights shifts the bisector. The unweighted editor uses zero shift.
+    const offset = weights ? (weights[i] - weights[j]) / 2 : 0
     if (!dx && !dy) {
-      if (j < i) v = []
+      if (offset < 0 || (offset === 0 && j < i)) v = []
       continue
     }
-    const mid = dx * (x + 0.5 * dx) + dy * (y + 0.5 * dy)
+    const mid = dx * (x + 0.5 * dx) + dy * (y + 0.5 * dy) + offset
     let a = v[v.length - 1],
       fa = dx * a.x + dy * a.y - mid
     let out: Vertex[] | undefined
@@ -160,12 +163,14 @@ function splitSegments(parts: Segment[], xy: number[]) {
   }
   return result
 }
-export function diagram(outline: Point[], xy: number[]) {
+export function diagram(outline: Point[], xy: number[], weights?: readonly number[]) {
+  if (weights && (weights.length * 2 !== xy.length || !weights.every(Number.isFinite)))
+    throw new RangeError('Expected one finite power weight per site.')
   const border = outline.map((p, i) => ({ ...p, edge: -1 - ((i + outline.length - 1) % outline.length) }))
   const cells: Cell[] = [],
     edges: Segment[] = []
   for (let i = 0; i < xy.length / 2; i++) {
-    const c = cell(i, xy, border)
+    const c = cell(i, xy, border, weights)
     cells.push(c)
     const v = c.vertices,
       n = v.length,

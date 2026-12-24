@@ -39,6 +39,29 @@ export function constrain(xy: number[], outline: Point[], fixed: boolean[] = [])
   return result
 }
 
+// The ordinary and power solvers use the same decay and bias corrections.
+export function learningRate(settings: Settings, scale: number, step: number) {
+  return settings.learningRate * scale * (step / settings.iterations < 0.6 ? 1 : 0.1)
+}
+export function adamStep(
+  values: number[],
+  grad: number[],
+  moments: Moments,
+  count: number,
+  lr: number,
+  pinned?: boolean[],
+) {
+  const { first, second } = moments
+  const correction = (lr * Math.sqrt(1 - 0.999 ** count)) / (1 - 0.9 ** count)
+  return values.map((v, i) => {
+    if (pinned?.[i >> 1]) return v
+    const g = grad[i]
+    first[i] = 0.9 * first[i] + 0.1 * g
+    second[i] = 0.999 * second[i] + 0.001 * g * g
+    return v - (correction * first[i]) / (Math.sqrt(second[i]) + 1e-10)
+  })
+}
+
 export function optimizer(plan: Plan, settings: Settings, start = 0, resume?: Moments) {
   let xy = plan.xy,
     state = evaluate(plan, settings),
@@ -50,10 +73,9 @@ export function optimizer(plan: Plan, settings: Settings, start = 0, resume?: Mo
   let pinned = plan.owner.map((id) => !!plan.rooms[id].locked)
   const scale = Math.sqrt(state.total) / 12
   function next(): Frame {
-    const t = (start + step) / settings.iterations
     // Use the absolute iteration so pausing or changing speed cannot alter
     // the merge schedule. Leave the last 10% for the new sites to settle.
-    if (settings.mergeSites && (start + step) % 5 === 0 && t < 0.9) {
+    if (settings.mergeSites && (start + step) % 5 === 0 && (start + step) / settings.iterations < 0.9) {
       const merged = mergeNearby(
         { ...plan, xy },
         state,
@@ -75,18 +97,9 @@ export function optimizer(plan: Plan, settings: Settings, start = 0, resume?: Mo
         }
       }
     }
-    const { first, second } = moments
-    const lr = settings.learningRate * scale * (t < 0.6 ? 1 : 0.1)
+    const lr = learningRate(settings, scale, start + step)
     step++
-    const count = start + step
-    const correction = (lr * Math.sqrt(1 - 0.999 ** count)) / (1 - 0.9 ** count)
-    const next = xy.map((v, i) => {
-      if (pinned[i >> 1]) return v
-      const g = state.grad[i]
-      first[i] = 0.9 * first[i] + 0.1 * g
-      second[i] = 0.999 * second[i] + 0.001 * g * g
-      return v - (correction * first[i]) / (Math.sqrt(second[i]) + 1e-10)
-    })
+    const next = adamStep(xy, state.grad, moments, start + step, lr, pinned)
     xy = constrain(next, plan.outline, pinned)
     state = evaluate(plan, settings, xy)
     return { xy, owner: plan.owner, loss: state.loss }

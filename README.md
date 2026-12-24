@@ -52,7 +52,7 @@ For a Git-connected **Pages** project, use the repository root, framework preset
 
 [Experimental roadmap and demo](ROADMAP.md) · [Edit or remove studies](src/experimental/studies/README.md)
 
-**Experimental → Layouts** contains the original layout search and furniture tools. Select a preview, then open **Studies** to explore 11 optional prototypes on it. **Manage** hides or restores individual studies in this browser. Try **Department Hall → Experimental → Studies → Boundaries → Open all**, then reserve a loop in **Circulation** and compare **Visibility** and **Visitor simulation**. Pin results before changing shared layers. **Reset studies** clears these temporary changes. Study outputs never overwrite the editor plan.
+**Experimental → Layouts** contains the original layout search and furniture tools. Select a preview, then open **Studies** to explore 12 optional prototypes on it. **Manage** hides or restores individual studies in this browser. Try **Department Hall → Experimental → Studies → Boundaries → Open all**, then reserve a loop in **Circulation** and compare **Visibility** and **Visitor simulation**. Pin results before changing shared layers. **Reset studies** clears these temporary changes. Study outputs never overwrite the editor plan.
 
 Select **Experimental** in the header (bottom bar on small screens). It pauses the editor and reads the visible layout. Leaving via **Editor** discards the temporary brief and previews. **Apply layout** sends the selected generators and ownership back as one undoable edit, with the editor's own wall finishing, autosave and export behavior. No experimental terms are added to the editor's solver, timeline or saved project format.
 
@@ -63,6 +63,22 @@ Select **Experimental** in the header (bottom bar on small screens). It pauses t
 - Up to three alternatives are ranked by quality and differences in room occupancy on a 12 × 12 sample grid. Select **Current** to compare with the visible editor frame. **Compare before site changes** appears for options with accepted moves and shows the same start after initial relaxation, not a separate reproduction of the paper. Use **Try next seed** for another set. A fixed seed, input and settings give the same search.
 
 These are schematic checks. Entry access tests the requested connection graph from the entrance room. Walkways are a separate, local geometric search, not egress or accessibility certification. The limited placement and path samples can miss feasible solutions. Clear square estimates the largest axis-aligned square, not a minimum corridor width. Exterior contact does not simulate daylight. Furniture, routes and door marks are temporary overlays, not part of the saved project.
+
+### Power diagrams
+
+Open **Experimental → Studies → Geometry → Power diagrams**. This study extends the browser solver to weighted cells. A point belongs to the site with the smallest squared distance minus its power weight (m²). Raise the selected weight to expand a cell, or set all weights equal to recover ordinary Voronoi.
+
+**Try it:** Open **Modern House** at its opening frame, select **Living Room** and set **Room target** to 50 m². Choose **Per room → Area-constrained Adam**, set **Solver settings → Iterations** to 100 and press **Optimize layout**. **Replay** the two runs, then use **Back to setup** and repeat with **Joint Adam**.
+
+- **Area-constrained Adam** moves sites while a damped Newton solve fits the target areas at frame 0 and after each move. Implicit differentiation accounts for how the weights must change when sites move. The maximum relative group error must be at most `1e-8` for a frame to be accepted. The area coefficient is not a control for this tolerance.
+- **Joint Adam** updates both site positions and power weights using analytic gradients. Room areas are soft targets, traded against wall length, connectivity and Lloyd regularity. The solver shortens steps or reduces weight differences to keep cells from disappearing.
+- **Fixed-site balancing** changes only the weights. Use **One step**, **Balance areas** (up to 24 Newton steps, 0.001% relative tolerance) or **Undo balance**.
+
+**Per room** shares one weight across the room’s sites. **Per site** gives every generator a weight; the two balancing modes divide the room target equally among its sites, while Joint Adam still scores the whole room. Changing a room target rescales the others. A lock fixes coordinates, not weights or boundaries.
+
+Both Adam modes compare against ordinary Voronoi Adam from the same positions, targets and loss coefficients, without merging or wall finishing. Scrub the loss curves to compare matching iterations. **Overlay** draws ordinary walls in dashed magenta. **Show downhill directions** displays negative position gradients, not Adam steps. **Loss & derivatives** breaks down the power loss and shows the selected site's position gradient and the partial derivative for its weight group.
+
+Gradients are local: adjacency changes can cause jumps. A weighted cell can exclude its own site or vanish, even when its room meets its area target. Check **Empty cells**, **Split rooms** and **Missing links** separately. Study runs, weights and targets do not change the editor or saved projects.
 
 ## Solver and limitations
 

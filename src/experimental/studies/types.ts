@@ -53,6 +53,8 @@ export type StudyProps = View & {
   pin?: (values?: Record<string, string>) => void
 }
 export type StudyModule = { default: ComponentType<StudyProps> }
+// Rendering an alternative partition does not require a solver loss or gradient.
+export type StudyGeometry = Pick<Layout, 'cells' | 'walls' | 'faces'>
 export type StageProps = {
   data: StudyProps
   children: ReactNode
@@ -61,10 +63,11 @@ export type StageProps = {
   overlay?: ReactNode
   underlay?: ReactNode
   roomPicker?: boolean
-  onPoint?: (point: Point) => void
+  onPoint?: (point: Point, reference: boolean) => void
+  comparison?: { scene: StudyGeometry; overlay?: ReactNode; referenceTitle: string; currentTitle: string }
   // Optionally show an experiment's proposed geometry instead of the source.
   plan?: Plan
-  scene?: Layout
+  scene?: StudyGeometry
   furniture?: Fixture[] | false
   hideWalls?: boolean
   hideNetwork?: boolean

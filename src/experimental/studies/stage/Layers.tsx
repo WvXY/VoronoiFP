@@ -30,8 +30,6 @@ export function Layers({
     <g strokeLinejoin="round" strokeLinecap="round">
       {/* Keep the translucent room palette readable on a dark drafting grid. */}
       <path className="study-paper" d={path(plan.outline)} fill="none" />
-      {/* Keep the translucent room palette readable on a dark drafting grid. */}
-      <path className="study-paper" d={path(plan.outline)} fill="none"/>
       {plan.rooms.map((r, id) => (
         <path
           key={id}
@@ -104,7 +102,8 @@ export function Layers({
         plan.rooms.map((r, id) => {
           const cell = scene.cells.filter((_, i) => plan.owner[i] === id).sort((a, b) => b.area - a.area)[0]
           return (
-            cell && (
+            cell &&
+            cell.area > 0 && (
               <text
                 key={id}
                 x={cell.center.x}

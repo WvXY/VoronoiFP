@@ -2,7 +2,7 @@
 
 **Question to explore:** Can a floor plan improve how people move through a building and what they see, while still meeting room, furniture and area requirements?
 
-All 11 **first experiments** are available as optional prototypes under **Experimental → Studies**. A check mark means the initial test can be tried, not that the full research problem has been solved. These are not claims from the Pacific Graphics 2024 paper. The numbers retain the original suggested priority.
+The original 11 **first experiments** and a whole-plan power diagram study are available as optional prototypes under **Experimental → Studies**. A check mark means the initial test can be tried, not that the full research problem has been solved. These are not claims from the Pacific Graphics 2024 paper. The numbers retain the original suggested priority.
 
 ## Try, edit or remove
 
@@ -56,6 +56,11 @@ The last two measures answer different questions. Visitor simulation counts time
 - [x] **P9 · Differentiable curved walls** — Optimize shared Bézier control points and tangents instead of only rounding walls afterward. **First test:** compare against the current curved finish at equal room-area tolerance. Measure curvature variation, minimum radius, usable straight door spans and runtime. [Open Curve optimization source](src/experimental/studies/curvature/index.tsx)
 - [x] **P10 · Hierarchical Voronoi layouts** — Solve the building, departments and individual display zones at different scales, passing area and doorway constraints between levels. **First test:** subdivide one department while preserving its entrances and neighboring zones. Compare solve time and constraint violations with a flat layout. [Open Nested layouts source](src/experimental/studies/hierarchy/index.tsx)
 - [x] **P11 · Transformable layouts** — Optimize several uses of the same space with movable furniture and partitions. **First test:** switch a classroom into an event venue while keeping fixed infrastructure and access routes. Count moved items and total movement distance. [Open Change of use source](src/experimental/studies/transform/index.tsx)
+
+### Weighted partitions
+
+- [x] **P12 · Power diagrams** — Compare raw Voronoi and power cells at fixed site positions. Adjust room or site weights and use a damped Newton solve to fit target areas. **First test:** on a 10 × 6 m rectangle with sites (2, 3) and (8, 3), a weight difference of 24 m² moves the wall from x = 5 to x = 7, changing 30/30 m² to 42/18 m². [Open Power diagrams source](src/experimental/studies/power/index.tsx)
+- [x] **P12 · Differentiable optimization** — Compare ordinary Voronoi Adam with joint position/weight updates and with Adam differentiated through an area-balancing solve. Replay loss, room errors, empty cells and missing links. [Gradient checks](src/experimental/studies/power/gradient.test.mjs) compare analytic derivatives with finite differences, including rebalancing after position changes. [Try the 50 m² Living Room example](README.md#power-diagrams)
 
 ## Prototype limits and next steps
 

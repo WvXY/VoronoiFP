@@ -8,7 +8,7 @@ import { Layers } from './Layers.tsx'
 type CanvasProps = Omit<StageProps, 'children' | 'metrics'>
 // Pan and zoom in world coordinates; a click always yields metres.
 export function StudyCanvas(props: CanvasProps) {
-  const { data, plan = data.plan, scene = data.scene, onPoint, roomPicker, hint } = props
+  const { data, plan = data.plan, scene = data.scene, onPoint, roomPicker, hint, comparison } = props
   const [zoom, setZoom] = useState(1),
     [pan, setPan] = useState({ x: 0, y: 0 }),
     [labels, show] = useState(false)
@@ -35,17 +35,52 @@ export function StudyCanvas(props: CanvasProps) {
     d.moving = true
     setPan({ x: d.origin.x + x / d.scale, y: d.origin.y + y / d.scale })
   }
-  function up(e: PointerEvent<SVGSVGElement>) {
+  function up(e: PointerEvent<SVGSVGElement>, reference: boolean) {
     const d = drag.current,
       m = e.currentTarget.getScreenCTM()
     drag.current = null
     if (!m || !d || d.moving) return
     const { x, y } = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse())
-    if (onPoint) onPoint({ x, y })
+    if (onPoint) onPoint({ x, y }, reference)
     else if (roomPicker) {
-      const id = roomAt(plan, scene, { x, y })
+      const id = roomAt(plan, reference && comparison ? comparison.scene : scene, { x, y })
       if (id >= 0 && data.plan.rooms[id]) data.selectRoom(id)
     }
+  }
+  // Both maps receive one camera, so the same drag or zoom changes both.
+  function map(reference: boolean) {
+    const other = reference ? comparison : undefined
+    const title = other?.referenceTitle ?? comparison?.currentTitle
+    const figure = (
+      <svg
+        className="study-map"
+        viewBox={`${left} ${top} ${width} ${height}`}
+        onPointerDown={down}
+        onPointerMove={move}
+        onPointerUp={(e) => up(e, reference)}
+        onPointerCancel={() => {
+          drag.current = null
+        }}
+        style={{ cursor: onPoint ? 'crosshair' : roomPicker ? 'pointer' : 'grab' }}
+        aria-label={title ?? plan.name}
+      >
+        <Layers
+          {...props}
+          scene={other?.scene ?? scene}
+          overlay={other ? other.overlay : props.overlay}
+          labels={labels}
+          size={Math.max(width, height) / 570}
+        />
+      </svg>
+    )
+    return title ? (
+      <figure>
+        <figcaption>{title}</figcaption>
+        {figure}
+      </figure>
+    ) : (
+      figure
+    )
   }
   return (
     <section className="study-canvas" aria-label="Study map">
@@ -75,20 +110,14 @@ export function StudyCanvas(props: CanvasProps) {
           <Maximize />
         </button>
       </div>
-      <svg
-        className="study-map"
-        viewBox={`${left} ${top} ${width} ${height}`}
-        onPointerDown={down}
-        onPointerMove={move}
-        onPointerUp={up}
-        onPointerCancel={() => {
-          drag.current = null
-        }}
-        style={{ cursor: onPoint ? 'crosshair' : roomPicker ? 'pointer' : 'grab' }}
-        aria-label={plan.name}
-      >
-        <Layers {...props} labels={labels} size={Math.max(width, height) / 570} />
-      </svg>
+      {comparison ? (
+        <div className="study-pair">
+          {map(true)}
+          {map(false)}
+        </div>
+      ) : (
+        map(false)
+      )}
       <p className="study-hint">{hint || 'Drag to pan. Use the toolbar to zoom or show room names.'}</p>
     </section>
   )

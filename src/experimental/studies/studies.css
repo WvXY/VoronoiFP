@@ -408,4 +408,36 @@
   fill: #e3e9eb;
 }
 
-:root[data-theme='dark'] .study-paper {fill:#e3e9eb}
+.study-pair {
+  container-type: size;
+  flex: 1;
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.study-pair figure {
+  grid-row: span 2;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 0;
+  min-width: 0;
+}
+.study-pair figcaption {
+  font-size: 12px;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+  padding: 4px 9px;
+  border-radius: 6px;
+  background: var(--floating);
+  color: var(--toolbar-text);
+}
+@container (aspect-ratio < 13 / 10) {
+  .study-pair figure {
+    grid-row: span 1;
+    grid-column: span 2;
+  }
+}
