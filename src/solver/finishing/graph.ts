@@ -5,7 +5,8 @@ import type { Edge } from './types.ts'
 // Each node has two fixed flags, in x, y order. A run joins two junctions
 // or closes back on its own start when the partition surrounds an island.
 type Run = { ids: number[]; edges: Edge[] }
-export type Graph = { nodes: Point[]; fixed: boolean[]; border: Edge[]; runs: Run[] }
+// `facades` lists the outline edges that each node lies on.
+export type Graph = { nodes: Point[]; fixed: boolean[]; facades: number[][]; border: Edge[]; runs: Run[] }
 export const axes = ['x', 'y'] as const
 
 export function trace(plan: Plan, raw: Diagram): Graph {
@@ -14,12 +15,14 @@ export function trace(plan: Plan, raw: Diagram): Graph {
     tolerance = span * 1e-8
   const nodes: Point[] = outline.slice(),
     fixed = outline.flatMap(() => [true, true])
+  const facades = outline.map((_, i) => [(i + outline.length - 1) % outline.length, i])
   const cuts = outline.map((_, i) => [i]),
     adjacent: Edge[][] = outline.map(() => [])
   function node(p: Point) {
     const found = nodes.findIndex((q) => distance(q, p) < tolerance)
     if (found >= 0) return found
     const id = nodes.length
+    const on: number[] = []
     let lockX = false,
       lockY = false
     for (let i = 0; i < outline.length; i++) {
@@ -42,6 +45,7 @@ export function trace(plan: Plan, raw: Diagram): Graph {
           return k
       }
       cuts[i].push(id)
+      on.push(i)
       // A boundary endpoint may slide along its facade, never off it.
       lockX = Math.abs(a.y - b.y) > tolerance
       lockY = Math.abs(a.x - b.x) > tolerance
@@ -49,6 +53,7 @@ export function trace(plan: Plan, raw: Diagram): Graph {
     }
     nodes.push(p)
     fixed.push(lockX, lockY)
+    facades.push(on)
     adjacent.push([])
     return id
   }
@@ -61,7 +66,7 @@ export function trace(plan: Plan, raw: Diagram): Graph {
   }
   const border = traceBorder(plan, nodes, cuts)
   const runs = traceRuns(walls, fixed, adjacent)
-  return { nodes, fixed, border, runs }
+  return { nodes, fixed, facades, border, runs }
 }
 
 // Subdivide the outline at wall endpoints and find the site on each span.

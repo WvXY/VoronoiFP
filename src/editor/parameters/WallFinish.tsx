@@ -5,6 +5,8 @@ import type { Studio } from '../../useStudio.ts'
 
 const finishes = [
   ['orthogonal', '90°', 'M2 16H14V4H26', 'Prefer horizontal and vertical walls'],
+  ['nearest', 'Nearest wall', 'M2 3L26 9M11 5.3L8 17', 'Align walls with the closest outer wall'],
+  ['mixed', 'Mixed', 'M2 16H10V9L19 3H26', 'Pick the best direction for every wall'],
   ['angled', 'Angled', 'M2 16H8L20 4H26', 'Simplify walls without snapping to axes'],
   ['curved', 'Curved', 'M2 16C15 16 13 4 26 4', 'Round bends between junctions'],
 ] as const
@@ -48,7 +50,7 @@ export function WallFinish({ studio: s }: { studio: Studio }) {
               </button>
             ))}
           </div>
-          {wallStyle !== 'orthogonal' && (
+          {(wallStyle === 'angled' || wallStyle === 'curved') && (
             <div className="finish-smoothing">
               <label htmlFor="wall-smoothing">
                 Smoothing <span>{wallSmoothness}%</span>

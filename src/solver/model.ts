@@ -14,7 +14,7 @@ export type Plan = {
 export const defaults = { area: 1, wall: 0.2, topology: 1, lloyd: 0.1, learningRate: 0.05, iterations: 250 }
 export type WallMode = 'auto' | 'paused' | 'off'
 export const defaultMergeDistance = 0.75
-export type WallStyle = 'orthogonal' | 'angled' | 'curved'
+export type WallStyle = 'orthogonal' | 'nearest' | 'mixed' | 'angled' | 'curved'
 export const defaultSmoothness = 75
 export type Settings = typeof defaults & {
   wallMode?: WallMode

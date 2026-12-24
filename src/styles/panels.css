@@ -308,18 +308,22 @@ button.icon.lock svg {
 }
 .finish-shapes {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(6, 1fr);
   gap: 4px;
   padding: 4px;
   border-radius: 9px;
   background: var(--quiet);
 }
 .finish-shapes button {
+  grid-column: span 2;
   flex-direction: column;
   padding: 6px 0;
   gap: 3px;
   font-size: 11.5px;
   color: var(--subtle);
+}
+.finish-shapes button:nth-child(n + 4) {
+  grid-column: span 3;
 }
 .finish-shapes button svg {
   width: 26px;
