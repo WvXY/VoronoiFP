@@ -17,7 +17,9 @@ The editor owns the project. Experimental reads a preview, works on temporary st
 
 ## Interactive paper guide
 
-The [guide entry](guide/index.html) mounts [Guide](src/guide/Guide.tsx) at `/guide/`, independently of the editor. [Examples](src/guide/examples.ts) supplies small diagrams with known areas and derivatives. The [optimization chapter](src/guide/Optimization.tsx) runs the browser solver in a dedicated [worker](src/guide/worker.ts). Keep the guide independent of project state and clearly separate illustrative examples from published results. [Paper references](src/shared/paper.ts) are shared with editor help.
+[Learn](src/app/Learn.tsx) watches `#learn` fragments and lazy-loads the [in-place guide](src/guide/EmbeddedGuide.tsx). A modal dialog keeps the rest of the document inert, and a shadow root isolates the lesson styles without loading a second page. The [standalone entry](guide/index.html) still mounts the same [Guide](src/guide/Guide.tsx) for existing `/guide/` links. [Chapter IDs](src/guide/chapters.ts) are shared by both routes.
+
+[Examples](src/guide/examples.ts) supplies the teaching plans. The [method comparison](src/guide/comparison.ts) uses explicit polygons and a fresh Voronoi partition of the same footprint. The [loss breakdown](src/guide/solver.ts) isolates terms with the actual evaluator. The [optimization chapter](src/guide/Optimization.tsx) runs the chosen weights in a dedicated [worker](src/guide/worker.ts). Neither mode passes the editor project into the tutorial. [Paper references](src/shared/paper.ts) are shared with editor help.
 
 ## Editor state and workers
 

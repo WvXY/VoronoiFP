@@ -3,13 +3,7 @@ import type { Studio } from '../useStudio.ts'
 
 function LearnLink() {
   return (
-    <a
-      className="guide-link"
-      href="/guide/"
-      target="_blank"
-      rel="noopener noreferrer"
-      title="Interactive paper guide (opens in a new tab)"
-    >
+    <a className="guide-link" href="#learn" title="Interactive paper guide" aria-haspopup="dialog">
       <BookOpen size={16} />
       Learn
     </a>

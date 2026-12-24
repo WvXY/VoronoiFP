@@ -6,6 +6,7 @@ import { Parameters } from '../editor/parameters/Parameters.tsx'
 import { useStudio } from '../useStudio.ts'
 import { ThemeSwitch } from '../shared/ThemeSwitch.tsx'
 import { Help } from './Help.tsx'
+import { Learn } from './Learn.tsx'
 import { HistoryButtons, MobileBar, WorkspaceSwitch, type Panel } from './Navigation.tsx'
 import { ProjectActions, ProjectMenu, type Menu } from './ProjectActions.tsx'
 import { NewPlan, RenamePlan } from './ProjectDialogs.tsx'
@@ -50,7 +51,7 @@ export function App() {
   useEffect(() => {
     if (experimental) return
     const key = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement) return
+      if (e.target instanceof HTMLInputElement || document.querySelector('dialog.learn-dialog[open]')) return
       if (e.key === 'Escape') {
         close()
         select(-1)
@@ -100,6 +101,7 @@ export function App() {
             }}
           />
         </Suspense>
+        <Learn pause={studio.pause} />
       </>
     )
 
@@ -138,6 +140,7 @@ export function App() {
           </button>
         </div>
       )}
+      <Learn pause={studio.pause} />
       {menu === 'help' && <Help close={close} />}
       {menu === 'random' && (
         <Randomize

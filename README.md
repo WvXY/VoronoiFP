@@ -26,7 +26,9 @@ Use the moon or sun in the header to switch between dark and light. The adjacent
 
 ## Interactive paper guide
 
-Choose **Learn** in the editor or go directly to `/guide/`. The five linked chapters cover nearest sites, grouping cells, changing neighbors, a gradient check and a live optimization replay. Chapters 1–2 feed their edited example into chapter 5. The [guide](guide/index.html) runs in a separate page with its own local examples and worker. It never opens or autosaves your project.
+Choose **Learn** in the editor, Experimental, or Help. The guide opens in place, pauses editor playback and leaves your workspace mounted. Use **Return** or Escape to resume editing. Link directly to `/#learn/methods` or `/#learn/loss`. Existing standalone `/guide/` bookmarks also work.
+
+The seven chapters cover nearest sites, grouping cells, changing neighbors, explicit vs. implicit representations, the four loss functions, a gradient check and optimizer replay. Your first two chapters’ layout and chapter 5’s weights feed the replay in chapter 7. Use **Inside one optimizer step** to compare the actual gradient with the Adam update. The teaching examples and their worker are independent of the saved editor project.
 
 The [Vite configuration](vite.config.ts) builds both the studio and the guide. Deploy the entire output directory, including `guide/index.html` and all hashed assets. No route rewrite or server is required beyond static hosting.
 

@@ -131,6 +131,21 @@ dialog::backdrop {
 dialog > div {
   padding: 24px;
 }
+/* Keep the workspace mounted and inert while the tutorial is open. */
+dialog.learn-dialog {
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  overscroll-behavior: contain;
+  overflow-y: auto;
+}
+dialog.learn-dialog > div {
+  padding: 0;
+}
 dialog .heading {
   margin-bottom: 20px;
 }
@@ -191,5 +206,10 @@ a {
 }
 
 :root[data-theme='dark'] dialog::backdrop,
-:root[data-theme='dark'] .scrim {background:#06090eb3}
-:root[data-theme='dark'] .toast {background:#35404c;border:var(--line)}
+:root[data-theme='dark'] .scrim {
+  background: #06090eb3;
+}
+:root[data-theme='dark'] .toast {
+  background: #35404c;
+  border: var(--line);
+}

@@ -36,7 +36,7 @@ export function Topology() {
   ]
   return (
     <Lesson
-      number={3}
+      chapter="topology"
       title="When neighbors change"
       reset={() => move(3)}
       prompt="Move A and B apart. Watch the orange wall."

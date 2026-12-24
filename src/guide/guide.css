@@ -1,4 +1,5 @@
-:root {
+:root,
+:host {
   font-family: 'Geist Variable', Arial, sans-serif;
   color: var(--text);
   background: var(--guide-background, #faf9f6);
@@ -11,7 +12,8 @@
   -webkit-font-smoothing: antialiased;
   accent-color: var(--green);
 }
-:root[data-theme='dark'] {
+:root[data-theme='dark'],
+:host([data-theme='dark']) {
   --text: #eef3f1;
   --faint: var(--subtle);
   --line: var(--border);
@@ -199,7 +201,9 @@ h1 span {
 }
 .chapters {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(7, auto);
+  overflow-x: auto;
+  scrollbar-width: thin;
   border-bottom: 1px solid var(--line);
 }
 .chapters a {
@@ -830,5 +834,190 @@ select {
   }
   .mast .theme-switch button {
     width: 30px;
+  }
+}
+
+/* The same lesson deck is used at /guide/ and inside the editor. */
+:host {
+  display: block;
+  font-size: 16px;
+  min-height: 100%;
+}
+.method-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  width: 100%;
+}
+.method-panel {
+  min-width: 0;
+  display: grid;
+  gap: 14px;
+  text-align: center;
+  align-content: start;
+}
+.method-panel h3 {
+  font-size: 15px;
+  letter-spacing: -0.4px;
+  font-weight: 620;
+}
+.method-panel svg {
+  display: block;
+  width: 100%;
+}
+.method-panel span {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--faint);
+}
+.loss-demo {
+  width: 100%;
+  display: grid;
+  gap: 17px;
+}
+.loss-demo .floor-figure {
+  max-height: 365px;
+}
+.loss-total {
+  display: grid;
+  gap: 8px;
+  padding: 13px 16px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+.loss-total > div:first-child {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.loss-total b {
+  font-weight: 560;
+}
+.loss-stack {
+  display: flex;
+  background: var(--quiet);
+  border-radius: 5px;
+  height: 10px;
+  overflow: hidden;
+}
+.loss-picker {
+  display: grid;
+  gap: 5px;
+}
+.loss-picker button {
+  justify-content: flex-start;
+  font-size: 13px;
+  gap: 9px;
+  font-weight: 525;
+}
+.loss-picker button span {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.targets {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px 10px;
+  padding: 0 4px;
+  font-size: 12.5px;
+  color: var(--faint);
+}
+.targets span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.targets b {
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  font-weight: 570;
+}
+.targets i,
+.loss-picker i {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  flex-shrink: 0;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px #0001;
+}
+.equation {
+  margin-top: 12px;
+  padding: 11px 12px;
+  color: var(--text);
+  font:
+    italic 17px/1.4 Georgia,
+    serif;
+  text-align: center;
+  background: var(--guide-callout, #eef3ee);
+  border-radius: 8px;
+}
+.terms small {
+  font-size: 12px;
+  color: var(--faint);
+  font-variant-numeric: tabular-nums;
+}
+.solver-step ol {
+  display: grid;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--faint);
+  line-height: 1.55;
+  padding-left: 18px;
+  margin-bottom: 0;
+}
+.solver-step b {
+  font-weight: 550;
+  color: var(--green);
+  font-variant-numeric: tabular-nums;
+}
+@media (min-width: 741px) and (max-width: 1000px) {
+  .method-pair {
+    grid-template-columns: 1fr;
+    gap: 16px;
+    max-width: 290px;
+  }
+  .method-panel {
+    gap: 6px;
+  }
+  .targets {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 740px) {
+  .method-pair {
+    gap: 8px;
+  }
+  .method-panel {
+    gap: 7px;
+  }
+  .method-panel h3 {
+    font-size: 13px;
+  }
+  .method-panel span {
+    font-size: 11px;
+  }
+  .targets {
+    display: none;
+  }
+  .loss-demo {
+    gap: 6px;
+  }
+  .loss-demo .floor-figure {
+    max-height: 22dvh;
+  }
+  .loss-total {
+    gap: 5px;
+    padding: 7px 10px;
+  }
+  .loss-total > div:first-child {
+    font-size: 12px;
+  }
+  .loss-stack {
+    height: 6px;
   }
 }

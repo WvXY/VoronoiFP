@@ -46,7 +46,7 @@ export function Gradient() {
   )
   return (
     <Lesson
-      number={4}
+      chapter="gradients"
       title="A gradient moves a wall"
       diagram={figure}
       prompt="Only A can move. B stays at x = 8 m."
@@ -62,6 +62,10 @@ export function Gradient() {
       <p>
         Room A needs <strong>36 m²</strong>. Its wall lies halfway between the two sites. Move A one metre to
         the right and the wall moves half a metre. The room is 6 m deep, so it gains <strong>3 m²</strong>.
+      </p>
+      <p className="aside-text">
+        The gradient tells us how fast loss changes with each coordinate. Here only x can move, so the
+        gradient is a single slope. This example isolates the area term, independent of your other weights.
       </p>
       <div className="range-field">
         <label htmlFor="site-x" className="label-line">

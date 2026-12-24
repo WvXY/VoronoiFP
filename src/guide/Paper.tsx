@@ -54,8 +54,9 @@ export function Paper() {
             partition. Recomputing that partition can change the graph without a separate wall-editing rule.
           </p>
           <p>
-            Yet the result still has polygon vertices and edges. This is what makes it possible to measure
-            room area and wall length and differentiate them with respect to the sites.
+            A level set is another implicit option: the zero contour of a scalar field describes a boundary.
+            Here the implicit rule is instead a nearest-site comparison. It produces explicit polygon vertices
+            and edges, so we can measure wall lengths and areas without sampling the entire floor on a grid.
           </p>
         </section>
         <section>
@@ -76,8 +77,8 @@ export function Paper() {
         <h3>Paper, implementation, and extensions</h3>
         <p>
           The representation and gradient-based design idea come from the paper. The diagrams, two-site
-          derivation and 120-step runs here are teaching examples using VoronoiFP’s TypeScript adaptation.
-          They are not reproduced figures or published benchmark results.
+          derivation, loss formulas and 120-step runs here are teaching examples using VoronoiFP’s TypeScript
+          adaptation. They are not reproduced figures or published benchmark results.
         </p>
         <p>
           VoronoiFP uses normalized weights, a local connectivity rule and a separate wall-finishing pass.

@@ -19,8 +19,8 @@ export function Help({ close }: { close: () => void }) {
   return (
     <Modal title="Using VoronoiFP" close={close}>
       <div className="help-text">
-        <a href="/guide/" target="_blank" rel="noopener noreferrer">
-          Learn the algorithm in five interactive chapters ↗
+        <a href="#learn" onClick={close} aria-haspopup="dialog">
+          Learn the algorithm in seven interactive chapters
         </a>
         <p>
           <b>Shape a room.</b> Click a room to change its target area, name, or color. Drag the room or a

@@ -1,10 +1,21 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { assignRoom, flipPlan, guidePlan, moveSite, nearest, site, slopeAt } from '../src/guide/examples.ts'
-import { inspect, lessonSettings, solve, steps, terms } from '../src/guide/solver.ts'
+import {
+  breakdown,
+  initialWeights,
+  inspect,
+  lessonSettings,
+  solve,
+  steps,
+  terms,
+} from '../src/guide/solver.ts'
 import { defaults, evaluate } from '../src/solver/optimize.ts'
-import { inside, distance, project } from '../src/solver/geometry.ts'
+import { area, inside, distance, project } from '../src/solver/geometry.ts'
 import { preset } from '../src/plans.ts'
+
+import { compareMethods } from '../src/guide/comparison.ts'
+import { chapterFrom, chapters, guideHash, guideOpen } from '../src/guide/chapters.ts'
 
 const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-8, `${a} vs ${b}`)
 
@@ -97,4 +108,105 @@ test('the standalone guide worker returns the selected run with no dependence on
   await import('../src/guide/worker.ts')
   self.onmessage({ data: { plan, settings } })
   assert.deepEqual(reply, solve(plan, settings))
+})
+
+test('every guide chapter works with in-app fragments and old standalone bookmarks', () => {
+  assert.equal(guideOpen('#learn'), true)
+  assert.equal(guideOpen('#learner'), false)
+  assert.equal(guideOpen(''), false)
+  assert.equal(chapterFrom('#learn'), 'sites')
+  assert.equal(chapterFrom('#learn/invalid'), 'sites')
+  assert.equal(chapters.length, 7)
+  for (const id of [...chapters.map(([key]) => key), 'top', 'paper']) {
+    for (const embedded of [false, true]) {
+      const hash = guideHash(id, embedded)
+      assert.equal(guideOpen(hash), embedded)
+      assert.equal(chapterFrom(hash), id)
+    }
+  }
+})
+
+test('explicit polygons agree with Voronoi cells on both sides of a graph edit', () => {
+  for (let d = 30; d <= 70; d++) {
+    const gap = d / 10
+    const frozen = compareMethods(gap, false),
+      changed = compareMethods(gap, true)
+    assert.equal(frozen.needsEdit, gap > 5)
+    near(
+      frozen.faces.reduce((sum, p) => sum + area(p), 0),
+      96,
+    )
+    near(frozen.explicitLength, frozen.scene.adjoining[0][1])
+    if (gap > 5) assert.deepEqual(frozen.faces, compareMethods(5, false).faces)
+    changed.faces.forEach((ring, i) => near(area(ring), changed.scene.areas[i]))
+    near(changed.explicitLength, changed.scene.adjoining[0][1] + changed.scene.adjoining[2][3])
+  }
+})
+
+test('weighted terms recover both the loss and gradient, including zero weights', () => {
+  const p = guidePlan(),
+    split = assignRoom(p, 2, 2)
+  for (const plan of [p, split])
+    for (const weights of [
+      initialWeights,
+      { area: 0, wall: 0.35, topology: 1.65, lloyd: 0.25 },
+      { area: 2, wall: 0, topology: 0, lloyd: 0 },
+    ]) {
+      const settings = lessonSettings([], weights),
+        unweighted = breakdown(plan, settings)
+      const pairs = []
+      const scene = evaluate(plan, settings, plan.xy, (i, j) => pairs.push([i, j]))
+      near(
+        unweighted.reduce((s, t) => s + t.weighted, 0),
+        scene.loss,
+      )
+      scene.grad.forEach((v, i) =>
+        near(
+          unweighted.reduce((s, t) => s + t.grad[i], 0),
+          v,
+        ),
+      )
+      for (const t of unweighted) near(t.weighted, t.raw * weights[t.key])
+      assert.equal(
+        pairs.some(([i, j]) => plan.owner[i] === plan.owner[j]),
+        plan === split,
+      )
+      near(
+        unweighted.find((t) => t.key === 'topology').raw,
+        pairs.reduce((s, [i, j]) => s + distance(site(plan, i), site(plan, j)) ** 2, 0) / scene.total,
+      )
+    }
+})
+
+test('the formulas in the guide reproduce all four normalized penalties', () => {
+  const p = guidePlan(),
+    pairs = []
+  const s = evaluate(p, defaults, p.xy, (i, j) => pairs.push([i, j]))
+  const raw = Object.fromEntries(breakdown(p, defaults).map((t) => [t.key, t.raw]))
+  const span = Math.sqrt(s.total),
+    eps = 0.0008 * span
+  const h = (t) => Math.sqrt(t * t + eps * eps) - eps
+  const target = p.rooms.reduce((n, r) => n + r.target, 0)
+  near(
+    raw.area,
+    p.rooms.length * p.rooms.reduce((n, r, i) => n + (s.areas[i] / s.total - r.target / target) ** 2, 0),
+  )
+  near(raw.wall, (0.05 / span) * s.walls.reduce((n, { a, b }) => n + h(b.x - a.x) + h(b.y - a.y), 0))
+  near(raw.lloyd, (p.owner.length / s.total ** 2) * s.cells.reduce((n, c) => n + c.moment, 0))
+  near(
+    raw.topology,
+    pairs.reduce((n, [i, j]) => n + distance(site(p, i), site(p, j)) ** 2 / s.total, 0),
+  )
+})
+
+test('turning off connectivity changes the replay rather than just hiding a score', () => {
+  const plan = guidePlan(),
+    before = structuredClone(plan)
+  const settings = lessonSettings([], { ...initialWeights, topology: 0 })
+  const frames = solve(plan, settings),
+    baseline = solve(plan, lessonSettings([]))
+  assert.deepEqual(frames[0].xy, baseline[0].xy)
+  assert.notDeepEqual(frames.at(-1).xy, baseline.at(-1).xy)
+  assert.equal(inspect(plan, settings, frames.at(-1)).linked, 3)
+  assert.deepEqual(plan, before)
 })

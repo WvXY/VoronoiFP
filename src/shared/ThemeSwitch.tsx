@@ -9,9 +9,13 @@ const system = () => 'system' as const
 const subscribe = (notify: () => void) => appearance?.subscribe(notify) ?? (() => {})
 const dark = () => document.documentElement.dataset.theme === 'dark'
 
+export function useDarkMode() {
+  return useSyncExternalStore(subscribe, dark, () => false)
+}
+
 export function ThemeSwitch() {
   const mode = useSyncExternalStore(subscribe, appearance?.get ?? system, system)
-  const isDark = useSyncExternalStore(subscribe, dark, () => false)
+  const isDark = useDarkMode()
   const action = isDark ? 'Switch to light mode' : 'Switch to dark mode'
   return (
     <div className="theme-switch" role="group" aria-label="Appearance">

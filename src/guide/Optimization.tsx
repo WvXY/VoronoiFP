@@ -5,7 +5,8 @@ import { useWorkerTask } from '../shared/useWorkerTask.ts'
 import { evaluate, type Frame, type Plan } from '../solver/optimize.ts'
 import { Figure, unit } from './Figure.tsx'
 import { Data, Lesson } from './Lesson.tsx'
-import { inspect, lessonSettings, steps, terms, type Term } from './solver.ts'
+import { initialWeights, inspect, lessonSettings, steps, terms, type Term, type Weights } from './solver.ts'
+import { SolverStep } from './SolverStep.tsx'
 import type { Job } from './worker.ts'
 
 const create = () => new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })
@@ -35,15 +36,19 @@ function Trace({ frames, cursor }: { frames: Frame[]; cursor: number }) {
   )
 }
 
-function Run({ start, reset }: { start: Plan; reset: () => void }) {
+function Run({ start, reset, weights }: { start: Plan; reset: () => void; weights: Weights }) {
   const [sample, choose] = useState(-1),
-    [off, disable] = useState<Term[]>([]),
+    [off, disable] = useState<Term[]>(() => terms.filter((t) => !weights[t.key]).map((t) => t.key)),
     [focus, explain] = useState<Term>('area')
   const [cursor, seek] = useState(0),
     [playing, play] = useState(false),
     [arrows, show] = useState(false)
   const plan = useMemo(() => (sample < 0 ? start : preset(sample)), [start, sample])
-  const job = useMemo(() => ({ plan, settings: lessonSettings(off) }), [plan, off])
+  const job = useMemo(() => {
+    const enabled = { ...weights }
+    for (const { key } of terms) if (!enabled[key]) enabled[key] = initialWeights[key]
+    return { plan, settings: lessonSettings(off, enabled) }
+  }, [plan, off, weights])
   const [result, save] = useState<{ job: Job; frames: Frame[] }>()
   const task = useWorkerTask<Job, Frame[]>(create)
   useEffect(() => {
@@ -127,7 +132,7 @@ function Run({ start, reset }: { start: Plan; reset: () => void }) {
   )
   return (
     <Lesson
-      number={5}
+      chapter="optimize"
       title="Balance the objectives"
       reset={reset}
       diagram={figure}
@@ -141,8 +146,8 @@ function Run({ start, reset }: { start: Plan; reset: () => void }) {
       }
     >
       <p>
-        The browser solver uses <strong>Adam</strong> to update site positions. Each term pushes in a
-        different direction. Switch terms to rerun from the same starting sites.
+        The solver starts with your weights from Loss functions. Toggle a term to replay the same step with a
+        different objective. Each row shows the weight and its contribution.
       </p>
       <label className="label-line">
         Example
@@ -171,7 +176,7 @@ function Run({ start, reset }: { start: Plan; reset: () => void }) {
                 disable(off.includes(key) ? off.filter((k) => k !== key) : [...off, key])
               }}
             />
-            {name}
+            {name} <small>× {job.settings[key].toFixed(2)}</small>
             <span>{energy[i].toFixed(4)}</span>
           </label>
         ))}
@@ -223,6 +228,14 @@ function Run({ start, reset }: { start: Plan; reset: () => void }) {
         <input type="checkbox" checked={arrows} onChange={(e) => show(e.target.checked)} />
         Show downhill directions
       </label>
+      <SolverStep
+        plan={plan}
+        frame={frame}
+        scene={scene}
+        next={frames?.[cursor + 1]}
+        cursor={ready ? cursor : 0}
+        settings={job.settings}
+      />
       <details>
         <summary>Reading the numbers</summary>
         <p>
@@ -240,7 +253,7 @@ function Run({ start, reset }: { start: Plan; reset: () => void }) {
   )
 }
 
-export function Optimization({ plan }: { plan: Plan }) {
+export function Optimization({ plan, weights }: { plan: Plan; weights: Weights }) {
   const [revision, restart] = useState(0)
-  return <Run key={revision} start={plan} reset={() => restart((n) => n + 1)} />
+  return <Run key={revision} start={plan} weights={weights} reset={() => restart((n) => n + 1)} />
 }

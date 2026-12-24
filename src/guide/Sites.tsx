@@ -74,7 +74,7 @@ export function Sites({ plan, change, rooms, selected, pick, reset }: Props) {
   if (rooms)
     return (
       <Lesson
-        number={2}
+        chapter="rooms"
         title="Many cells, one room"
         prompt="Select a dot, then choose its room."
         diagram={figure}
@@ -125,7 +125,7 @@ export function Sites({ plan, change, rooms, selected, pick, reset }: Props) {
     )
   return (
     <Lesson
-      number={1}
+      chapter="sites"
       title="Who owns this point?"
       prompt="Drag a dot or click the floor to move the probe."
       diagram={figure}
@@ -164,6 +164,18 @@ export function Sites({ plan, change, rooms, selected, pick, reset }: Props) {
           closest sites.
         </p>
       </div>
+      <details>
+        <summary>How does the solver build a cell?</summary>
+        <p>
+          Start with the floor outline. Against each other site, keep only the side of the perpendicular
+          bisector closer to this site. Repeated clipping gives the cell. Comparing squared distances gives
+          the same winner without a square root.
+        </p>
+        <p>
+          For a point x and site p, the score is (x₁ − p₁)² + (x₂ − p₂)². At this probe the smallest score is{' '}
+          <b>{(closest.dist ** 2).toFixed(3)} m²</b>.
+        </p>
+      </details>
       <p className="key-tip">Keyboard: focus a site and use the arrow keys. Hold Shift for larger steps.</p>
     </Lesson>
   )

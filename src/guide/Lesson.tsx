@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react'
 import { RotateCcw } from 'lucide-react'
+import { chapters, chapterNumber, type Chapter } from './chapters.ts'
 
 type Props = {
-  number: number
+  chapter: Chapter
   title: string
   prompt: string
   reset: () => void
@@ -10,9 +11,9 @@ type Props = {
   footer: ReactNode
   children: ReactNode
 }
-export function Lesson({ number, title, prompt, reset, diagram, footer, children }: Props) {
+export function Lesson({ chapter, title, prompt, reset, diagram, footer, children }: Props) {
   return (
-    <article className="lesson" aria-label={title}>
+    <article className={`lesson lesson-${chapter}`} aria-label={title}>
       <div className="diagram">
         <div className="diagram-heading">
           <span>{prompt}</span>
@@ -25,7 +26,9 @@ export function Lesson({ number, title, prompt, reset, diagram, footer, children
         <div className="figure-footer">{footer}</div>
       </div>
       <div className="lesson-copy">
-        <div className="step">CHAPTER 0{number} / 05</div>
+        <div className="step">
+          CHAPTER {chapterNumber(chapter)} / {String(chapters.length).padStart(2, '0')}
+        </div>
         <h2>{title}</h2>
         {children}
       </div>

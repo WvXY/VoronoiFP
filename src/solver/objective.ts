@@ -44,7 +44,14 @@ function pullback(
   }
 }
 
-export function evaluate(plan: Plan, settings: Settings, xy = plan.xy) {
+// Optional diagnostics let the guide draw exactly the pairs that contribute
+// to the topology term, including disconnected pieces of the same room.
+export function evaluate(
+  plan: Plan,
+  settings: Settings,
+  xy = plan.xy,
+  onAttract?: (i: number, j: number) => void,
+) {
   const { outline, rooms, owner, links } = plan,
     n = owner.length,
     m = rooms.length
@@ -134,6 +141,7 @@ export function evaluate(plan: Plan, settings: Settings, xy = plan.xy) {
           best = d
         }
       }
+    onAttract?.(i, j)
     const w = settings.topology / total
     loss += w * best
     for (const axis of [0, 1]) {
