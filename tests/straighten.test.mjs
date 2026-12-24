@@ -386,6 +386,8 @@ test('nearest-wall alignment structures irregular footprints without changing ro
     const fit = straighten(plan, raw, { wallStyle: 'nearest' })
     checkPartition(plan, raw, fit)
     assert.deepEqual({ plan, raw }, before)
+    // Aligning walls must not trade free angles for zigzags.
+    assert.ok(fit.walls.length <= straighten(plan, raw, { wallStyle: 'angled' }).walls.length)
     const amount = followed(plan, fit)
     assert.ok(amount > followed(plan, straighten(plan, raw)), `footprint ${k}`)
     share += amount / footprints.length

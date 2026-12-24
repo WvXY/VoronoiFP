@@ -30,7 +30,7 @@ export function straighten(
   }
   if (settings.wallStyle === 'nearest') return fitNearest(graph, plan, raw) ?? null
   const rect = fitOrthogonal(graph, plan, raw)
-  if (rect) return rect.layout
+  if (rect) return rect
   for (const tolerance of [0.095, 0.05, 0.02, 0.006]) {
     const walls = simplify(graph, tolerance * Math.sqrt(raw.total))
     for (const slope of [0.65, 0.33, 0.15, 0.04, -1]) {
