@@ -20,6 +20,12 @@ npm run preview
 
 `npm test` checks solver geometry, deterministic replay, project editing and storage, worker lifecycles, and experimental module behavior. `npm run build` type-checks the app and emits the static site, workers and lazy-loaded studies into `dist/`.
 
+## Interactive paper guide
+
+Choose **Learn** in the editor or go directly to `/guide/`. The five linked chapters cover nearest sites, grouping cells, changing neighbors, a gradient check and a live optimization replay. Chapters 1–2 feed their edited example into chapter 5. The [guide](guide/index.html) runs in a separate page with its own local examples and worker. It never opens or autosaves your project.
+
+The [Vite configuration](vite.config.ts) builds both the studio and the guide. Deploy the entire output directory, including `guide/index.html` and all hashed assets. No route rewrite or server is required beyond static hosting.
+
 ## Cloudflare Pages
 
 For a Git-connected **Pages** project, use the repository root, framework preset **None**, build command `npm run build`, and output directory `dist`. The Node version is pinned in `.node-version`. Alternatively, build locally and use Pages Direct Upload with the contents of `dist/`. Deploy the entire build, including `assets/`, which contains the optimizer worker. The included `_headers` enables immutable caching for content-hashed assets, not the HTML document. Serve over HTTP(S), not `file://`.

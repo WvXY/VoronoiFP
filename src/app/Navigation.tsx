@@ -1,5 +1,20 @@
-import { FlaskConical, LayoutGrid, Redo2, SlidersHorizontal, Undo2 } from 'lucide-react'
+import { BookOpen, FlaskConical, LayoutGrid, Redo2, SlidersHorizontal, Undo2 } from 'lucide-react'
 import type { Studio } from '../useStudio.ts'
+
+function LearnLink() {
+  return (
+    <a
+      className="guide-link"
+      href="/guide/"
+      target="_blank"
+      rel="noopener noreferrer"
+      title="Interactive paper guide (opens in a new tab)"
+    >
+      <BookOpen size={16} />
+      Learn
+    </a>
+  )
+}
 
 export function WorkspaceSwitch({
   experimental,
@@ -24,6 +39,7 @@ export function WorkspaceSwitch({
           <FlaskConical />
           Experimental
         </button>
+        <LearnLink />
       </nav>
     </>
   )
@@ -79,6 +95,7 @@ export function MobileBar({
         <FlaskConical />
         Experimental
       </button>
+      <LearnLink />
     </nav>
   )
 }

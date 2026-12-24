@@ -15,6 +15,10 @@ The editor owns the project. Experimental reads a preview, works on temporary st
 | Add an experimental study                     | Follow the [two-file example](src/experimental/studies/README.md#add-a-study). A complete folder registers itself without an import in the app or a central menu entry.                                                                                                                                                                                |
 | Change visual styling                         | [style.css](src/style.css) orders the editor styles in [styles](src/styles/). [Experimental](src/experimental/experimental.css) and [study](src/experimental/studies/studies.css) styles load with their workspace.                                                                                                                                    |
 
+## Interactive paper guide
+
+The [guide entry](guide/index.html) mounts [Guide](src/guide/Guide.tsx) at `/guide/`, independently of the editor. [Examples](src/guide/examples.ts) supplies small diagrams with known areas and derivatives. The [optimization chapter](src/guide/Optimization.tsx) runs the browser solver in a dedicated [worker](src/guide/worker.ts). Keep the guide independent of project state and clearly separate illustrative examples from published results. [Paper references](src/shared/paper.ts) are shared with editor help.
+
 ## Editor state and workers
 
 [useStudio.ts](src/useStudio.ts) composes draft state, the displayed scene and the edit API. The [state modules](src/editor/state/) separate project construction and finish changes, undo/redo, timeline transitions, browser persistence and playback.

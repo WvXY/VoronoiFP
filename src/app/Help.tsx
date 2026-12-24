@@ -1,13 +1,11 @@
 import { ArrowUpRight } from 'lucide-react'
 import { Modal } from '../common.tsx'
-
-const projectUrl = 'https://cgenglab.github.io/en/publication/pg24_floorplan/'
-const paperUrl = 'https://doi.org/10.2312/pg.20241296'
+import { paper, paperUrl } from '../shared/paper.ts'
 
 export function ResearchLinks() {
   return (
     <nav className="research-links" aria-label="Research">
-      <a href={projectUrl} target="_blank" rel="noopener noreferrer">
+      <a href={paper.project} target="_blank" rel="noopener noreferrer">
         Project page <ArrowUpRight size={14} aria-hidden="true" />
       </a>
       <a href={paperUrl} target="_blank" rel="noopener noreferrer">
@@ -21,6 +19,9 @@ export function Help({ close }: { close: () => void }) {
   return (
     <Modal title="Using VoronoiFP" close={close}>
       <div className="help-text">
+        <a href="/guide/" target="_blank" rel="noopener noreferrer">
+          Learn the algorithm in five interactive chapters ↗
+        </a>
         <p>
           <b>Shape a room.</b> Click a room to change its target area, name, or color. Drag the room or a
           shared wall to move its generating sites. Lock sites to keep them in place.
@@ -59,21 +60,17 @@ export function Help({ close }: { close: () => void }) {
         <small>
           Based on{' '}
           <a href={paperUrl} target="_blank" rel="noopener noreferrer">
-            Free-form Floor Plan Design using Differentiable Voronoi Diagram
+            {paper.title}
           </a>{' '}
-          by Xuanyu Wu, Kenji Tojo and Nobuyuki Umetani (Pacific Graphics 2024). Conceptual layouts only.
+          by {paper.authors.join(', ')} ({paper.venue}). Conceptual layouts only.
           <span className="citation-links">
-            <a href={projectUrl} target="_blank" rel="noopener noreferrer">
+            <a href={paper.project} target="_blank" rel="noopener noreferrer">
               Project page
             </a>
-            <a
-              href="https://www.dropbox.com/scl/fi/culi7j1v14r9ax98rfmd6/2024_pg24_floorplan.pdf?rlkey=s5xwncuybrtsj5vyphhn61u0h&amp;dl=0"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
+            <a href={paper.pdf} target="_blank" rel="noopener noreferrer">
               Paper PDF
             </a>
-            <a href="https://github.com/nobuyuki83/floor_plan" target="_blank" rel="noopener noreferrer">
+            <a href={paper.code} target="_blank" rel="noopener noreferrer">
               Original Rust code
             </a>
           </span>
