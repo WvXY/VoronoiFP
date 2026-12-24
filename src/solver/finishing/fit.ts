@@ -54,6 +54,20 @@ function align(graph: Graph, walls: Edge[], slope: number) {
   return { groups, points }
 }
 
+// Gauss-Jordan elimination. The last column of each row becomes the solution.
+export function eliminate(system: Float64Array[]) {
+  const m = system.length
+  for (let r = 0; r < m; r++) {
+    const pivot = system[r][r]
+    for (let j = r; j <= m; j++) system[r][j] /= pivot
+    for (let i = 0; i < m; i++)
+      if (i !== r) {
+        const factor = system[i][r]
+        for (let j = r; j <= m; j++) system[i][j] -= factor * system[r][j]
+      }
+  }
+}
+
 // Project area residuals onto the free coordinates of the wall graph.
 export function fit(
   graph: Graph,
@@ -101,15 +115,7 @@ export function fit(
         for (let k = 0; k < groups.length; k++) sum += jacobian[r][k] * jacobian[t][k]
         system[r][t] = system[t][r] = sum
       }
-    for (let r = 0; r < m; r++) {
-      const pivot = system[r][r]
-      for (let j = r; j <= m; j++) system[r][j] /= pivot
-      for (let i = 0; i < m; i++)
-        if (i !== r) {
-          const factor = system[i][r]
-          for (let j = r; j <= m; j++) system[i][j] -= factor * system[r][j]
-        }
-    }
+    eliminate(system)
     for (const k of active)
       for (const axis of [0, 1]) {
         const g = groups[2 * k + axis]

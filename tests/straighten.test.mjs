@@ -176,7 +176,7 @@ test('old JSON stays compatible and malformed finishing options are rejected', (
     const doc = { plan: original.plan, settings: { ...defaults, wallMode }, finished: true }
     assert.deepEqual(readPlan(JSON.stringify(doc)), doc)
   }
-  for (const wallStyle of ['orthogonal', 'angled', 'curved']) {
+  for (const wallStyle of ['orthogonal', 'nearest', 'angled', 'curved']) {
     const doc = {
       plan: original.plan,
       settings: { ...defaults, wallStyle, wallSmoothness: 85 },
@@ -320,5 +320,85 @@ test('free-angle finishes retain area, shared topology, pinned sites and SVG on 
       const restored = straighten(saved.plan, evaluate(saved.plan, saved.settings), saved.settings)
       assert.equal(restored.walls.map(wallPath).join(''), fit.walls.map(wallPath).join(''))
     }
+  }
+})
+
+function finalPlan(start) {
+  const advance = optimizer(start, defaults)
+  let frame
+  for (let step = 0; step < defaults.iterations; step++) frame = advance()
+  return planAt(start, frame)
+}
+// Length share of the walls parallel or perpendicular to some outer wall.
+function followed({ outline }, { walls }) {
+  const facades = outline.map((a, i) => {
+    const b = outline[(i + 1) % outline.length]
+    return Math.atan2(b.y - a.y, b.x - a.x)
+  })
+  const total = walls.reduce((sum, w) => sum + w.length, 0)
+  return (
+    walls.reduce((sum, { a, b, length }) => {
+      const angle = Math.atan2(b.y - a.y, b.x - a.x)
+      return sum + (facades.some((f) => Math.abs(Math.sin(2 * (angle - f))) < 1e-6) ? length : 0)
+    }, 0) / total
+  )
+}
+
+test('nearest-wall alignment follows a rotated footprint and matches 90° on an axis-aligned one', () => {
+  const plan = finalPlan(arrange(rectangle('Square on', 12, 9, 5), 3, 40)),
+    raw = evaluate(plan, defaults)
+  const square = straighten(plan, raw)
+  assert.ok(square.walls.every(axial))
+  assert.deepEqual(straighten(plan, raw, { wallStyle: 'nearest' }), square)
+  const turn = ({ x, y }) => ({ x: 6 + 0.8 * x - 0.6 * y, y: 0.6 * x + 0.8 * y })
+  const rotated = {
+    ...plan,
+    outline: plan.outline.map(turn),
+    xy: plan.owner.flatMap((_, i) => Object.values(turn({ x: plan.xy[2 * i], y: plan.xy[2 * i + 1] }))),
+  }
+  const state = evaluate(rotated, defaults),
+    fit = straighten(rotated, state, { wallStyle: 'nearest' })
+  checkPartition(rotated, state, fit)
+  assert.ok(followed(rotated, fit) > 1 - 1e-9)
+  assert.ok(!fit.walls.some(axial))
+})
+
+test('nearest-wall alignment structures irregular footprints without changing rooms', () => {
+  const footprints = [
+    [1, 3, 8, 1, 14, 5, 12, 12, 4, 13],
+    [2, 1, 12, 3, 14, 10, 7, 14, 1, 9],
+    [1, 5, 6, 1, 13, 2, 14, 9, 9, 13, 3, 12],
+  ]
+  let share = 0
+  for (const [k, xy] of footprints.entries()) {
+    const outline = Array.from({ length: xy.length / 2 }, (_, i) => ({ x: xy[2 * i], y: xy[2 * i + 1] }))
+    const base = rectangle('Irregular', 12, 10, 6),
+      scale = area(outline) / 120
+    const plan = finalPlan(
+      arrange(
+        { ...base, outline, rooms: base.rooms.map((r) => ({ ...r, target: r.target * scale })) },
+        k + 1,
+        48,
+      ),
+    )
+    const raw = evaluate(plan, defaults),
+      before = structuredClone({ plan, raw })
+    const fit = straighten(plan, raw, { wallStyle: 'nearest' })
+    checkPartition(plan, raw, fit)
+    assert.deepEqual({ plan, raw }, before)
+    const amount = followed(plan, fit)
+    assert.ok(amount > followed(plan, straighten(plan, raw)), `footprint ${k}`)
+    share += amount / footprints.length
+  }
+  assert.ok(share > 0.8, `only ${share} of the wall length follows the footprint`)
+})
+
+test('nearest-wall alignment keeps every optimized preset valid', () => {
+  for (const [i, name] of presets.entries()) {
+    const plan = finalPlan(preset(i)),
+      raw = evaluate(plan, defaults)
+    const fit = straighten(plan, raw, { wallStyle: 'nearest' })
+    assert.ok(fit, name)
+    checkPartition(plan, raw, fit)
   }
 })

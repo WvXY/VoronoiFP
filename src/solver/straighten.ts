@@ -1,6 +1,7 @@
 import { defaultSmoothness, type Diagram, type Plan, type Settings } from './optimize.ts'
 import { fit } from './finishing/fit.ts'
 import { simplify, trace } from './finishing/graph.ts'
+import { fitNearest } from './finishing/nearest.ts'
 import { fitOrthogonal } from './finishing/orthogonal.ts'
 import type { Finish } from './finishing/types.ts'
 
@@ -27,8 +28,9 @@ export function straighten(
     }
     return null
   }
+  if (settings.wallStyle === 'nearest') return fitNearest(graph, plan, raw) ?? null
   const rect = fitOrthogonal(graph, plan, raw)
-  if (rect) return rect
+  if (rect) return rect.layout
   for (const tolerance of [0.095, 0.05, 0.02, 0.006]) {
     const walls = simplify(graph, tolerance * Math.sqrt(raw.total))
     for (const slope of [0.65, 0.33, 0.15, 0.04, -1]) {

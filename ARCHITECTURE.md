@@ -65,7 +65,7 @@ The [optimization chapter](src/guide/Optimization.tsx) separates the [figure](sr
 
 [Optimization](src/solver/optimize.ts) remains the public solver entry point. `optimizer` advances constrained Adam and optionally merges sites. `recordTrajectory` includes frame zero and the final checkpoint. The opening example records only a prefix of the normal schedule; the guide and each Experimental refinement record their own full schedules. The editor worker streams batches rather than recording a second timeline.
 
-[straighten.ts](src/solver/straighten.ts) chooses a wall style and fallback order. [Finishing](src/solver/finishing/) separates graph tracing, orthogonal routing, area fitting, assembly, validation and selection. A shared wall has one geometry referenced by both faces. Finishing must preserve the outer boundary, satisfied links and area tolerances. Keep changes to finish styles independent of the loss computation.
+[straighten.ts](src/solver/straighten.ts) chooses a wall style and fallback order. [Finishing](src/solver/finishing/) separates graph tracing, orthogonal and [nearest-wall](src/solver/finishing/nearest.ts) routing, area fitting, assembly, validation and selection. A shared wall has one geometry referenced by both faces. Finishing must preserve the outer boundary, satisfied links and area tolerances. Keep changes to finish styles independent of the loss computation.
 
 ## Interactive 3D preview
 

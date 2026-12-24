@@ -96,6 +96,7 @@ function validSettings(value: unknown): value is Settings {
   if (
     wallStyle !== undefined &&
     wallStyle !== 'orthogonal' &&
+    wallStyle !== 'nearest' &&
     wallStyle !== 'angled' &&
     wallStyle !== 'curved'
   )
