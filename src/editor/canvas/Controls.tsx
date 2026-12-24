@@ -122,7 +122,7 @@ export function ViewportControls({
             stroke="currentColor"
             strokeLinejoin="round"
             strokeWidth="1.3"
-            fill="white"
+            fill="var(--surface)"
           />
           <path d="M12 2L3.5 25 12 21Z" fill="currentColor" />
         </svg>

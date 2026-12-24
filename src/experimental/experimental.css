@@ -1,7 +1,7 @@
 .lab {
-  --ink: #006b60;
-  --pale: #e5f5ef;
-  --muted: #656d75;
+  --ink: var(--active-text);
+  --pale: var(--active-soft);
+  --muted: var(--subtle);
   --pad: clamp(16px, 1.6vw, 26px);
   display: grid;
   grid-template-columns: clamp(236px, 21vw, 304px) minmax(0, 1fr) clamp(246px, 21vw, 310px);
@@ -71,16 +71,16 @@
   height: 34px;
   font-size: 13px;
   font-weight: 450;
-  border: 1px solid #dce0e2;
+  border: 1px solid var(--control-border);
   border-radius: 7px;
-  background: white;
+  background: var(--control);
   padding-inline: 8px;
   text-overflow: ellipsis;
 }
 .lab select:focus-visible,
 .lab :focus-visible,
 .workspace-switch :focus-visible {
-  outline-color: #16847a;
+  outline-color: var(--active-text);
 }
 .lab-room {
   position: relative;
@@ -106,7 +106,7 @@
   margin-left: auto;
 }
 .lab-board {
-  background: radial-gradient(#d4d9dc 0.85px, transparent 0.95px) center/20px 20px #f8f9fa;
+  background: radial-gradient(var(--grid-dot) 0.85px, transparent 0.95px) center/20px 20px var(--canvas);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -129,9 +129,9 @@
 }
 .lab .lab-legend {
   font-size: 11.5px;
-  color: #505e63;
+  color: var(--subtle);
   text-align: center;
-  background: #f8f9faed;
+  background: var(--canvas);
   padding: 2px 6px;
 }
 .lab-tray {
@@ -149,14 +149,14 @@
   flex-direction: column;
   padding: 8px 0;
   gap: 2px;
-  border: 1px solid #e1e4e6;
-  color: #474f52;
+  border: 1px solid var(--control-border);
+  color: var(--toolbar-text);
   font-size: 12px;
 }
 .lab-options button[aria-pressed='true'] {
   border-color: var(--ink);
   box-shadow: inset 0 0 0 0.5px var(--ink);
-  background: #effaf6;
+  background: var(--active-soft);
   color: var(--ink);
 }
 .lab-options svg {
@@ -200,18 +200,18 @@
 .lab-controls .lab-apply {
   padding: 0 14px;
   height: 37px;
-  border: 1px solid #d8dedf;
+  border: 1px solid var(--control-border);
   gap: 7px;
 }
 .lab-controls .lab-generate:last-child,
 .lab-controls .lab-apply {
   background: var(--ink);
   border-color: var(--ink);
-  color: white;
+  color: var(--on-active);
 }
 .lab-controls .lab-generate:last-child:hover,
 .lab-controls .lab-apply:hover {
-  background: #004e47;
+  background: var(--active-hover);
 }
 .lab-tray p {
   margin-top: 9px;
@@ -241,11 +241,11 @@
   height: 6px;
   border-radius: 4px;
   overflow: hidden;
-  background: #e5e9eb;
+  background: var(--track-bg);
 }
 .lab-meter div {
   height: 100%;
-  background: #158374;
+  background: var(--active-text);
 }
 .lab-metrics {
   display: grid;
@@ -279,13 +279,13 @@
 .lab summary span {
   margin-left: auto;
   font-size: 12px;
-  color: #555d62;
+  color: var(--subtle);
   font-variant-numeric: tabular-nums;
 }
 .lab summary svg {
   width: 16px;
   height: 16px;
-  color: #058273;
+  color: var(--active-text);
 }
 .lab summary svg:last-child {
   color: var(--muted);
@@ -298,7 +298,7 @@
   color: var(--ink);
 }
 .lab .lab-warning {
-  color: #ac421e;
+  color: var(--warning);
 }
 .lab-results button {
   width: 100%;
@@ -463,7 +463,7 @@
   color: var(--ink);
 }
 .lab-furnish-actions button:hover {
-  background: #d4efe7;
+  background: var(--soft-hover, #d4efe7);
 }
 .lab-furnish p {
   margin-top: 8px;

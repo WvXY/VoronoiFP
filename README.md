@@ -20,6 +20,10 @@ npm run preview
 
 `npm test` checks solver geometry, deterministic replay, project editing and storage, worker lifecycles, and experimental module behavior. `npm run build` type-checks the app and emits the static site, workers and lazy-loaded studies into `dist/`.
 
+## Appearance
+
+Use the moon or sun in the header to switch between dark and light. The adjacent arrow lets you choose **Use system theme** (the default), **Light**, or **Dark**. The setting is shared across the editor, Experimental, and the guide in this browser. It does not change project colors or exported drawings.
+
 ## Interactive paper guide
 
 Choose **Learn** in the editor or go directly to `/guide/`. The five linked chapters cover nearest sites, grouping cells, changing neighbors, a gradient check and a live optimization replay. Chapters 1–2 feed their edited example into chapter 5. The [guide](guide/index.html) runs in a separate page with its own local examples and worker. It never opens or autosaves your project.

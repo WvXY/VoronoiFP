@@ -131,7 +131,7 @@ export default function Evolution(s: StudyProps) {
         </>
       )}
       <h3>{`Neighbor graphs: ${new Set(pool.map(signature)).size} distinct`}</h3>
-      <svg viewBox="0 0 220 126" role="img" fill="#526064" fontSize="10">
+      <svg viewBox="0 0 220 126" role="img" fill="var(--subtle)" fontSize="10">
         <title>Openness versus curvature. Teal marks the preview.</title>
         <path d="M30 19V99H209" stroke="#b7bfc2" fill="none" />
         {caption(4, 10, 'Curvature (°/m)')}
@@ -143,7 +143,12 @@ export default function Evolution(s: StudyProps) {
         {stats.map(({ open, curve }, i) => {
           const cx = high === low ? 119 : 37 + (165 * (open - low)) / (high - low),
             cy = 93 - (71 * curve) / top
-          const point = { cx, cy, fill: active === i ? '#006b60' : '#899aa0', r: active === i ? 7 : 4 }
+          const point = {
+            cx,
+            cy,
+            fill: active === i ? 'var(--active-text)' : '#899aa0',
+            r: active === i ? 7 : 4,
+          }
           const label = `${pool[i].title} · ${percent(open)} · ${curve.toFixed(2)}°/m`
           return (
             <circle key={i} {...point} stroke="white" cursor="pointer" onClick={() => preview(i)}>

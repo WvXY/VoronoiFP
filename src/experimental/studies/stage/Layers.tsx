@@ -28,6 +28,10 @@ export function Layers({
   const entrance = !changed && entry?.span && entry.pass ? midpoint(entry.span) : undefined
   return (
     <g strokeLinejoin="round" strokeLinecap="round">
+      {/* Keep the translucent room palette readable on a dark drafting grid. */}
+      <path className="study-paper" d={path(plan.outline)} fill="none" />
+      {/* Keep the translucent room palette readable on a dark drafting grid. */}
+      <path className="study-paper" d={path(plan.outline)} fill="none"/>
       {plan.rooms.map((r, id) => (
         <path
           key={id}

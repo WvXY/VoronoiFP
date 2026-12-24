@@ -32,7 +32,10 @@ function Dimension({
 }) {
   const l = length * scale
   return (
-    <g transform={`translate(${x} ${y}) rotate(${vertical ? -90 : 0}) scale(${1 / scale})`}>
+    <g
+      className="plan-dimension"
+      transform={`translate(${x} ${y}) rotate(${vertical ? -90 : 0}) scale(${1 / scale})`}
+    >
       <path
         d={`M0 -9V-38 M${l} -9V-38 M-5 -29H${l / 2 - 32} M${l / 2 + 32} -29H${l + 5} M-4 -25l8 -8 M${l - 4} -25l8 -8`}
         fill="none"

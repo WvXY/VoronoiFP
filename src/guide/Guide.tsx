@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, ArrowUp, BookOpen } from 'lucide-react'
 import { paper } from '../shared/paper.ts'
+import { ThemeSwitch } from '../shared/ThemeSwitch.tsx'
 import { guidePlan } from './examples.ts'
 import { Gradient } from './Gradient.tsx'
 import { Optimization } from './Optimization.tsx'
@@ -58,10 +59,11 @@ export function Guide() {
             VoronoiFP
           </a>
           <span className="mast-label">Interactive guide</span>
-          <a className="paper-jump" href="#paper">
+          <a className="paper-jump" href="#paper" aria-label="The paper" title="The paper">
             <BookOpen size={16} />
             The paper
           </a>
+          <ThemeSwitch />
           <a className="solid" href="/">
             Open editor <ArrowRight size={16} />
           </a>

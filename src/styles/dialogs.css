@@ -17,12 +17,12 @@
   height: 36px;
   padding: 0 11px;
   font-weight: 470;
-  color: #404349;
+  color: var(--toolbar-text);
 }
 .popup button.active,
 .swatches .active {
-  background: #fff0e8;
-  color: #ed5b24;
+  background: var(--accent-soft);
+  color: var(--accent-text);
 }
 .popup hr {
   border: 0;
@@ -32,14 +32,14 @@
 .menu-title {
   font-size: 11px;
   padding: 6px 11px;
-  color: #8a8f95;
+  color: var(--mute);
   font-weight: 520;
 }
 .projects {
   max-height: calc(100dvh - var(--header) - 20px);
   overflow-y: auto;
   scrollbar-width: thin;
-  scrollbar-color: #dadde0 transparent;
+  scrollbar-color: var(--track-bg) transparent;
 }
 .export-menu,
 .speeds {
@@ -86,7 +86,7 @@ input[type='checkbox'] {
   width: 100%;
   margin-top: 8px;
   padding: 0 10px;
-  background: white;
+  background: var(--control);
 }
 .room-editor p,
 .modal-form p {
@@ -110,13 +110,14 @@ input[type='checkbox'] {
   border: 1px solid #3239480d;
 }
 .danger {
-  color: #bf4231;
+  color: var(--danger, #bf4231);
   height: 35px;
 }
 .danger:hover {
-  background: #fff2ef;
+  background: var(--danger-soft, #fff2ef);
 }
 dialog {
+  background: var(--surface);
   border: var(--line);
   border-radius: 16px;
   padding: 0;
@@ -141,19 +142,19 @@ dialog h2 {
   gap: 12px;
   line-height: 1.55;
   font-size: 13px;
-  color: #52575d;
+  color: var(--toolbar-text);
 }
 .help-text b {
-  color: #242629;
+  color: var(--dark);
   font-weight: 630;
 }
 .help-text small {
   border-top: var(--line);
   padding-top: 15px;
-  color: #767b82;
+  color: var(--mute);
 }
 a {
-  color: #c24917;
+  color: var(--accent-text);
 }
 .modal-form label > div {
   display: flex;
@@ -179,3 +180,16 @@ a {
   gap: 16px;
   transform: translateX(-50%);
 }
+
+:root[data-theme='dark'] dialog::backdrop,
+:root[data-theme='dark'] .scrim {
+  background: #06090eb3;
+}
+:root[data-theme='dark'] .toast {
+  background: #35404c;
+  border: var(--line);
+}
+
+:root[data-theme='dark'] dialog::backdrop,
+:root[data-theme='dark'] .scrim {background:#06090eb3}
+:root[data-theme='dark'] .toast {background:#35404c;border:var(--line)}

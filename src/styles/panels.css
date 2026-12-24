@@ -8,8 +8,8 @@ aside {
   flex-shrink: 0;
   overflow-y: auto;
   scrollbar-width: thin;
-  scrollbar-color: #dadde0 transparent;
-  background: #fff;
+  scrollbar-color: var(--track-bg) transparent;
+  background: var(--surface);
   z-index: 2;
 }
 .left {
@@ -36,7 +36,7 @@ aside {
   width: 28px;
   height: 28px;
   margin-right: -1px;
-  color: #303337;
+  color: var(--toolbar-text);
   box-shadow: 0 1px 2px #14171d07;
 }
 .count {
@@ -46,8 +46,8 @@ aside {
   border-radius: 6px;
   min-width: 22px;
   height: 21px;
-  background: #f1f2f3;
-  color: #70747b;
+  background: var(--quiet);
+  color: var(--mute);
   font-size: 12px;
   font-weight: 560;
 }
@@ -62,7 +62,7 @@ aside {
   border-radius: 8px;
 }
 .room-row:hover {
-  background: #f6f7f8;
+  background: var(--hover);
 }
 .room-row button:first-child {
   flex: 1;
@@ -89,7 +89,7 @@ aside {
 }
 .value {
   margin-left: auto;
-  color: #666b70;
+  color: var(--subtle);
   font-size: 12.5px;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0;
@@ -99,11 +99,11 @@ button.icon.lock {
   width: 23px;
   height: 27px;
   margin-left: 11px;
-  color: #adb0b5;
+  color: var(--quiet-icon, #adb0b5);
 }
 button.icon.lock:hover,
 .icon.lock.locked {
-  color: #4d5156;
+  color: var(--toolbar-text);
 }
 button.icon.lock svg {
   width: 15px;
@@ -115,7 +115,7 @@ button.icon.lock svg {
   padding-top: clamp(14px, 2.1vh, 22px);
   display: flex;
   justify-content: space-between;
-  color: #61666d;
+  color: var(--subtle);
   align-items: center;
   font-size: 13px;
   font-weight: 480;
@@ -123,7 +123,7 @@ button.icon.lock svg {
 .total strong {
   font-size: 14px;
   letter-spacing: -0.25px;
-  color: #303236;
+  color: var(--dark);
   font-weight: 630;
 }
 .connections,
@@ -135,7 +135,7 @@ button.icon.lock svg {
   display: inline-flex;
   align-items: center;
   cursor: help;
-  color: #9a9ea4;
+  color: var(--quiet-icon, #9a9ea4);
 }
 .hint svg {
   width: 14px;
@@ -176,17 +176,17 @@ button.icon.lock svg {
 }
 .graph-note {
   font-size: 12px;
-  color: #82868c;
+  color: var(--mute);
   text-align: center;
   margin-top: clamp(12px, 2.1vh, 20px);
 }
 .graph-note button {
   margin: auto;
-  color: #d9541b;
+  color: var(--accent-text);
   font-size: 12px;
 }
 .parameters .heading button.icon {
-  color: #73787e;
+  color: var(--mute);
 }
 .parameters .heading button.icon svg {
   width: 16px;
@@ -224,9 +224,9 @@ button.icon.lock svg {
 }
 .number,
 .field {
-  border: 1px solid #e1e3e6;
+  border: 1px solid var(--control-border);
   box-shadow: 0 1px 2px #13151905;
-  background: #fcfcfd;
+  background: var(--control);
   border-radius: 6px;
   height: 30px;
   font-variant-numeric: tabular-nums;
@@ -235,7 +235,7 @@ button.icon.lock svg {
   appearance: textfield;
   width: 57px;
   padding: 2px;
-  color: #32363a;
+  color: var(--dark);
   font-weight: 480;
 }
 .number::-webkit-outer-spin-button,
@@ -253,7 +253,7 @@ input[type='range'] {
   cursor: pointer;
   height: 18px;
   display: block;
-  --track: linear-gradient(to right, var(--accent) var(--progress), #e6e7ea var(--progress));
+  --track: linear-gradient(to right, var(--accent) var(--progress), var(--track-bg) var(--progress));
   --thumb: 0 0 0 1px #0001, 0 1px 3px #0002;
 }
 input[type='range']::-webkit-slider-runnable-track {
@@ -309,7 +309,7 @@ input[type='range']::-moz-range-thumb {
   height: 20px;
   border-radius: 12px;
   padding: 3px;
-  background: #cdd1d6;
+  background: var(--switch-off, #cdd1d6);
   transition: background 0.15s;
 }
 .site-merge input[role='switch']::before {
@@ -337,7 +337,7 @@ input[type='range']::-moz-range-thumb {
   height: 33px;
   padding: 0 6px;
   border: var(--line);
-  background: #fcfcfd;
+  background: var(--control);
   border-radius: 6px;
   font-size: 12.5px;
   cursor: pointer;
@@ -354,30 +354,30 @@ input[type='range']::-moz-range-thumb {
   gap: 4px;
   padding: 4px;
   border-radius: 9px;
-  background: #f2f3f4;
+  background: var(--quiet);
 }
 .finish-shapes button {
   flex-direction: column;
   padding: 6px 0;
   gap: 3px;
   font-size: 11.5px;
-  color: #626971;
+  color: var(--subtle);
 }
 .finish-shapes button svg {
   width: 26px;
   height: 19px;
 }
 .finish-shapes button:hover {
-  background: #ffffffaa;
+  background: var(--hover);
 }
 .finish-shapes button[aria-pressed='true'] {
-  background: white;
-  color: #b44215;
+  background: var(--floating);
+  color: var(--accent-text);
   box-shadow: 0 1px 3px #17212a1c;
 }
 .finish-smoothing span {
   font-weight: 450;
-  color: #626971;
+  color: var(--subtle);
   font-variant-numeric: tabular-nums;
 }
 .finish-smoothing input {
@@ -385,7 +385,7 @@ input[type='range']::-moz-range-thumb {
   margin-top: 5px;
 }
 .finish-preview {
-  color: #b44215;
+  color: var(--accent-text);
   font-size: 12px;
   padding: 5px;
 }
@@ -446,7 +446,7 @@ input[type='range']::-moz-range-thumb {
   display: flex;
   justify-content: space-between;
   font-size: 11px;
-  color: #84898f;
+  color: var(--mute);
   margin-top: 8px;
   font-variant-numeric: tabular-nums;
 }
@@ -454,6 +454,35 @@ input[type='range']::-moz-range-thumb {
   position: absolute;
   right: 0;
   top: -34px;
-  color: #686b71;
+  color: var(--subtle);
   font-size: 11px;
 }
+
+:root[data-theme='dark'] .good {
+  color: #80e1b3;
+  background: #16392d;
+}
+:root[data-theme='dark'] .bad {
+  color: var(--danger);
+  background: var(--danger-soft);
+}
+:root[data-theme='dark'] .swatches button[style] {
+  color: #21252c;
+}
+:root[data-theme='dark'] .hint::after {
+  background: #eef2f7;
+  color: #1a2028;
+}
+:root[data-theme='dark'] .swatches button {
+  border-color: var(--separator);
+}
+:root[data-theme='dark'] button:disabled {
+  opacity: 0.48;
+}
+
+:root[data-theme='dark'] .good {color:#80e1b3;background:#16392d}
+:root[data-theme='dark'] .bad {color:var(--danger);background:var(--danger-soft)}
+:root[data-theme='dark'] .swatches button[style] {color:#21252c}
+:root[data-theme='dark'] .hint::after {background:#eef2f7;color:#1a2028}
+:root[data-theme='dark'] .swatches button {border-color:var(--separator)}
+:root[data-theme='dark'] button:disabled {opacity:.48}

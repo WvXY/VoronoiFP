@@ -14,6 +14,7 @@ import {
 } from 'lucide-react'
 import departmentHall from '../../examples/department-hall.json?raw'
 import { Popover } from '../common.tsx'
+import { ThemeSwitch } from '../shared/ThemeSwitch.tsx'
 import { readPlan, save } from '../files.ts'
 import { preset, presetPreviews } from '../plans.ts'
 import type { Studio } from '../useStudio.ts'
@@ -145,6 +146,7 @@ export function ProjectActions({ studio, menu, open, close, warn }: ActionProps)
   return (
     <div className="actions">
       <ResearchLinks />
+      <ThemeSwitch />
       <button
         className="icon help"
         title="Help & shortcuts"

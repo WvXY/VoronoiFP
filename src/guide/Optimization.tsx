@@ -21,7 +21,7 @@ function Trace({ frames, cursor }: { frames: Frame[]; cursor: number }) {
       role="img"
       aria-label={`Weighted loss from ${frames[0].loss.toFixed(4)} to ${frames.at(-1)!.loss.toFixed(4)}`}
     >
-      <path d="M0 60H360M0 32H360M0 5H360" stroke="#e6e4de" strokeDasharray="3 3" />
+      <path d="M0 60H360M0 32H360M0 5H360" stroke="var(--plot-grid)" strokeDasharray="3 3" />
       <polyline
         points={frames.map((_, i) => `${x(i)},${y(i)}`).join(' ')}
         stroke="#d95c2c"
@@ -29,8 +29,8 @@ function Trace({ frames, cursor }: { frames: Frame[]; cursor: number }) {
         fill="none"
         strokeLinejoin="round"
       />
-      <path d={`M${x(cursor)} 2V60`} stroke="#34423b" />
-      <circle cx={x(cursor)} cy={y(cursor)} r="4" fill="#243f36" stroke="white" />
+      <path d={`M${x(cursor)} 2V60`} stroke="var(--text)" />
+      <circle cx={x(cursor)} cy={y(cursor)} r="4" fill="var(--text)" stroke="var(--surface)" />
     </svg>
   )
 }

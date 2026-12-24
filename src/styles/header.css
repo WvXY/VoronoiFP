@@ -5,7 +5,7 @@
   align-items: center;
   padding: 0 24px;
   position: relative;
-  background: white;
+  background: var(--surface);
   border-bottom: var(--line);
   z-index: 6;
   gap: 20px;
@@ -17,7 +17,7 @@
   font-size: 21px;
   letter-spacing: -0.9px;
   font-weight: 710;
-  color: #222428;
+  color: var(--dark);
   user-select: none;
 }
 .brand img {
@@ -41,7 +41,7 @@
   text-overflow: ellipsis;
 }
 .project svg {
-  color: #686d74;
+  color: var(--subtle);
   width: 15px;
   height: 15px;
 }
@@ -76,10 +76,10 @@
   min-height: 34px;
   white-space: nowrap;
   text-decoration: none;
-  color: #535960;
+  color: var(--toolbar-text);
 }
 .research-links a:hover {
-  color: #c24917;
+  color: var(--accent-text);
 }
 .citation-links {
   flex-wrap: wrap;
@@ -97,19 +97,19 @@
 .export {
   padding: 0 15px;
   height: 37px;
-  border: 1px solid #dfe1e4;
+  border: 1px solid var(--control-border);
   font-weight: 560;
   box-shadow: 0 1px 2px #00000008;
   border-radius: 8px;
 }
 .export {
   background: var(--dark);
-  color: #fff;
+  color: var(--surface);
   border-color: var(--dark);
   padding: 0 12px 0 15px;
 }
 .export:hover {
-  background: #404249;
+  background: var(--export-hover, #404249);
 }
 .export svg:last-child,
 .speed svg {

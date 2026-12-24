@@ -4,6 +4,7 @@ import { Canvas } from '../editor/canvas/Canvas.tsx'
 import { Rooms } from '../editor/rooms/Rooms.tsx'
 import { Parameters } from '../editor/parameters/Parameters.tsx'
 import { useStudio } from '../useStudio.ts'
+import { ThemeSwitch } from '../shared/ThemeSwitch.tsx'
 import { Help } from './Help.tsx'
 import { HistoryButtons, MobileBar, WorkspaceSwitch, type Panel } from './Navigation.tsx'
 import { ProjectActions, ProjectMenu, type Menu } from './ProjectActions.tsx'
@@ -79,6 +80,7 @@ export function App() {
         <header className="header lab-header">
           {workspace}
           <span>Independent experiments · Not part of the 2024 paper</span>
+          <ThemeSwitch />
         </header>
         <Suspense
           fallback={

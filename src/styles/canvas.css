@@ -4,8 +4,8 @@
   min-width: 0;
   flex: 1;
   overflow: hidden;
-  background-color: #f8f9fa;
-  background-image: radial-gradient(#d3d6da 0.85px, transparent 0.95px);
+  background-color: var(--canvas);
+  background-image: radial-gradient(var(--grid-dot) 0.85px, transparent 0.95px);
   user-select: none;
   isolation: isolate;
 }
@@ -17,8 +17,8 @@
 }
 .floating,
 .popup {
-  background: white;
-  border: 1px solid #e2e4e7;
+  background: var(--floating);
+  border: 1px solid var(--border);
   border-radius: 12px;
   box-shadow:
     0 3px 9px #1a25300b,
@@ -49,15 +49,15 @@
 .toolbar button.icon {
   width: 36px;
   height: 35px;
-  color: #3a3e42;
+  color: var(--toolbar-text);
 }
 .toolbar .icon:nth-child(4) svg {
   width: 20px;
   height: 20px;
 }
 .toolbar button.selected {
-  color: #ed5921;
-  background: #feede5;
+  color: var(--accent-text);
+  background: var(--accent-soft);
 }
 .toolbar .divider {
   margin: 0 3px;
@@ -67,7 +67,7 @@
   height: 35px;
   padding: 0 7px;
   gap: 6px;
-  color: #43474b;
+  color: var(--toolbar-text);
 }
 .layer-btn svg:first-child {
   width: 19px;
@@ -83,8 +83,8 @@
   white-space: nowrap;
   top: 78px;
   font-size: 12px;
-  color: #484d53;
-  background: #fffc;
+  color: var(--toolbar-text);
+  background: var(--floating);
   border: var(--line);
   border-radius: 8px;
   padding: 7px 10px;
@@ -96,7 +96,7 @@
   flex-direction: column;
   gap: 3px;
   font-size: 12px;
-  color: #41464d;
+  color: var(--toolbar-text);
   font-weight: 620;
   pointer-events: none;
 }
@@ -133,14 +133,14 @@
   bottom: 121px;
   left: 27px;
   gap: 10px;
-  color: #686d72;
+  color: var(--subtle);
   font-size: 12px;
   font-weight: 510;
   pointer-events: none;
 }
 .ruler div {
   height: 7px;
-  border: 1.5px solid #5b6065;
+  border: 1.5px solid var(--subtle);
   border-top: 0;
   position: relative;
 }
@@ -151,7 +151,7 @@
   bottom: 0;
   width: 1px;
   height: 4px;
-  background: #5b6065;
+  background: var(--subtle);
 }
 .transport {
   bottom: 24px;
@@ -167,7 +167,7 @@
 }
 .primary {
   background: var(--accent);
-  color: white;
+  color: var(--on-accent, white);
   height: 39px;
   border-radius: 8px;
   padding: 0 16px;
@@ -178,7 +178,7 @@
     0 1px 2px #a62b091a;
 }
 .primary:hover {
-  background: #e9551e;
+  background: var(--accent-hover, #e9551e);
 }
 .primary:disabled {
   background: var(--accent);
@@ -198,7 +198,7 @@
 }
 .play-tools .icon {
   width: 29px;
-  color: #53575d;
+  color: var(--toolbar-text);
 }
 .play-tools .icon svg {
   width: 17px;
@@ -219,13 +219,13 @@
   gap: 3px;
 }
 .timeline span:last-child {
-  color: #82868c;
+  color: var(--mute);
   font-weight: 450;
   font-variant-numeric: tabular-nums;
 }
 .timeline b {
   font-weight: 590;
-  color: #373a3f;
+  color: var(--dark);
 }
 .timeline input {
   margin: 5px 0 -4px;
@@ -236,9 +236,35 @@
   box-shadow: var(--thumb);
 }
 .speed {
-  background: #f6f7f8;
+  background: var(--quiet);
   height: 33px;
   min-width: 58px;
   font-size: 12px;
   padding: 0 8px;
 }
+
+/* Screen-only annotations use CSS, never theme-dependent attributes inside
+   the SVG cloned for standalone exports. */
+:root[data-theme='dark'] .plan-dimension text {
+  fill: #c5ced7;
+}
+:root[data-theme='dark'] .plan-dimension path {
+  stroke: #8e9aa9;
+}
+:root[data-theme='dark'] .floating,
+:root[data-theme='dark'] .popup {
+  box-shadow:
+    0 6px 20px #0004,
+    0 1px 3px #0003;
+}
+:root[data-theme='dark'] .north svg path:first-child {
+  fill: var(--canvas);
+}
+
+/* Screen-only annotations use CSS, never theme-dependent attributes inside
+   the SVG cloned for standalone exports. */
+:root[data-theme='dark'] .plan-dimension text {fill:#c5ced7}
+:root[data-theme='dark'] .plan-dimension path {stroke:#8e9aa9}
+:root[data-theme='dark'] .floating,
+:root[data-theme='dark'] .popup {box-shadow:0 6px 20px #0004,0 1px 3px #0003}
+:root[data-theme='dark'] .north svg path:first-child {fill:var(--canvas)}

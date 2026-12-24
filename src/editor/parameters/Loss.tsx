@@ -57,7 +57,12 @@ export function Loss({ s }: { s: Studio }) {
             </linearGradient>
           </defs>
           {[8, 41, 74, 108].map((v) => (
-            <path key={v} d={`M0 ${v} H240`} stroke="#dde0e3" strokeDasharray={v === 108 ? '0' : '3 4'} />
+            <path
+              key={v}
+              d={`M0 ${v} H240`}
+              stroke="var(--plot-grid)"
+              strokeDasharray={v === 108 ? '0' : '3 4'}
+            />
           ))}
           <polygon points={`3,108 ${points} ${x(cursor)},108`} fill="url(#loss-fill)" />
           <polyline

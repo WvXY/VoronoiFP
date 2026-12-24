@@ -1,7 +1,7 @@
 :root {
   font-family: 'Geist Variable', Arial, sans-serif;
-  color: #242628;
-  background: #fff;
+  color: var(--dark);
+  background: var(--surface);
   font-size: 14px;
   -webkit-font-smoothing: antialiased;
   font-synthesis: none;
@@ -74,7 +74,7 @@ button:disabled {
   background: none;
 }
 :focus-visible {
-  outline: 2px solid #fb8758;
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 button svg,
@@ -89,7 +89,7 @@ button.icon {
   width: 32px;
   height: 32px;
   flex-shrink: 0;
-  color: #464a50;
+  color: var(--toolbar-text);
 }
 button.icon svg {
   width: 18px;
@@ -98,7 +98,7 @@ button.icon svg {
 .divider {
   width: 1px;
   height: 22px;
-  background: #e1e3e6;
+  background: var(--separator);
   flex-shrink: 0;
   display: block;
 }

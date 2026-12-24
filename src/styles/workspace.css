@@ -8,30 +8,30 @@
   border-radius: 10px;
 }
 .workspace-switch {
-  background: #f1f3f4;
+  background: var(--quiet);
   flex-shrink: 0;
 }
 .workspace-switch button,
 .lab-layers button {
   height: 30px;
   padding: 0 11px;
-  color: #5f676e;
+  color: var(--subtle);
   gap: 6px;
   font-size: 12.5px;
 }
 .workspace-switch button[aria-pressed='true'] {
-  background: white;
+  background: var(--floating);
   color: var(--dark);
   box-shadow: 0 1px 3px #10242718;
 }
 .workspace-switch button:last-of-type svg,
 .workspace-switch button:last-of-type[aria-pressed='true'] {
-  color: #006e62;
+  color: var(--active-text);
 }
 .lab-header > span {
   margin-left: auto;
   font-size: 13px;
-  color: #646b71;
+  color: var(--subtle);
 }
 .guide-link {
   display: inline-flex;
@@ -41,7 +41,7 @@
   font-size: 12.5px;
   font-weight: 520;
   text-decoration: none;
-  color: #485451;
+  color: var(--toolbar-text);
 }
 .workspace-switch .guide-link {
   padding: 0 10px;
@@ -49,8 +49,8 @@
   border-radius: 7px;
 }
 .workspace-switch .guide-link:hover {
-  background: white;
-  color: #b44518;
+  background: var(--floating);
+  color: var(--accent-text);
 }
 .mobile-bar .guide-link,
 .mobile-bar .mobile-lab {
@@ -126,4 +126,82 @@
     padding-inline: 8px;
     gap: 8px;
   }
+}
+
+/* Leave the project title as the flexible item in the editor header. */
+.header > .relative {
+  min-width: 0;
+}
+.header .project {
+  max-width: calc(100% + 12px);
+}
+.header .history,
+.header .actions,
+.header .brand {
+  flex-shrink: 0;
+}
+@media (max-width: 1180px) {
+  .header {
+    gap: 12px;
+    padding-inline: 15px;
+  }
+  .header .actions {
+    gap: 6px;
+  }
+}
+@media (max-width: 880px) {
+  .lab-header .workspace-switch {
+    margin-right: auto;
+  }
+}
+@media (max-width: 510px) {
+  .header {
+    gap: 7px;
+    padding-inline: 9px;
+  }
+  .header .actions {
+    gap: 4px;
+  }
+  .header .theme-switch button {
+    width: 30px;
+    height: 32px;
+  }
+  .header .theme-switch label {
+    height: 32px;
+  }
+}
+@media (max-width: 380px) {
+  .lab-header .brand {
+    display: none;
+  }
+}
+@media (max-width: 335px) {
+  .header.lab-header .workspace-switch button,
+  .header.lab-header .guide-link {
+    padding-inline: 5px;
+  }
+}
+
+/* Leave the project title as the flexible item in the editor header. */
+.header > .relative { min-width: 0; }
+.header .project { max-width:calc(100% + 12px); }
+.header .history, .header .actions, .header .brand { flex-shrink:0; }
+@media (max-width: 1180px) {
+  .header { gap:12px; padding-inline:15px; }
+  .header .actions {gap:6px}
+}
+@media (max-width: 880px) {
+  .lab-header .workspace-switch { margin-right:auto; }
+}
+@media (max-width: 510px) {
+  .header {gap:7px;padding-inline:9px}
+  .header .actions {gap:4px}
+  .header .theme-switch button {width:30px;height:32px}
+  .header .theme-switch label {height:32px}
+}
+@media(max-width:380px){
+  .lab-header .brand {display:none}
+}
+@media(max-width:335px){
+  .header.lab-header .workspace-switch button,.header.lab-header .guide-link {padding-inline:5px}
 }

@@ -1,0 +1,118 @@
+/* Shared by both HTML entries. Only interface colors belong here: SVG room
+   fills, wall ink and export backgrounds are part of the plan, not the theme. */
+:root {
+  color-scheme: light;
+  --surface: #fff;
+  --floating: #fff;
+  --canvas: #f8f9fa;
+  --grid-dot: #d3d6da;
+  --control: #fcfcfd;
+  --control-border: #e1e3e6;
+  --toolbar-text: #464a50;
+  --subtle: #666b70;
+  --quiet: #f1f3f4;
+  --separator: #e1e3e6;
+  --accent-text: #b44215;
+  --accent-soft: #feede5;
+  --active-text: #006b60;
+  --active-soft: #e5f5ef;
+  --active-hover: #004e47;
+  --on-active: white;
+  --track-bg: #e6e7ea;
+  --warning: #ac421e;
+  --plot-grid: #dde0e3;
+  --focus-ring: #e87643;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --surface: #191d23;
+  --floating: #232931;
+  --canvas: #10141a;
+  --grid-dot: #39414b;
+  --control: #13171d;
+  --control-border: #46505b;
+  --toolbar-text: #e0e5ee;
+  --subtle: #b6bfc9;
+  --quiet: #282e36;
+  --separator: #3b444f;
+  --accent-text: #ffab7e;
+  --accent-soft: #472d24;
+  --active-text: #7de2ce;
+  --active-soft: #163b37;
+  --active-hover: #9af2e2;
+  --on-active: #0a2924;
+  --track-bg: #424d59;
+  --warning: #ffb28e;
+  --plot-grid: #424e58;
+  --focus-ring: #ffaf7e;
+  --on-accent: #291709;
+  --accent-hover: #ffa274;
+  --export-hover: #cbd7e2;
+  --teal-border: #36655e;
+  --soft-hover: #23524c;
+  --quiet-icon: #96a2b0;
+  --switch-off: #52606e;
+  --danger: #ff9d98;
+  --danger-soft: #442727;
+  --dark: #f1f4f8;
+  --mute: #a9b4c0;
+  --hover: #2e3640;
+  --border: #343e49;
+  --accent: #ff8953;
+}
+.theme-switch {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  border: 1px solid var(--control-border);
+  color: var(--toolbar-text);
+  border-radius: 9px;
+  background: var(--surface);
+}
+.theme-switch button,
+.theme-switch label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  height: 34px;
+  min-height: 0;
+  width: 34px;
+  border: 0;
+  border-radius: 8px 0 0 8px;
+  background: transparent;
+  color: inherit;
+}
+.theme-switch label {
+  width: 24px;
+  border-radius: 0 8px 8px 0;
+}
+.theme-switch label::before {
+  content: '';
+  position: absolute;
+  height: 15px;
+  left: 0;
+  border-left: 1px solid var(--separator);
+}
+.theme-switch label select {
+  cursor: pointer;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  min-height: 0;
+  opacity: 0;
+}
+.theme-switch button:hover:not(:disabled),
+.theme-switch label:hover {
+  background: var(--quiet);
+}
+.theme-switch label:focus-within,
+.theme-switch button:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+:root[data-theme='dark'] .theme-switch button {
+  color: #ffd08b;
+}
