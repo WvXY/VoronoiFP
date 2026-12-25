@@ -36,7 +36,7 @@ These are schematic layouts, not construction or code-compliance drawings. See [
 
 - **Use the app:** [New boundary](#start-from-a-new-boundary) · [Working with plans](#working-with-plans) · [Save and export](#save-and-export) · [Doors](#optimize-doors-with-flowportals) · [3D](#explore-in-3d) · [Keyboard shortcuts](#keyboard-shortcuts) · [Appearance](#appearance)
 - **Go further:** [Experiments in Floor plan](#try-experiments-in-floor-plan) · [Experimental workspace](#experimental-workspace-not-part-of-the-2024-paper) · [Interactive paper guide](#interactive-paper-guide) · [Solver and limitations](#solver-and-limitations)
-- **Develop:** [Run and test](#run-and-test) · [Project structure](#project-structure) · [Cloudflare Pages](#cloudflare-pages) · [Reference](#reference)
+- **Develop:** [Run and test](#run-and-test) · [Project structure](#project-structure) · [Cloudflare Pages](#cloudflare-pages) · [Reference](#reference) · [Contributing](#contributing) · [License](#license)
 
 ## Start from a new boundary
 
@@ -283,4 +283,18 @@ For a Git-connected **Pages** project, use the repository root, framework preset
 
 Xuanyu Wu, Kenji Tojo, and Nobuyuki Umetani. “[Free-form Floor Plan Design using Differentiable Voronoi Diagram](https://doi.org/10.2312/pg.20241296).” _Pacific Graphics 2024_. The Eurographics Association. DOI: `10.2312/pg.20241296`.
 
-The [upstream MIT notice](public/LICENSE.txt) and [dependency notices](public/THIRD-PARTY-NOTICES.txt) are shipped with the site.
+[CITATION.cff](CITATION.cff) has the same citation in a machine-readable form.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) to report a bug or change the code, and [SECURITY.md](SECURITY.md) to report a vulnerability privately.
+
+## License
+
+VoronoiFP is available under the [MIT License](LICENSE). Some parts have their own terms:
+
+- The original Rust implementation is by Nobuyuki Umetani, under the [MIT License](public/LICENSE.txt).
+- The triangulator in `public/flowportals/cdt.wasm` is built from CDT, under the [Mozilla Public License 2.0](public/flowportals/CDT-LICENSE.txt). Its [notice](public/flowportals/CDT-NOTICE.txt) links to the source.
+- React, Lucide and the Geist font keep the licenses in the [dependency notices](public/THIRD-PARTY-NOTICES.txt).
+
+These notices are shipped with the site.

@@ -2,6 +2,12 @@
   "name": "voronoi-fp",
   "private": true,
   "version": "1.0.0",
+  "license": "MIT",
+  "homepage": "https://voronoi-floorplan.xwu.ch/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/WvXY/VoronoiFP.git"
+  },
   "type": "module",
   "scripts": {
     "dev": "vite",
