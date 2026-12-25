@@ -2,6 +2,9 @@ import type { Point } from './geometry.ts'
 import type { Finish } from './finishing/types.ts'
 
 export type BuildingType = 'house' | 'apartment' | 'office' | 'shop' | 'hospital' | 'departmentStore'
+// Metres. The curved finish and the door initializer must reserve the same opening.
+export const departmentDoorWidth = 2.4
+export const maxDoorWidth = (buildingType?: string) => (buildingType === 'departmentStore' ? 4 : 2)
 export type Room = { name: string; icon: string; color: string; target: number; locked?: boolean }
 export type Link = [number, number]
 // Applied door centers are in metres, in the same order as the requested links.

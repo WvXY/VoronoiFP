@@ -3,6 +3,7 @@ import { building } from './building.ts'
 import type { Camera } from './camera.ts'
 import { floorTexture } from './floor.ts'
 import type { Look } from './lighting.ts'
+import type { Interior } from './interiors.ts'
 import type { Mesh } from './mesh.ts'
 import type { House, Section } from './model.ts'
 import type { RoofStyle } from './roof.ts'
@@ -22,6 +23,7 @@ export type Scene = {
   section: Section | 'Walk'
   roof: RoofStyle
   furnished: boolean
+  interior: Interior
   camera: Camera
   look: Look
 }
@@ -57,21 +59,25 @@ export function sceneRenderer(driver: Driver) {
   let size = 0
   return {
     draw(scene: Scene) {
-      const { house, section, furnished, roof, camera, look } = scene
+      const { house, section, furnished, interior, roof, camera, look } = scene
       if (
         !previous ||
         previous.house !== house ||
         previous.section !== section ||
         previous.furnished !== furnished ||
-        previous.roof !== roof
+        previous.roof !== roof ||
+        previous.interior !== interior
       ) {
-        const mesh = building(house, section, furnished, roof)
+        const mesh = building(house, section, furnished, roof, interior)
         const repaint =
           !previous ||
           previous.house !== house ||
           previous.furnished !== furnished ||
+          previous.interior !== interior ||
           covered(previous.section) !== covered(section)
-        const atlas = repaint ? floorTexture(house, section === 'Walk' ? 'Roof' : section, furnished) : null
+        const atlas = repaint
+          ? floorTexture(house, section === 'Walk' ? 'Roof' : section, furnished, interior)
+          : null
         if (atlas) size = atlas.size
         driver.load(mesh, atlas?.image ?? null, size, house.center, roof === 'Flat' ? house.roof.flatTop : -1)
         previous = scene

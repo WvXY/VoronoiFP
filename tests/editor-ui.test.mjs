@@ -73,6 +73,51 @@ test('3D is a building workspace with orbit and walk controls, not a modal', asy
   assert.match(html, /title="Active 3D renderer"/)
 })
 
+test('the FPS badge can start minimized and the furniture selector reflects the current collection', async (t) => {
+  const { RendererBadge } = await load('house/Viewport')
+  const { FurnitureStyle } = await load('house/HouseView')
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
+  t.after(() => {
+    if (original) Object.defineProperty(globalThis, 'localStorage', original)
+    else delete globalThis.localStorage
+  })
+  let stored = 'false'
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    value: { getItem: (key) => (key === 'voronoifp.fps.minimized' ? stored : null) },
+  })
+  const badge = (fps) => render(RendererBadge, { backend: 'WebGL 2', fps })
+  assert.match(badge(57), /WebGL 2.*57<\/strong> FPS.*aria-label="Minimize FPS" aria-expanded="true"/s)
+  assert.match(badge(null), /Idle.*—<\/strong> FPS/s)
+  stored = 'true'
+  assert.match(badge(57), /aria-label="Show FPS" aria-expanded="false"/)
+  assert.doesNotMatch(badge(57), /class="frame-rate"/)
+  const selector = render(FurnitureStyle, { value: 'Loft', change: assert.fail })
+  assert.match(
+    selector,
+    /aria-label="Furniture style".*Nordic.*Mid-century.*value="Loft" selected="".*Japandi/s,
+  )
+})
+
+test('department stores show wide passages and expose a larger door width range', async () => {
+  const { default: Doors } = await load('doors/Doors')
+  const { Openings } = await load('shared/drawing/Openings')
+  const plan = {
+    ...rectangle('Store', 14, 8, 2),
+    buildingType: 'departmentStore',
+    xy: [3, 4, 11, 4],
+    owner: [0, 1],
+    links: [[0, 1]],
+  }
+  const scene = evaluate(plan, defaults)
+  const drawing = render(Openings, { plan, scene, s: 0.02 })
+  assert.equal(drawing.match(/data-opening="passage"/g)?.length, 2)
+  const html = render(Doors, { plan, scene })
+  const field = html.match(/<input[^>]*aria-label="Door width \(m\)"[^>]*>/)[0]
+  assert.match(field, /max="4"/)
+  assert.match(field, /value="2.4/)
+})
+
 test('Doors renders the current openings, routing controls and actionable errors', async () => {
   const { default: Doors } = await load('doors/Doors')
   const { Openings } = await load('shared/drawing/Openings')

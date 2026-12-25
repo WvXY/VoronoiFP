@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { home, look } from '../src/house/camera.ts'
+import { frameRate } from '../src/house/frameRate.ts'
+import { furnish } from '../src/house/furnish.ts'
+import { interiorNames } from '../src/house/interiors.ts'
+import { items } from '../src/layout/catalog.ts'
 import { frameUniforms, lighting, looks, renderSize } from '../src/house/lighting.ts'
 import { mesh, vertexFloats } from '../src/house/mesh.ts'
 import { buildHouse } from '../src/house/model.ts'
@@ -24,6 +28,20 @@ function globals(t, values) {
     })
   }
 }
+
+test('FPS samples rendered intervals, forgets idle time and cancels pending updates on exit', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const samples = []
+  const meter = frameRate((rate) => samples.push(rate))
+  for (let i = 0; i <= 15; i++) meter.frame(i * 20)
+  assert.deepEqual(samples, [50])
+  t.mock.timers.tick(1000)
+  assert.deepEqual(samples, [50, null])
+  for (let i = 0; i <= 3; i++) meter.frame(5000 + i * 100)
+  meter.dispose()
+  t.mock.timers.tick(1000)
+  assert.deepEqual(samples, [50, null, 10])
+})
 
 test('GPU upload keeps opaque triangles before glass, dropping fan diagonals from the outline', () => {
   const m = mesh()
@@ -49,6 +67,31 @@ test('GPU upload keeps opaque triangles before glass, dropping fan diagonals fro
   assert.deepEqual(edges(0), [255, 255, 0])
   assert.deepEqual(edges(3), [255, 0, 255])
   for (let i = 6; i < 18; i++) assert.deepEqual(edges(i), [255, 255, 255])
+})
+
+test('each interior has distinct geometry and stays inside the same rotated collision footprints', () => {
+  const silhouettes = new Set()
+  for (const style of interiorNames) {
+    const counts = []
+    for (const [item, { w, h }] of Object.entries(items)) {
+      const m = mesh()
+      const cos = Math.cos(0.53),
+        sin = Math.sin(0.53)
+      furnish(m, { item, center: { x: 3, y: -5 }, w, h, cos, sin }, style)
+      assert.ok(m.solid.length && m.solid.every(Number.isFinite), `${style} ${item}`)
+      assert.equal(m.solid.length, m.outlines.length * vertexFloats * 3)
+      for (let i = 0; i < m.solid.length; i += vertexFloats) {
+        const x = m.solid[i] - 3,
+          y = m.solid[i + 1] + 5
+        assert.ok(Math.abs(x * cos + y * sin) <= w / 2 + 1e-7, `${style} ${item} width`)
+        assert.ok(Math.abs(y * cos - x * sin) <= h / 2 + 1e-7, `${style} ${item} depth`)
+        assert.ok(m.solid[i + 2] >= 0 && m.solid[i + 2] < 2.85)
+      }
+      counts.push(m.solid.length)
+    }
+    silhouettes.add(counts.join())
+  }
+  assert.equal(silhouettes.size, interiorNames.length)
 })
 
 test('style uniforms preserve camera, floor atlas and projection across aspect changes', () => {
@@ -201,7 +244,15 @@ test('moving and changing styles reuse uploaded geometry, floor mipmaps and cach
     errors = []
   assert.equal(preferredBackend(), 'WebGPU')
   const engine = await renderer(canvas, 'WebGPU', controller.signal, (e) => errors.push(e))
-  const scene = { house, camera, section: 'Cutaway', roof: 'Flat', furnished: true, look: 'daylight' }
+  const scene = {
+    house,
+    camera,
+    section: 'Cutaway',
+    roof: 'Flat',
+    furnished: true,
+    interior: 'Nordic',
+    look: 'daylight',
+  }
   engine.draw(scene)
   assert.equal(log.pipelines.length, 4)
   assert.equal(log.pipelines.find((p) => p.label === 'Glazing').depthStencil.depthWriteEnabled, false)
@@ -226,6 +277,11 @@ test('moving and changing styles reuse uploaded geometry, floor mipmaps and cach
   assert.equal(log.floors, 1)
   engine.draw({ ...scene, section: 'Walk' })
   assert.equal(log.floors, 2)
+  const loft = { ...scene, section: 'Walk', interior: 'Loft' }
+  engine.draw(loft)
+  engine.draw({ ...loft, camera: look(camera, 1, 0) })
+  assert.equal(log.uploads, 4)
+  assert.equal(log.floors, 3)
   lost.resolve({ message: 'adapter reset' })
   await lost.promise
   assert.match(errors[0].message, /adapter reset/)

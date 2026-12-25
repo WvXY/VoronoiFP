@@ -1,7 +1,7 @@
 import { distance, nearestOnLine, type Point } from '../solver/geometry.ts'
-import type { DoorLayout, Link, Plan } from '../solver/model.ts'
+import { departmentDoorWidth, type DoorLayout, type Link, type Plan } from '../solver/model.ts'
 import type { Layout, Wall } from '../solver/straighten.ts'
-import { facades, type Span } from './space.ts'
+import { facades, midpoint, type Span } from './space.ts'
 
 export function sharedWalls(plan: Plan, scene: Layout, [r, t]: Link) {
   return scene.walls.filter(
@@ -31,7 +31,8 @@ export function exteriorWalls(plan: Plan, scene: Layout) {
 // Schematic starting values, not code or accessibility requirements.
 export function nominalWidth({ buildingType }: Plan) {
   if (buildingType === 'hospital') return 1.35
-  if (buildingType === 'shop' || buildingType === 'departmentStore') return 1.1
+  if (buildingType === 'departmentStore') return departmentDoorWidth
+  if (buildingType === 'shop') return 1.1
   return buildingType === 'office' ? 1 : 0.87
 }
 
@@ -45,16 +46,26 @@ export function entryRoom(plan: Plan) {
       )
 }
 
-// The editor's initial entrance is on the lower facade of the entry room.
+// Stores prefer the widest frontage of the entry room, including angled sites.
+// Other plans keep the editor's traditional lower-facade entrance.
 export function defaultEntrance(plan: Plan, walls: ReturnType<typeof exteriorWalls>) {
   const entry = entryRoom(plan)
+  if (plan.buildingType === 'departmentStore') {
+    const preferred = walls.filter((wall) => wall.room === entry)
+    return (preferred.length ? preferred : walls).reduce<(typeof walls)[number] | undefined>(
+      (best, wall) => (!best || wall.span.length > best.span.length ? wall : best),
+      undefined,
+    )
+  }
   return walls.find(
     ({ room, span: { a, b, length } }) =>
       room === entry && length >= 1.6 && b.x < a.x && Math.abs(b.y - a.y) < 0.1 * length,
   )
 }
 
-export function entrancePoint({ a, b, length }: Span, width: number) {
+export function entrancePoint(span: Span, width: number, plan?: Plan) {
+  if (plan?.buildingType === 'departmentStore') return midpoint(span)
+  const { a, b, length } = span
   const ratio = length >= 3.7 ? Math.max(0.92, width / 2) / length : 0.5
   return { x: a.x + (b.x - a.x) * ratio, y: a.y + (b.y - a.y) * ratio }
 }

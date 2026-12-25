@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { ArrowLeft, Check, Columns2, Info, Play, RotateCcw, Square } from 'lucide-react'
 import { NumberBox } from '../../shared/ui/numbers.tsx'
 import { Modal } from '../../shared/ui/overlays.tsx'
-import type { DoorLayout, Plan } from '../../solver/model.ts'
+import { maxDoorWidth, type DoorLayout, type Plan } from '../../solver/model.ts'
 import type { DoorSession } from '../useDoorSession.ts'
 import { History, TraceActions } from './History.tsx'
 import { Baseline, Comparison } from './Scores.tsx'
@@ -29,7 +29,7 @@ function Parameters({ plan, parameters }: { plan: Plan; parameters: DoorSession[
             label="Door width (m)"
             value={width}
             min={0.5}
-            max={2}
+            max={maxDoorWidth(plan.buildingType)}
             step={0.01}
             digits={2}
             onChange={changeWidth}
@@ -166,6 +166,9 @@ export function Inspector({ session, plan, apply, edit }: Props) {
                 <ArrowLeft /> Back to floor plan
               </button>
             </div>
+          )}
+          {session.simplifiedCurves && !error && (
+            <p>Routes use simplified curves. Doors stay on the original straight walls.</p>
           )}
           <Content session={session} plan={plan} />
         </div>

@@ -14,6 +14,7 @@ import {
 } from 'lucide-react'
 import { buildings } from '../presets/buildings.ts'
 import type { Source } from './model.ts'
+import { defaultInterior, interiorNames, interiors, type Interior } from './interiors.ts'
 import { lighting, looks, type Look } from './lighting.ts'
 import type { RoofStyle } from './roof.ts'
 import { useHouseView } from './useHouseView.ts'
@@ -26,15 +27,47 @@ const sections = [
   ['Cutaway', Rows2],
 ] as const
 
+export function FurnitureStyle({ value, change }: { value: Interior; change: (name: Interior) => void }) {
+  const { wood, fabric, accent } = interiors[value]
+  const swatch = [wood, fabric, accent].map((color) => `#${color.toString(16).padStart(6, '0')}`)
+  return (
+    <label className="render-choice interior-choice" title="Furniture style">
+      <i
+        aria-hidden="true"
+        style={{
+          background: `linear-gradient(120deg, ${swatch[0]} 35%, ${swatch[1]} 35% 70%, ${swatch[2]} 70%)`,
+        }}
+      />
+      <select aria-label="Furniture style" value={value} onChange={(e) => change(e.target.value as Interior)}>
+        {interiorNames.map((name) => (
+          <option key={name} value={name}>
+            {name}
+          </option>
+        ))}
+      </select>
+    </label>
+  )
+}
+
 export default function BuildingView({ source, back }: { source: Source; back: () => void }) {
   const workspace = useRef<HTMLElement>(null)
   useLayoutEffect(() => {
     workspace.current?.querySelector('canvas')?.focus()
   }, [])
   const [look, chooseLook] = useState<Look>('daylight')
+  const [interior, chooseInterior] = useState<Interior>(defaultInterior)
   const { sky, horizon, ground } = lighting[look]
   const view = useHouseView(source)
   const { house, section, roof, furnished, walk, walking } = view
+  const furnitureChoice = furnished && house.pieces.length > 0 && (
+    <FurnitureStyle
+      value={interior}
+      change={(next) => {
+        chooseInterior(next)
+        if (walking) workspace.current?.querySelector('canvas')?.focus()
+      }}
+    />
+  )
   return (
     <main
       ref={workspace}
@@ -108,6 +141,7 @@ export default function BuildingView({ source, back }: { source: Source; back: (
       <section className="house-stage" style={{ background: `linear-gradient(${sky}, ${horizon} 54%)` }}>
         <Viewport
           look={look}
+          interior={interior}
           house={house}
           section={walking ? 'Walk' : section}
           roof={roof}
@@ -128,7 +162,9 @@ export default function BuildingView({ source, back }: { source: Source; back: (
         )}
       </section>
       <footer className="house-footer" style={{ background: ground }}>
-        {!walking && (
+        {walking ? (
+          furnitureChoice
+        ) : (
           <div className="house-tools floating" role="group" aria-label="Building layers">
             {sections.map(([mode, Icon]) => (
               <button key={mode} aria-pressed={section === mode} onClick={() => view.selectSection(mode)}>
@@ -161,6 +197,7 @@ export default function BuildingView({ source, back }: { source: Source; back: (
                   <Sofa />
                   <span>Furniture</span>
                 </button>
+                {furnitureChoice}
                 <button
                   title="Rearrange furniture for this preview"
                   aria-label="Rearrange furniture"

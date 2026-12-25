@@ -1,5 +1,6 @@
 import { offset, type Box } from '../layout/walkways.ts'
 import { furnish } from './furnish.ts'
+import { defaultInterior, type Interior } from './interiors.ts'
 import { mesh } from './mesh.ts'
 import { gable, type RoofStyle } from './roof.ts'
 import { part, runs, type House, type Section } from './model.ts'
@@ -10,12 +11,15 @@ export function building(
   section: Section | 'Walk',
   furnished: boolean,
   roof: RoofStyle = house.style.roof,
+  interior: Interior = defaultInterior,
 ) {
   const model = mesh()
   const { block, face, slab } = model
   const { walls, center, box, plan, style } = house
   const residential = style.floor === 'wood'
-  const storefront = plan.buildingType === 'shop' || plan.buildingType === 'departmentStore'
+  const department = plan.buildingType === 'departmentStore'
+  const storefront = plan.buildingType === 'shop' || department
+  const doorHeight = department ? 3.2 : residential ? 2.18 : 2.4
   const cut = section === 'Cutaway'
   const covered = section === 'Roof' || section === 'Walk'
   const height = cut ? 0.97 : style.ceiling
@@ -55,7 +59,7 @@ export function building(
     for (const b of runs(extended, gap)) panel(b, 0, height)
     if (gap) {
       const sill = window ? style.sill : 0,
-        lintel = window ? style.ceiling - 0.56 : residential ? 2.18 : 2.4
+        lintel = window ? style.ceiling - 0.56 : doorHeight
       const opening = part(wall, 0, 0, gap, h)
       if (sill) panel(opening, 0, sill)
       if (!cut) panel(opening, lintel, height)
@@ -104,7 +108,7 @@ export function building(
           for (const side of [-1, 1]) block(part(wall, side * 0.1, -0.065, 0.035, 0.06), 0.8, 1.4, trim)
         }
         if (covered) {
-          block(part(wall, 0, -0.66, gap + 1.15, 1.42), 2.48, 2.64, style.accent)
+          block(part(wall, 0, -0.66, gap + 1.15, 1.42), lintel + 0.08, lintel + 0.24, style.accent)
           if (plan.buildingType === 'hospital') {
             // Raised wayfinding mark above the entrance canopy.
             block(part(wall, 0, -0.12, 0.19, 0.07), 2.74, 3.38, style.accent)
@@ -145,6 +149,6 @@ export function building(
       block(part(host, 0, 0, w + 0.2, 0.18), height + 0.18, height + 0.28, 0x667681)
     }
   }
-  if (furnished) house.pieces.forEach((piece) => furnish(model, piece))
+  if (furnished) house.pieces.forEach((piece) => furnish(model, piece, interior))
   return model
 }

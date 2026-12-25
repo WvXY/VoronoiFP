@@ -70,6 +70,60 @@ test('rearranging one room changes the placement deterministically and preserves
   }
 })
 
+test('lounge seats face the coffee table, including a side return in a shallow rotated room', () => {
+  for (const height of [5, 3]) {
+    const { space } = suite(height, Math.PI / 7)
+    const set = ['sofa', 'coffee', 'armchair', 'shelf']
+    const { pieces } = furnish(space, set, [], 1, 0.35, 0.75)
+    const [sofa, table, chair] = pieces
+    assert.ok(pieces.every(Boolean))
+    for (const seat of [sofa, chair]) {
+      const dx = table.center.x - seat.center.x,
+        dy = table.center.y - seat.center.y
+      assert.ok(dy * seat.cos - dx * seat.sin > seat.h / 2)
+      assert.ok(Math.abs(dx * seat.cos + dy * seat.sin) < 0.25)
+    }
+    if (height === 3) assert.ok(Math.abs(sofa.cos * chair.cos + sofa.sin * chair.sin) < 1e-7)
+  }
+})
+
+test('a dining pair sits opposite; extra chairs face in from the ends', () => {
+  const { space } = suite()
+  for (const count of [2, 6]) {
+    const [table, ...chairs] = furnish(
+      space,
+      ['utensils', ...Array(count).fill('chair')],
+      [],
+      1,
+      0.35,
+      0.75,
+    ).pieces
+    assert.ok(chairs.every(Boolean))
+    const ends = chairs.filter((c) => Math.abs(c.cos * table.cos + c.sin * table.sin) < 1e-7)
+    assert.equal(ends.length, count === 2 ? 0 : 2)
+    for (const c of chairs) {
+      const edge = offset(c, 0, c.h / 2 + 0.35)
+      const dx = edge.x - table.center.x,
+        dy = edge.y - table.center.y
+      assert.ok(Math.abs(dx * table.cos + dy * table.sin) <= table.w / 2 + 1e-7)
+      assert.ok(Math.abs(dy * table.cos - dx * table.sin) <= table.h / 2 + 1e-7)
+      assert.ok(fits(space, { ...c, center: offset(c, 0, -0.6) }))
+    }
+    if (count === 2) assert.ok(chairs[0].cos * chairs[1].cos + chairs[0].sin * chairs[1].sin < -0.99)
+  }
+})
+
+test('a kitchen groups appliances and faces the island across a working aisle', () => {
+  const { space } = suite(5, Math.PI / 6)
+  const [counter, island, fridge] = furnish(space, ['counter', 'cooking', 'fridge'], [], 1, 0.35, 0.75).pieces
+  assert.ok(counter.cos * island.cos + counter.sin * island.sin < -0.99)
+  assert.ok(counter.cos * fridge.cos + counter.sin * fridge.sin > 0.99)
+  const depth = (p) =>
+    (p.center.y - counter.center.y) * counter.cos - (p.center.x - counter.center.x) * counter.sin
+  assert.ok(Math.abs(depth(island) - (counter.h + island.h) / 2 - 1) < 1e-7)
+  assert.ok(Math.abs(depth(fridge) - (fridge.h - counter.h) / 2) < 1e-7)
+})
+
 test('a through route detours around an obstacle, and a narrow corridor stays unfurnished', () => {
   function testRoom(h) {
     const { space, doors } = suite(h),
@@ -139,7 +193,7 @@ test('all suggested pieces in Modern House and Department Hall respect walls, ga
         assert.ok(!room.pieces.slice(0, i).some((b) => overlap(p, b, brief.clearance)))
       })
     }
-    const tooWide = assess(plan, scene, { ...brief, aisle: 1.2 })
+    const tooWide = assess(plan, scene, { ...brief, aisle: brief.door + 0.2 })
     assert.ok(tooWide.score > report.score)
     assert.ok(tooWide.checks.some((c) => c.group === 'Walkways' && !c.pass))
   }

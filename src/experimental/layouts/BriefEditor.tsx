@@ -3,7 +3,7 @@ import { ConnectionGraph } from '../../shared/ui/ConnectionGraph.tsx'
 import { setRoom } from '../../layout/rooms.ts'
 import type { LayoutViews } from './useLayoutViews.ts'
 import { NumberBox } from '../../shared/ui/numbers.tsx'
-import type { Plan } from '../../solver/optimize.ts'
+import { maxDoorWidth, type Plan } from '../../solver/model.ts'
 import type { Brief, Report, Rule } from '../../layout/checks.ts'
 import { items, maxItems, suggested, type Item } from '../../layout/furniture.ts'
 
@@ -38,7 +38,7 @@ export function BriefEditor({
     </option>
   ))
   const lengths = [
-    ['door', 'Door span', 0.95, 3],
+    ['door', 'Door span', 0.95, Math.max(3, maxDoorWidth(plan.buildingType))],
     ['width', 'Clear square', 0.5, 8],
     ['clearance', 'Furniture gap', 0, 2],
     ['aisle', 'Walkway width', 0.5, 2],

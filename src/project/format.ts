@@ -1,6 +1,6 @@
 import { area, distance, project, validOutline, type Point } from '../solver/geometry.ts'
 import { limits, settingsIssue } from '../solver/limits.ts'
-import type { Plan, Room, Settings } from '../solver/model.ts'
+import { maxDoorWidth, type Plan, type Room, type Settings } from '../solver/model.ts'
 import { siteAt } from '../solver/sites.ts'
 import { icons } from '../presets/rooms.ts'
 import { buildings } from '../presets/buildings.ts'
@@ -86,7 +86,7 @@ export function validPlan(value: unknown): value is Plan {
     (!record(layout) ||
       !validPoint(layout.entrance) ||
       typeof layout.width !== 'number' ||
-      !(layout.width >= 0.5 && layout.width <= 2) ||
+      !(layout.width >= 0.5 && layout.width <= maxDoorWidth(buildingType)) ||
       !Array.isArray(layout.centers) ||
       layout.centers.length !== links.length ||
       !layout.centers.every(validPoint))

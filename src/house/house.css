@@ -98,15 +98,37 @@
   position: absolute;
   right: 20px;
   top: 18px;
-  padding: 6px 10px;
+  display: flex;
+  align-items: center;
   color: var(--toolbar-text);
   font-size: 11px;
   font-weight: 570;
   letter-spacing: 0.02em;
-  background: var(--floating);
-  border: var(--line);
   border-radius: 20px;
-  pointer-events: none;
+  overflow: hidden;
+}
+.render-device [role='status'] {
+  padding: 7px 10px;
+}
+.frame-rate {
+  border-left: 1px solid var(--separator);
+  padding-inline: 6px 1px;
+  font-variant-numeric: tabular-nums;
+}
+.frame-rate strong {
+  display: inline-block;
+  min-width: 3ch;
+  text-align: right;
+  font-size: 13px;
+}
+.render-device button {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  padding: 0;
+}
+.render-device button:focus-visible {
+  outline-offset: -3px;
 }
 .building-view[data-look='blueprint'] #house-hint {
   color: #c8e5ff;
@@ -161,8 +183,8 @@
 .house-tools {
   padding: 5px;
   max-width: 100%;
-  overflow-x: auto;
-  scrollbar-width: thin;
+  flex-wrap: wrap;
+  justify-content: center;
 }
 .house-tools button[aria-pressed='true'] {
   color: var(--active-text);
@@ -291,6 +313,14 @@
     bottom: 12px;
   }
 }
+@media (max-width: 710px) {
+  .house-tools button span {
+    display: none;
+  }
+  .house-tools button {
+    padding-inline: 7px;
+  }
+}
 @media (max-width: 560px) {
   .house-header {
     grid-template-columns: 1fr auto;
@@ -303,8 +333,7 @@
     padding-right: 3px;
   }
   .house-title,
-  .roof-choice span,
-  .house-tools button span {
+  .roof-choice span {
     display: none;
   }
   .house-footer {
@@ -328,6 +357,10 @@
     font-size: 12px;
     padding-inline: 2px;
   }
+  .house-tools:has(.interior-choice) .divider {
+    width: 100%;
+    height: 1px;
+  }
   .house-tools button:nth-child(-n + 3) svg {
     display: none;
   }
@@ -336,6 +369,12 @@
   }
 }
 @media (max-width: 360px) {
+  .house-map {
+    width: 124px;
+  }
+  .render-device [role='status'] {
+    padding-inline: 6px;
+  }
   .render-choice i {
     display: none;
   }
@@ -370,13 +409,14 @@
   }
   .render-device {
     top: 8px;
-    left: 10px;
-    right: auto;
   }
   .house-map {
     top: 8px;
-    left: auto;
-    right: 10px;
     width: 135px;
+  }
+  .house-pad {
+    left: auto;
+    right: 12px;
+    bottom: 6px;
   }
 }

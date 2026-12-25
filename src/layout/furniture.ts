@@ -1,7 +1,7 @@
 import { random } from '../solver/seeding.ts'
 import { distance } from '../solver/geometry.ts'
 import { items, type Item } from './catalog.ts'
-import type { Space, Span } from './space.ts'
+import { midpoint, type Space, type Span } from './space.ts'
 import { along, fits, landing, offset, overlap, routes, type Box } from './walkways.ts'
 
 export { items, maxItems, suggested, type Item } from './catalog.ts'
@@ -10,35 +10,84 @@ export type Placement = Box & { item: Item }
 type Candidate = Placement & { quality: number }
 type Layout = { pieces: (Placement | null)[]; score: number }
 
+// Prefer room for an occupant, an open cabinet or a pulled-out chair. These
+// zones can share floor space; unlike a footprint they are not hard obstacles.
+const workingDepth: Partial<Record<Item, number>> = {
+  wardrobe: 0.8,
+  fridge: 0.8,
+  shelf: 0.75,
+  counter: 0.85,
+  sink: 0.7,
+  toilet: 0.65,
+  washer: 0.75,
+  bench: 0.55,
+  sofa: 0.45,
+  armchair: 0.45,
+  chair: -0.6,
+}
+function workZone(p: Placement): Box | undefined {
+  const depth = workingDepth[p.item]
+  if (!depth) return
+  return { ...p, center: offset(p, 0, (Math.sign(depth) * p.h + depth) / 2), h: Math.abs(depth) }
+}
+
 // Generate useful relative positions rather than relying on a grid to happen
 // to put a nightstand by a pillow or a chair in front of the desk.
 function companions(
   item: Item,
   placed: Placement[],
   gap: number,
+  seats: number,
   offer: (box: Placement, quality: number) => void,
 ) {
   const { w, h } = items[item]
   for (const anchor of placed) {
-    function add(x: number, y: number, reverse = false) {
-      const sign = reverse ? -1 : 1
-      offer({ center: offset(anchor, x, y), w, h, item, cos: sign * anchor.cos, sin: sign * anchor.sin }, 3)
+    // Quarter turns in the anchor's local frame also work on diagonal walls.
+    function add(x: number, y: number, turn = 0, quality = 3) {
+      const { cos, sin } = anchor
+      const axis =
+        turn === 0
+          ? { cos, sin }
+          : turn === 2
+            ? { cos: -cos, sin: -sin }
+            : { cos: -turn * sin, sin: turn * cos }
+      offer({ center: offset(anchor, x, y), w, h, item, ...axis }, quality)
     }
     const front = (anchor.h + h) / 2 + gap
-    if (item === 'nightstand' && anchor.item === 'bed') {
+    const end = (anchor.w + h) / 2 + gap
+    const sameWall =
+      (item === 'nightstand' && anchor.item === 'bed') ||
+      (item === 'fridge' && anchor.item === 'counter') ||
+      (item === 'sink' && anchor.item === 'bath') ||
+      (item === 'toilet' && anchor.item === 'sink') ||
+      (item === anchor.item && ['desk', 'shelf', 'bench'].includes(item))
+    if (sameWall) {
       for (const side of [-1, 1]) add(side * ((anchor.w + w) / 2 + gap), (h - anchor.h) / 2)
     }
-    if (item === 'coffee' && (anchor.item === 'sofa' || anchor.item === 'armchair')) add(0, front + 0.1)
-    if (item === 'cooking' && anchor.item === 'counter') add(0, front + Math.max(0, 1 - gap))
-    if (item === 'chair' && (anchor.item === 'desk' || anchor.item === 'serviceDesk')) add(0, front, true)
-    if (item === 'chair' && anchor.item === 'meetingTable') {
-      for (const side of [-1, 1]) for (const x of [-0.82, 0, 0.82]) add(x, side * front, side > 0)
+    const reach = Math.max(0, 0.45 - gap)
+    if (item === 'coffee' && ['sofa', 'armchair', 'bench'].includes(anchor.item)) add(0, front + reach)
+    if (item === 'armchair' && anchor.item === 'coffee') {
+      add(0, front + reach, 2)
+      for (const side of [-1, 1]) {
+        add(side * (end + reach), 0, side)
+        add(side * (end + reach), 0.22, side)
+      }
+    }
+    if (item === 'cooking' && anchor.item === 'counter') {
+      const across = front + Math.max(0, 1 - gap)
+      add(0, across, 2)
+      // Flush either end of the island to leave a wider route past the other.
+      for (const side of [-1, 1]) add((side * (anchor.w - w)) / 2, across, 2, 2.7)
+    }
+    if (item === 'chair' && (anchor.item === 'desk' || anchor.item === 'serviceDesk')) add(0, front, 2)
+    if (item === 'chair' && (anchor.item === 'utensils' || anchor.item === 'meetingTable')) {
+      const row = seats <= 2 ? [0] : anchor.item === 'meetingTable' ? [-0.82, 0, 0.82] : [-0.46, 0.46]
+      for (const x of row) for (const side of [-1, 1]) add(x, side * front, side > 0 ? 2 : 0)
+      // Seat the ends if the long sides are tight, or for a larger party.
+      for (const side of [-1, 1]) add(side * end, 0, side, 2.75)
     }
     if (item === 'careBed' && anchor.item === 'careBed') {
       for (const side of [-1, 1]) add(side * (w + Math.max(1.1, gap)), 0)
-    }
-    if (item === 'chair' && anchor.item === 'utensils') {
-      for (const side of [-1, 1]) for (const x of [-0.46, 0.46]) add(x, side * front, side > 0)
     }
     if (item === 'display' && anchor.item === 'display') {
       for (const side of [-1, 1]) {
@@ -59,6 +108,16 @@ export function furnish(
   variant = 0,
 ) {
   const gates = openings.map((span) => landing(space, span, door))
+  const seats = requested.filter((item) => item === 'chair').length
+  // Keep the direct approach attractive, but allow detours: routes() still
+  // validates the actual aisle around a candidate arrangement.
+  const approaches = gates.slice(1).flatMap(({ center: b }) => {
+    const a = gates[0].center,
+      w = distance(a, b)
+    return w < 1e-7
+      ? []
+      : [{ center: midpoint({ a, b }), w, h: aisle, cos: (b.x - a.x) / w, sin: (b.y - a.y) / w }]
+  })
   const walls = space.borders
     .filter((e) => e.length > 0.4)
     .sort((a, b) => b.length - a.length)
@@ -70,6 +129,12 @@ export function furnish(
   function allowed(p: Placement) {
     return !gates.some((g) => overlap(p, g)) && fits(space, p, gap)
   }
+  function candidate(p: Placement, quality: number) {
+    const zone = workZone(p)
+    if (zone && !fits(space, zone)) quality -= 0.85
+    if (approaches.some((path) => overlap(path, p))) quality -= 0.65
+    return { ...p, quality }
+  }
   const candidates = new Map<Item, Candidate[]>()
   function options(item: Item) {
     const cached = candidates.get(item)
@@ -79,12 +144,14 @@ export function furnish(
     const central = ['cooking', 'utensils', 'coffee', 'display', 'meetingTable', 'serviceDesk'].includes(item)
     function add(p: Box, quality: number) {
       const b = { ...p, item, w, h }
-      if (allowed(b)) result.push({ ...b, quality: quality + (variant ? rand() * 0.8 : 0) })
+      if (allowed(b)) result.push(candidate(b, quality + (variant ? rand() * 0.8 : 0)))
     }
     for (const { frame, exterior } of walls) {
       const end = (frame.w - w) / 2 - gap
       if (end < 0) continue
-      const bonus = exterior && item === 'desk' ? 0.8 : 0
+      // Favor daylight for desks and solid walls for tall storage.
+      const tall = item === 'wardrobe' || item === 'shelf' || item === 'fridge'
+      const bonus = exterior && frame.w > 1.9 ? (item === 'desk' ? 0.8 : tall ? -0.7 : 0) : 0
       for (const t of [0, -1, 1, -0.5, 0.5]) {
         add(
           { ...frame, center: offset(frame, t * end, h / 2 + gap) },
@@ -112,6 +179,29 @@ export function furnish(
     candidates.set(item, result)
     return result
   }
+  function choices(item: Item, placed: Placement[], limit: number) {
+    const relative: Candidate[] = []
+    companions(item, placed, gap, seats, (p, quality) => {
+      if (allowed(p)) relative.push(candidate(p, quality))
+    })
+    const zones = placed.map(workZone)
+    const picked: Candidate[] = []
+    // Keep distinct starting positions in the beam instead of using all its
+    // slots on tiny shifts of the same wide counter or bed.
+    const spacing = Math.max(0.22, items[item].w * 0.15)
+    for (const p of [...relative, ...options(item)]) {
+      if (
+        placed.some((b) => overlap(p, b, gap)) ||
+        picked.some((b) => distance(p.center, b.center) < spacing && p.cos * b.cos + p.sin * b.sin > 0.98)
+      )
+        continue
+      const zone = workZone(p)
+      const blocked = zones.some((z) => z && overlap(p, z)) || (zone && placed.some((b) => overlap(zone, b)))
+      picked.push(blocked ? { ...p, quality: p.quality - 1 } : p)
+      if (picked.length === limit) break
+    }
+    return picked.sort((a, b) => b.quality - a.quality)
+  }
   // Keep multiple partial arrangements. The locally best bed position may
   // leave no space for its second nightstand, while another fits the full set.
   let beam: Layout[] = [{ pieces: [], score: 0 }]
@@ -119,22 +209,8 @@ export function furnish(
     const next: Layout[] = []
     for (const state of beam) {
       const placed = state.pieces.filter((p): p is Placement => !!p)
-      const relative: Candidate[] = []
-      companions(item, placed, gap, (p, quality) => {
-        if (allowed(p)) relative.push({ ...p, quality })
-      })
-      const picked: Placement[] = []
-      for (const p of [...relative, ...options(item)]) {
-        if (
-          placed.some((b) => overlap(p, b, gap)) ||
-          picked.some(
-            (b) => distance(p.center, b.center) < 0.22 && Math.abs(p.cos * b.cos + p.sin * b.sin) > 0.98,
-          )
-        )
-          continue
-        picked.push(p)
+      for (const p of choices(item, placed, 10).slice(0, 5)) {
         next.push({ pieces: [...state.pieces, p], score: state.score + (index === 0 ? 30 : 12) + p.quality })
-        if (picked.length === 5) break
       }
       next.push({ pieces: [...state.pieces, null], score: state.score })
     }
@@ -160,10 +236,11 @@ export function furnish(
   // Repack around the route when a whole group blocks the doors. Keep useful
   // pieces even if an earlier, larger one won't fit anywhere along the aisle.
   const pieces: Layout['pieces'] = []
-  for (const [i, item] of requested.entries()) {
-    const optionsForItem = [original[i], ...options(item).slice(0, 12)]
-    const found = optionsForItem.find((p) => {
-      if (!p || pieces.some((b) => b && overlap(p, b, gap))) return false
+  for (const item of requested) {
+    // A detour can move the anchor: regenerate chair/seat positions against
+    // the new table or sofa instead of reusing stale companion coordinates.
+    const placed = pieces.filter((p): p is Placement => !!p)
+    const found = choices(item, placed, 12).find((p) => {
       const next = pathsFor([...pieces, p])
       if (!next) return false
       paths = next

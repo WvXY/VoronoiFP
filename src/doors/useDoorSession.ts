@@ -113,6 +113,7 @@ export function useDoorSession(plan: Plan, scene: Layout, visible: boolean) {
   const phase = comparison ? 'comparison' : active ? 'trace' : 'setup'
   return {
     parameters,
+    simplifiedCurves: !!problem?.chords.length,
     layout,
     before,
     trace,

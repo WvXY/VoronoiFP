@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type Poi
 import { distance, type Point } from '../solver/geometry.ts'
 import { look, pan, zoom, type Camera } from './camera.ts'
 import { fallback, preferredBackend, renderer, type Backend, type Scene } from './render.ts'
+import { frameRate } from './frameRate.ts'
 
 export type ViewportProps = Scene & {
   change: (camera: Camera) => void
@@ -14,6 +15,7 @@ function useScene(props: ViewportProps) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const [backend, switchTo] = useState<Backend>(preferredBackend)
   const [ready, show] = useState(false)
+  const [fps, setFps] = useState<number | null>(null)
   const [error, warn] = useState('')
   const latest = useRef<Scene>(props)
   const invalidate = useRef<(() => void) | null>(null)
@@ -21,7 +23,7 @@ function useScene(props: ViewportProps) {
   useLayoutEffect(() => {
     latest.current = props
     invalidate.current?.()
-  }, [props.camera, props.house, props.section, props.furnished, props.roof, props.look])
+  }, [props.camera, props.house, props.section, props.furnished, props.interior, props.roof, props.look])
 
   useLayoutEffect(() => {
     const element = canvas.current!
@@ -31,6 +33,7 @@ function useScene(props: ViewportProps) {
     let engine: Awaited<ReturnType<typeof renderer>> | undefined
     let frame = 0
     let firstFrame = true
+    const meter = frameRate(setFps)
     function fail(e: unknown) {
       if (signal.aborted) return
       controller.abort()
@@ -38,6 +41,7 @@ function useScene(props: ViewportProps) {
       if (next) {
         refocus.current = element === document.activeElement
         show(false)
+        setFps(null)
         switchTo(next)
       } else warn(e instanceof Error ? e.message : '3D rendering is unavailable.')
     }
@@ -46,6 +50,7 @@ function useScene(props: ViewportProps) {
       if (signal.aborted || !engine) return
       try {
         engine.draw(latest.current)
+        meter.frame(performance.now())
         if (firstFrame) {
           firstFrame = false
           show(true)
@@ -74,10 +79,11 @@ function useScene(props: ViewportProps) {
       invalidate.current = null
       observer.disconnect()
       cancelAnimationFrame(frame)
+      meter.dispose()
       engine?.dispose()
     }
   }, [backend, resize])
-  return { canvas, latest, backend, ready, error }
+  return { canvas, latest, backend, ready, error, fps }
 }
 
 function point(e: PointerEvent) {
@@ -85,7 +91,7 @@ function point(e: PointerEvent) {
 }
 
 export function useViewport(props: ViewportProps) {
-  const { canvas, latest, backend, ready, error } = useScene(props)
+  const { canvas, latest, backend, ready, error, fps } = useScene(props)
   const { camera, change, limit } = props
   const pointers = useRef(new Map<number, Point>()).current
   useEffect(() => {
@@ -128,6 +134,7 @@ export function useViewport(props: ViewportProps) {
     backend,
     ready,
     error,
+    fps,
     gestures: {
       onPointerDown: start,
       onContextMenu: (e: MouseEvent) => e.preventDefault(),

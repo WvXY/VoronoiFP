@@ -1,4 +1,5 @@
 import type { flowProblem } from './adapter.ts'
+import { protectCurves } from './curveRouting.ts'
 import { buildFloor } from './flowportals/floor.ts'
 import { optimize, prepare, settings } from './flowportals/optimizer.ts'
 import type { Frame, Point, Settings, Triangulate, View } from './flowportals/types.ts'
@@ -29,6 +30,7 @@ export function* search({ problem, options, run }: Request, triangulate: Triangu
   if (floor.rooms.length !== problem.roomCount)
     throw new Error('Could not match the rooms. Try a different wall finish.')
   if (floor.message) throw new Error(floor.message)
+  if (problem.chords?.length) protectCurves(floor, problem.chords)
   const config = settings(options)
   const before = summary(prepare(floor, config))
   yield { before }

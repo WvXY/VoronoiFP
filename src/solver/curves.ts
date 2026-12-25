@@ -1,5 +1,5 @@
 import { distance, type Point } from './geometry.ts'
-import type { Plan } from './optimize.ts'
+import { departmentDoorWidth, type Plan } from './model.ts'
 import type { Curve, Edge } from './finishing/types.ts'
 
 export type { Curve } from './finishing/types.ts'
@@ -41,11 +41,13 @@ export function bends(plan: Plan, nodes: Point[], fixed: boolean[], walls: Edge[
   })
   // Trim a fraction of each side. Preserve a straight landing on the longest
   // linked span where possible, and leave room between successive curves.
+  // Wide storefronts need returns beside both jambs, including after area fitting.
+  const landing = plan.buildingType === 'departmentStore' ? departmentDoorWidth + 0.6 : 1.1
   for (const e of walls) {
     const start = result.get(e.a),
       end = result.get(e.b)
     if (!start && !end) continue
-    const fraction = reserved.has(e) ? Math.max(0.04, 1 - 1.1 / size(e)) : 0.96
+    const fraction = reserved.has(e) ? Math.max(0.04, 1 - landing / size(e)) : 0.96
     const cut = Math.min(fraction, 0.96 * strength) / (start && end ? 2 : 1)
     if (start) start.right = cut
     if (end) end.left = cut

@@ -12,7 +12,14 @@ import { applyDoors, createProject, currentFrame, updateWallFinish } from '../sr
 import { moveHistory, record } from '../src/editor/state/history.ts'
 import { checkpoint, replayTo } from '../src/editor/state/timeline.ts'
 import { buildHouse, walk } from '../src/house/model.ts'
-import { resolveDoors } from '../src/layout/openings.ts'
+import { longest, nominalWidth, openingSpan, resolveDoors, sharedWalls } from '../src/layout/openings.ts'
+import { displayedOpenings } from '../src/layout/doorSeed.ts'
+import { facades, midpoint, roomSpace } from '../src/layout/space.ts'
+import { fits, landing, offset } from '../src/layout/walkways.ts'
+import { defaultBrief } from '../src/layout/brief.ts'
+import { finishedLayout } from '../src/experimental/search.ts'
+import { building } from '../src/house/building.ts'
+import { distance } from '../src/solver/geometry.ts'
 import { preset, rectangle } from '../src/plans.ts'
 import { readPlan } from '../src/project/format.ts'
 import { dataFile } from '../src/project/export.ts'
@@ -179,6 +186,78 @@ test('the opening Modern House and a fitted plan use only displayed walls, not i
     const again = setup({ ...plan, doorLayout: applied }, scene)
     assert.deepEqual(again.layout, applied)
   }
+})
+
+test('Department Hall starts with wide, walkable gallery doors and keeps optimization on straight spans', () => {
+  const saved = readPlan(readFileSync(new URL('../examples/department-hall.json', import.meta.url), 'utf8'))
+  const { plan } = saved,
+    scene = finishedLayout(plan, saved.settings)
+  const before = structuredClone(plan)
+  const { layout, problem } = setup(plan, scene)
+  assert.equal(layout.width, 2.4)
+  assert.equal(defaultBrief(plan).door, layout.width)
+  assert.ok(scene.walls.length > 128 && problem.walls.length <= 128 && problem.chords.length > 0)
+  const shown = displayedOpenings(plan, scene)
+  assert.equal(plan.rooms[shown.entry.room].icon, 'door')
+  assert.ok(distance(layout.entrance, midpoint(shown.entry.span)) < 1e-7)
+  assert.deepEqual(
+    layout.centers,
+    shown.doors.map((d) => d.at),
+  )
+  const outside = facades(plan, scene)
+  for (const [i, door] of shown.doors.entries()) {
+    assert.ok(!door.span.curve && door.span.length > layout.width)
+    for (const id of plan.links[i]) {
+      const room = roomSpace(plan, scene, id, outside[id])
+      assert.ok(fits(room, landing(room, openingSpan(door), layout.width)))
+    }
+  }
+  const house = buildHouse({ plan, scene })
+  const gaps = house.walls.filter((w) => w.door)
+  assert.equal(gaps.length, plan.links.length + 1)
+  for (const wall of gaps) {
+    assert.equal(wall.door, layout.width)
+    const a = offset(wall, wall.shift, -0.35),
+      b = offset(wall, wall.shift, 0.35)
+    assert.ok(distance(walk(house, a, b.x - a.x, b.y - a.y, true), b) < 1e-6)
+  }
+  const { glass } = building(house, 'Roof', false)
+  const entryHeights = []
+  for (let i = 0; i < glass.length; i += 7) if (glass[i + 6] === 0.52) entryHeights.push(glass[i + 2])
+  assert.equal(Math.max(...entryHeights), 3.2)
+
+  // Same entrance, mesh and trip sample; only the initial door centers change.
+  const centers = plan.links.map((link) => midpoint(longest(sharedWalls(plan, scene, link))))
+  const baseline = flowProblem(plan, scene, { ...layout, centers })
+  const [{ before: naive }] = [...search({ problem: baseline, options, run: false }, triangulate)]
+  const frames = [...search({ problem, options, run: true }, triangulate)]
+  const start = frames[0].before
+  assert.ok(start.metrics.score < naive.metrics.score)
+  assert.ok(start.walls.length <= 128)
+  for (const frame of frames.flatMap((f) => f.trials ?? []))
+    assert.ok(resolveDoors(plan, scene, { ...layout, centers: frame.centers }))
+  const applied = { ...layout, centers: frames.at(-1).best.centers }
+  const file = readPlan(JSON.stringify({ ...saved, plan: { ...plan, doorLayout: applied } }))
+  const restored = currentFrame(createProject(file.plan, file.settings, file.finished)).plan
+  assert.deepEqual(restored.doorLayout, applied)
+  assert.deepEqual(setup(restored, scene).layout, applied)
+  assert.deepEqual(plan, before)
+})
+
+test('store width adapts to short walls and preserves manual widths without changing other programs', () => {
+  const store = { ...pair, buildingType: 'departmentStore' }
+  assert.equal(nominalWidth({ ...pair, buildingType: 'shop' }), 1.1)
+  assert.equal(initialWidth(pair, scene), 0.87)
+  const small = { ...store, outline: store.outline.map(({ x, y }) => ({ x, y: y / 2 })), xy: [2, 1, 6, 1] }
+  const { layout } = setup(small, evaluate(small, defaults))
+  assert.equal(layout.width, 1.8)
+  const doorLayout = { width: 1.1, entrance: { x: 2.5, y: 0 }, centers: [{ x: 4, y: 2.8 }] }
+  assert.deepEqual(setup({ ...store, doorLayout }, scene).layout, doorLayout)
+  const file = (plan, width) =>
+    readPlan(JSON.stringify({ plan: { ...plan, doorLayout: { ...doorLayout, width } }, settings: defaults }))
+  assert.equal(file(store, 3).plan.doorLayout.width, 3)
+  assert.throws(() => file(store, 4.1), /Invalid/)
+  assert.throws(() => file(pair, 3), /Invalid/)
 })
 
 test('infeasible layouts explain how to fix the problem without adding unrequested doors', () => {

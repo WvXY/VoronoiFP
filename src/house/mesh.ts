@@ -66,15 +66,12 @@ export function mesh() {
       // the artificial seams between trapezoids on the textured floor.
       if (buffer === solid)
         outlines.push(opacity === 0 ? 0 : 1 | (i === points.length - 1 ? 2 : 0) | (i === 2 ? 4 : 0))
-      // One bit per opposite edge. Hide the fan's internal diagonals and
-      // the artificial seams between trapezoids on the textured floor.
-      if (buffer === solid) outlines.push(opacity === 0 ? 0 : 1 | (i === points.length - 1 ? 2 : 0) | (i === 2 ? 4 : 0))
       vertex(points[0])
       vertex(points[i - 1])
       vertex(points[i])
     }
   }
-  function sides(ring: Point[], low: number, high: number, color: number) {
+  function sides(ring: Point[], low: number, high: number, color: number, upper = ring) {
     ring.forEach((a, i) => {
       const b = ring[(i + 1) % ring.length]
       const dx = b.x - a.x,
@@ -85,8 +82,8 @@ export function mesh() {
           [
             [a, low],
             [b, low],
-            [b, high],
-            [a, high],
+            [upper[(i + 1) % ring.length], high],
+            [upper[i], high],
           ],
           color,
           sideShade(dx, dy, length),
@@ -138,6 +135,29 @@ export function mesh() {
         0.78,
       )
   }
-  return { solid, glass, outlines, face, slab, block }
+  // Matching rings allow both tapered and splayed legs, lamp shades and pottery.
+  function taper(base: Point, cap: Point, r0: number, r1: number, low: number, high: number, color: number) {
+    const count = Math.max(r0, r1) < 0.05 ? 6 : 12
+    const ring = (p: Point, r: number) =>
+      Array.from({ length: count }, (_, i) => {
+        const angle = (i * 2 * Math.PI) / count
+        return { x: p.x + r * Math.cos(angle), y: p.y + r * Math.sin(angle) }
+      })
+    const bottom = ring(base, r0),
+      top = ring(cap, r1)
+    sides(bottom, low, high, color, top)
+    face(
+      top.map((p) => [p, high]),
+      color,
+      1.09,
+    )
+    if (low > 0)
+      face(
+        bottom.map((p) => [p, low]),
+        color,
+        0.78,
+      )
+  }
+  return { solid, glass, outlines, face, slab, block, taper }
 }
 export type Mesh = ReturnType<typeof mesh>

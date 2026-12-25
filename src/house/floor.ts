@@ -2,10 +2,17 @@ import type { Box } from '../layout/walkways.ts'
 import { roomAt } from '../solver/straighten.ts'
 import { path, roomPath } from '../wallPaths.ts'
 import type { House, Section } from './model.ts'
+import { defaultInterior, interiors, type Interior } from './interiors.ts'
 
 // Bake plan fills and soft contact shadows once per model change, not per frame.
 // The drawing's even-odd room paths also cover split rooms and interior holes.
-export function floorTexture(house: House, section: Section, furnished: boolean) {
+export function floorTexture(
+  house: House,
+  section: Section,
+  furnished: boolean,
+  interior: Interior = defaultInterior,
+) {
+  const { rug, stripe } = interiors[interior]
   const { plan, scene, box, center, pieces, style } = house
   const wood = style.floor === 'wood'
   const size = Math.max(box.width, box.height) + 8
@@ -88,11 +95,34 @@ export function floorTexture(house: House, section: Section, furnished: boolean)
         if (sofa) c.translate(0, 0.72)
         const w = piece.w + 0.98,
           h = piece.h + (sofa ? 1.54 : 0.96)
-        c.fillStyle = sofa ? '#fcf2d9' : '#fff7e7bd'
+        c.fillStyle = rug
         c.fillRect(-w / 2, -h / 2, w, h)
-        c.strokeStyle = sofa ? '#ab6b46' : '#bba786'
+        c.strokeStyle = stripe
         c.lineWidth = 0.035
-        c.strokeRect(-w / 2 + 0.1, -h / 2 + 0.1, w - 0.2, h - 0.2)
+        if (interior === 'Mid-century') {
+          for (const side of [-1, 1]) {
+            c.beginPath()
+            c.arc(
+              (side * w) / 2,
+              0,
+              h * 0.36,
+              side < 0 ? -Math.PI / 2 : Math.PI / 2,
+              side < 0 ? Math.PI / 2 : 1.5 * Math.PI,
+            )
+            c.lineWidth = 0.12
+            c.stroke()
+          }
+        } else if (interior === 'Loft') {
+          for (let y = -h / 2 + 0.15; y < h / 2; y += 0.23) {
+            c.beginPath()
+            c.moveTo(-w / 2, y)
+            c.lineTo(w / 2, y)
+            c.stroke()
+          }
+        } else {
+          for (const inset of interior === 'Nordic' ? [0.1, 0.19] : [0.13])
+            c.strokeRect(-w / 2 + inset, -h / 2 + inset, w - 2 * inset, h - 2 * inset)
+        }
         c.restore()
       }
     c.restore()

@@ -5,18 +5,18 @@ import {
   fitsDoor,
   longest,
   nominalWidth,
-  resolveDoors,
   sharedWalls,
   type Opening,
 } from '../../layout/openings.ts'
 import { midpoint } from '../../layout/space.ts'
+import { displayedOpenings } from '../../layout/doorSeed.ts'
 import { distance } from '../../solver/geometry.ts'
 import type { Plan } from '../../solver/optimize.ts'
 import type { Layout } from '../../solver/straighten.ts'
 import { ink, position } from './symbols.ts'
 
 export function Openings({ plan, scene, s }: { plan: Plan; scene: Layout; s: number }) {
-  const placement = resolveDoors(plan, scene)
+  const placement = displayedOpenings(plan, scene)
   const width = nominalWidth(plan)
   const doors: (Opening & { exterior?: boolean; reverse?: boolean })[] = []
   for (const [index, link] of plan.links.entries()) {
@@ -31,9 +31,12 @@ export function Openings({ plan, scene, s }: { plan: Plan; scene: Layout; s: num
     })
   }
   const outside = exteriorWalls(plan, scene)
-  const original = defaultEntrance(plan, outside)
+  const original = defaultEntrance(
+    plan,
+    outside.filter(({ span }) => span.length > width),
+  )
   const entry =
-    placement?.entry ?? (original && { ...original, at: entrancePoint(original.span, width), width })
+    placement?.entry ?? (original && { ...original, at: entrancePoint(original.span, width, plan), width })
   if (entry) doors.push({ ...entry, exterior: true })
   const windows = []
   for (const { span } of outside) {
@@ -67,8 +70,17 @@ export function Openings({ plan, scene, s }: { plan: Plan; scene: Layout; s: num
         return (
           <g key={idx} transform={`${position(at)} rotate(${angle}) translate(${-w / 2} 0)`}>
             <path d={`M0 0H${w}`} stroke="#fff" strokeWidth={(exterior ? 5.25 : 3.55) * s} />
-            <path d={`M0 0V${w} A${w} ${w} 0 0 0 ${w} 0`} strokeWidth={s} strokeOpacity=".74" />
-            <path d={`M0 ${-1.6 * s}V${w} M${w} ${-1.6 * s}v${3.2 * s}`} strokeWidth={s * 1.7} />
+            {plan.buildingType === 'departmentStore' && w > 1.8 ? (
+              <g data-opening="passage">
+                <path d={`M0 0H${w}`} strokeWidth={s} strokeDasharray={`${3 * s} ${2 * s}`} />
+                <path d={`M0 ${-3 * s}v${6 * s} M${w} ${-3 * s}v${6 * s}`} strokeWidth={2 * s} />
+              </g>
+            ) : (
+              <>
+                <path d={`M0 0V${w} A${w} ${w} 0 0 0 ${w} 0`} strokeWidth={s} strokeOpacity=".74" />
+                <path d={`M0 ${-1.6 * s}V${w} M${w} ${-1.6 * s}v${3.2 * s}`} strokeWidth={s * 1.7} />
+              </>
+            )}
           </g>
         )
       })}

@@ -1,6 +1,6 @@
 import { assess, defaultBrief, type Brief, type Report } from '../layout/checks.ts'
 import type { Placement } from '../layout/furniture.ts'
-import { resolveDoors } from '../layout/openings.ts'
+import { displayedOpenings } from '../layout/doorSeed.ts'
 import { facades, midpoint, roomSpace, type Span } from '../layout/space.ts'
 import { offset, type Box } from '../layout/walkways.ts'
 import { bounds, distance, inside, type Point } from '../solver/geometry.ts'
@@ -45,7 +45,7 @@ export function clearance(p: Point, boxes: Box[]) {
 export function buildHouse(source: Source, variant = 0) {
   const { plan, scene } = source
   const style = styles[plan.buildingType ?? 'house']
-  const placement = !source.brief && !source.report ? resolveDoors(plan, scene) : undefined
+  const placement = !source.brief && !source.report ? displayedOpenings(plan, scene) : undefined
   const brief = { ...(source.brief ?? defaultBrief(plan)) }
   if (placement) {
     brief.door = placement.entry.width

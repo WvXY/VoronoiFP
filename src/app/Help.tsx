@@ -74,8 +74,9 @@ export function Help({ close }: { close: () => void }) {
         <p>
           <b>Explore in 3D.</b> Open the 3D tab after Floor plan or Doors. Exterior lets you compare clay,
           slate and flat roofs. Drag to orbit and scroll or pinch to zoom. Choose Walls or Cutaway to see
-          inside and try another furniture arrangement. In Walk, move with WASD or the on-screen arrows. Drag
-          to look around, or jump to a room on the map. Escape leaves Walk, then returns to the previous tab.
+          inside, change the furniture style or shuffle the arrangement. Use − on the FPS badge to minimize it
+          and the gauge icon to restore it. In Walk, move with WASD or the on-screen arrows. Drag to look
+          around, or jump to a room on the map. Escape leaves Walk, then returns to the previous tab.
         </p>
         <p>
           <b>Experimental.</b> Drag rooms, walls, sites or furniture on a copy. Choose Customize to tune the
