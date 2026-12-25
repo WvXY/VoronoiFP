@@ -3,6 +3,8 @@ import {
   Hand,
   Layers as LayersIcon,
   Maximize,
+  Maximize2,
+  Minimize2,
   Minus,
   MousePointer2,
   Plus,
@@ -53,9 +55,10 @@ export function Toolbar({ studio, tool, choose, showLayers, update, open, show }
     </svg>,
   ]
   const titles = ['Select and move (V)', 'Pan (H)', 'Edit boundary (B)', 'Edit Voronoi sites (S)']
+  const labels = ['Select', 'Pan', 'Boundary', 'Sites']
   return (
     <>
-      <div className="toolbar floating">
+      <div className="toolbar drawing-tools floating" role="group" aria-label="Drawing tools">
         {tools.map((t, i) => (
           <button
             key={t}
@@ -63,9 +66,10 @@ export function Toolbar({ studio, tool, choose, showLayers, update, open, show }
             title={titles[i]}
             aria-label={titles[i]}
             aria-pressed={tool === t}
-            className={'icon ' + (tool === t ? 'selected' : '')}
+            className="tool"
           >
             {modes[i]}
+            <span>{labels[i]}</span>
           </button>
         ))}
         <i className="divider" />
@@ -74,9 +78,11 @@ export function Toolbar({ studio, tool, choose, showLayers, update, open, show }
             className="layer-btn"
             title="Display layers"
             aria-label="Display layers"
+            aria-expanded={open}
             onClick={() => show(!open)}
           >
             <LayersIcon />
+            <span>Layers</span>
             <ChevronDown />
           </button>
           {open && (
@@ -115,10 +121,24 @@ export function ViewportControls({
   zoomAt,
   fit,
   scale,
-}: Pick<ReturnType<typeof useViewport>, 'zoom' | 'zoomAt' | 'fit' | 'scale'>) {
+  focusMode,
+  toggleFocus,
+}: Pick<ReturnType<typeof useViewport>, 'zoom' | 'zoomAt' | 'fit' | 'scale'> & {
+  focusMode: boolean
+  toggleFocus: () => void
+}) {
   const ruler = [0.1, 0.25, 0.5, 1, 2, 5, 10].find((l) => l * scale >= 43) ?? 10
   return (
     <>
+      <button
+        className="icon floating focus-toggle"
+        aria-label="Focus mode"
+        aria-pressed={focusMode}
+        title={focusMode ? 'Restore side panels' : 'Hide side panels'}
+        onClick={toggleFocus}
+      >
+        {focusMode ? <Minimize2 /> : <Maximize2 />}
+      </button>
       <div className="north">
         N
         <svg width="24" height="28" viewBox="0 0 24 28">

@@ -3,9 +3,9 @@
 @import './styles/base.css';
 @import './styles/header.css';
 @import './styles/panels.css';
+@import './styles/workspace.css';
 @import './styles/canvas.css';
 @import './styles/dialogs.css';
 @import './styles/responsive.css';
-@import './styles/workspace.css';
 @import './app/saved-plans.css';
 @import './newPlan/setup.css';

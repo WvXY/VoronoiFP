@@ -1,192 +1,84 @@
-/* Workspace navigation is available before the Experimental tab loads. */
-.workspace-switch,
-.lab-layers {
+/* Loaded by both the studio and the standalone/embedded guide. */
+.workspace-switch {
+  display: flex;
+  align-self: stretch;
+  justify-content: center;
+  gap: 8px;
+}
+.workspace-switch > * {
   display: flex;
   align-items: center;
-  gap: 3px;
-  padding: 4px;
-  border-radius: 10px;
+  justify-content: center;
+  position: relative;
+  color: var(--subtle);
+  font-size: 13px;
+  font-weight: 560;
+  line-height: 1.2;
+  padding-inline: 12px;
+  gap: 7px;
+  border-radius: 0;
+  text-decoration: none;
+  white-space: nowrap;
 }
-.workspace-switch {
-  background: var(--quiet);
+.workspace-switch svg {
+  width: 17px;
+  height: 17px;
+  stroke-width: 1.85;
   flex-shrink: 0;
 }
-.workspace-switch button,
-.lab-layers button {
-  height: 30px;
-  padding: 0 11px;
-  color: var(--subtle);
-  gap: 6px;
-  font-size: 12.5px;
-}
-.workspace-switch .guide-link[aria-current],
-.workspace-switch button[aria-pressed='true'] {
-  background: var(--floating);
+.workspace-switch > :hover {
   color: var(--dark);
-  box-shadow: 0 1px 3px #10242718;
+  background: var(--hover);
 }
-.workspace-switch button:last-of-type svg,
-.workspace-switch button:last-of-type[aria-pressed='true'] {
-  color: var(--active-text);
+.workspace-switch > :focus-visible {
+  outline-offset: -3px;
 }
-.lab-header > span {
-  margin-left: auto;
-  font-size: 13px;
-  color: var(--subtle);
+.workspace-switch [aria-current] {
+  color: var(--dark);
+  background: transparent;
 }
-.guide-link {
-  display: inline-flex;
+.workspace-switch [aria-current] svg {
+  color: var(--accent);
+}
+.workspace-switch [aria-current]::after {
+  content: '';
+  position: absolute;
+  inset-inline: 6px;
+  bottom: -1px;
+  height: 3px;
+  background: var(--accent);
+  border-radius: 3px 3px 0 0;
+}
+
+/* The drawing surface, tools and bottom strip share one visual hierarchy. */
+.drawing-surface {
+  background: radial-gradient(var(--grid-dot) 0.9px, transparent 1px) center/20px 20px var(--canvas);
+}
+.drawing-surface > .floating {
+  box-shadow:
+    0 4px 14px #17263a0a,
+    0 1px 3px #17263a0d;
+}
+.drawing-tools {
+  display: flex;
   align-items: center;
-  justify-content: center;
+  padding: 5px;
+  gap: 3px;
+}
+.drawing-tools > button,
+.layer-btn {
+  height: 36px;
+  padding: 0 10px;
   gap: 6px;
   font-size: 12.5px;
-  font-weight: 520;
-  text-decoration: none;
   color: var(--toolbar-text);
 }
-.workspace-switch .guide-link {
-  padding: 0 10px;
-  height: 30px;
-  border-radius: 7px;
+.drawing-tools > button[aria-pressed='true'] {
+  background: var(--dark);
+  color: var(--surface);
 }
-.workspace-switch a.guide-link:hover {
-  background: var(--floating);
-  color: var(--accent-text);
-}
-.mobile-bar .guide-link,
-.mobile-bar .mobile-lab {
-  display: none;
-}
-@media (max-width: 1170px) {
-  .header .workspace-switch button,
-  .header .workspace-switch .guide-link {
-    padding-inline: 7px;
-  }
-}
-@media (max-width: 1080px) {
-  .header {
-    gap: 12px;
-    padding: 0 15px;
-  }
-  .header .brand span {
-    display: none;
-  }
-  .header .actions {
-    gap: 6px;
-  }
-}
-@media (max-width: 880px) {
-  .header:not(.lab-header) .workspace-switch,
-  .lab-header > span {
-    display: none;
-  }
-  .mobile-bar .mobile-lab,
-  .mobile-bar .guide-link {
-    display: flex;
-  }
-  .mobile-bar .guide-link {
-    flex: 1;
-    font-size: 12px;
-    border-left: var(--line);
-  }
-  .mobile-bar button,
-  .mobile-bar .guide-link {
-    min-width: 0;
-  }
-  .header.lab-header .workspace-switch {
-    margin-left: auto;
-  }
-  .header.lab-header .workspace-switch button,
-  .header.lab-header .guide-link {
-    font-size: 12px;
-    gap: 4px;
-  }
-  .header .project span {
-    max-width: 28vw;
-  }
-  .mobile-bar button {
-    gap: 5px;
-    font-size: 12px;
-  }
-}
-@media (max-width: 430px) {
-  .mobile-bar button svg,
-  .mobile-bar .guide-link svg {
-    display: none;
-  }
-  .mobile-bar button,
-  .mobile-bar .guide-link {
-    flex: 1 1 auto;
-  }
-}
-@media (max-width: 380px) {
-  .lab-header .guide-link svg {
-    display: none;
-  }
-  .header {
-    padding-inline: 8px;
-    gap: 8px;
-  }
-}
-
-/* Leave the project title as the flexible item in the editor header. */
-.header > .relative {
-  min-width: 0;
-}
-.header .project {
-  max-width: calc(100% + 12px);
-}
-.header .history,
-.header .actions,
-.header .brand {
-  flex-shrink: 0;
-}
-@media (max-width: 1180px) {
-  .header {
-    gap: 12px;
-    padding-inline: 15px;
-  }
-  .header .actions {
-    gap: 6px;
-  }
-}
-@media (max-width: 880px) {
-  .lab-header .workspace-switch {
-    margin-right: auto;
-  }
-}
-@media (max-width: 510px) {
-  .header {
-    gap: 7px;
-    padding-inline: 9px;
-  }
-  .header .actions {
-    gap: 4px;
-  }
-  .header .theme-switch button {
-    width: 30px;
-    height: 32px;
-  }
-  .header .theme-switch label {
-    height: 32px;
-  }
-}
-@media (max-width: 380px) {
-  .lab-header .brand {
-    display: none;
-  }
-}
-@media (max-width: 335px) {
-  .header.lab-header .workspace-switch button,
-  .header.lab-header .guide-link {
-    padding-inline: 5px;
-  }
-}
-
-.toolbar .house-launch,
-.lab-layers .house-launch {
+.drawing-tools .house-launch {
   height: 34px;
-  padding: 0 10px;
   color: var(--active-text);
   background: var(--active-soft);
   gap: 5px;
@@ -196,15 +88,26 @@
   color: var(--active-hover);
   box-shadow: inset 0 0 0 1px currentColor;
 }
-@media (max-width: 735px) {
-  .toolbar .house-launch {
-    height: 32px;
-    padding: 0 7px;
-  }
+.workspace-dock {
+  --dock-muted: #bbc2cc;
+  background: #252931;
+  border: 1px solid #ffffff1c;
+  color: #f6f8fb;
+  box-shadow:
+    0 9px 24px #10192721,
+    0 2px 5px #10192716;
+  border-radius: 16px;
 }
-@media (max-width: 400px) {
-  .toolbar .house-launch svg,
-  .lab-layers button:not(.house-launch) svg {
-    display: none;
-  }
+.workspace-dock .dock-primary {
+  background: #ff8149;
+  border-color: transparent;
+  color: #281408;
+  font-weight: 650;
+  border-radius: 9px;
+  box-shadow:
+    0 1px 2px #161b2033,
+    inset 0 1px 0 #ffffff4a;
+}
+.workspace-dock .dock-primary:not(:disabled):hover {
+  background: #ff9a68;
 }

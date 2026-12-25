@@ -20,7 +20,7 @@ aside {
   width: calc(var(--side) + 12px);
 }
 .block {
-  padding: clamp(18px, 2.65vh, 28px) var(--gap) clamp(20px, 3vh, 33px);
+  padding: clamp(18px, 2.4dvh, 24px) var(--gap);
 }
 .heading {
   display: flex;
@@ -31,13 +31,31 @@ aside {
 .heading button.icon:last-child {
   margin: -3px -6px -3px auto;
 }
-.heading button.icon.add {
-  border: var(--line);
-  width: 28px;
-  height: 28px;
-  margin-right: -1px;
+.room-list,
+.parameters {
+  display: flex;
+  flex-direction: column;
+}
+.heading .add,
+.heading .reset {
+  height: 30px;
+  margin-left: auto;
+  gap: 4px;
   color: var(--toolbar-text);
-  box-shadow: 0 1px 2px #14171d07;
+  font-size: 12.5px;
+  padding: 0 9px;
+}
+.heading .add {
+  border: var(--line);
+  box-shadow: 0 1px 2px #14171d09;
+}
+.heading .reset {
+  color: var(--subtle);
+  margin-right: -8px;
+}
+.heading :is(.add, .reset) svg {
+  width: 15px;
+  height: 15px;
 }
 .count {
   display: flex;
@@ -52,7 +70,7 @@ aside {
   font-weight: 560;
 }
 .room-rows {
-  margin: clamp(9px, 1.7vh, 20px) -9px 0;
+  margin: clamp(9px, 1.4dvh, 17px) -9px 12px;
 }
 .room-row {
   display: flex;
@@ -61,6 +79,7 @@ aside {
   height: var(--row);
   border-radius: 8px;
 }
+.room-row[data-highlight='true'],
 .room-row:hover {
   background: var(--hover);
 }
@@ -69,7 +88,7 @@ aside {
   text-align: left;
   min-width: 0;
   height: 100%;
-  gap: 11px;
+  gap: 10px;
   background: none;
   justify-content: flex-start;
   font-size: 13.5px;
@@ -81,11 +100,17 @@ aside {
   text-overflow: ellipsis;
 }
 .room-row i {
-  width: 16px;
-  height: 16px;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
   flex-shrink: 0;
-  border-radius: 5px;
+  border-radius: 9px;
+  color: #252a32;
   box-shadow: inset 0 0 0 1px #1518230a;
+}
+.room-row i svg {
+  stroke-width: 1.65;
 }
 .value {
   margin-left: auto;
@@ -93,17 +118,22 @@ aside {
   font-size: 12.5px;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0;
-  font-weight: 440;
+  font-weight: 480;
+  flex-shrink: 0;
 }
 button.icon.lock {
-  width: 23px;
-  height: 27px;
-  margin-left: 11px;
-  color: var(--quiet-icon, #adb0b5);
+  width: 28px;
+  height: 32px;
+  margin-left: 7px;
+  color: var(--quiet-icon, #878d96);
 }
-button.icon.lock:hover,
-.icon.lock.locked {
-  color: var(--toolbar-text);
+button.icon.lock:hover {
+  color: var(--dark);
+  background: var(--surface);
+}
+button.icon.lock.locked {
+  color: var(--accent-text);
+  background: var(--accent-soft);
 }
 button.icon.lock svg {
   width: 15px;
@@ -111,8 +141,8 @@ button.icon.lock svg {
 }
 .total {
   border-top: var(--line);
-  margin-top: clamp(8px, 1.35vh, 14px);
-  padding-top: clamp(14px, 2.1vh, 22px);
+  margin-top: auto;
+  padding-top: clamp(12px, 1.7dvh, 18px);
   display: flex;
   justify-content: space-between;
   color: var(--subtle);
@@ -125,6 +155,17 @@ button.icon.lock svg {
   letter-spacing: -0.25px;
   color: var(--dark);
   font-weight: 630;
+}
+.area-breakdown {
+  margin-top: 11px;
+  display: flex;
+  height: 8px;
+  border-radius: 3px;
+  overflow: hidden;
+  gap: 2px;
+}
+.area-breakdown [data-dimmed='true'] {
+  opacity: 0.4;
 }
 .connections,
 .loss {
@@ -149,6 +190,7 @@ button.icon.lock svg {
   left: 50%;
   transform: translateX(-50%);
   width: 174px;
+  box-sizing: border-box;
   color: white;
   background: #282b2f;
   padding: 10px;
@@ -159,12 +201,18 @@ button.icon.lock svg {
   z-index: 3;
   pointer-events: none;
 }
+.right :is(.loss, .site-merge) .hint::after {
+  left: auto;
+  right: -34px;
+  transform: none;
+}
 .graph {
   display: block;
-  margin: clamp(10px, 2.2vh, 25px) auto 0;
-  max-height: clamp(148px, 23vh, 240px);
+  margin: clamp(10px, 1.85dvh, 21px) auto 0;
+  max-height: clamp(148px, 22dvh, 240px);
   overflow: visible;
   color: #32363b;
+  --graph-link: color-mix(in srgb, var(--subtle) 60%, var(--surface));
 }
 .graph [role='button'] {
   cursor: pointer;
@@ -178,24 +226,28 @@ button.icon.lock svg {
   font-size: 12px;
   color: var(--mute);
   text-align: center;
-  margin-top: clamp(12px, 2.1vh, 20px);
+  margin-top: clamp(10px, 1.7dvh, 18px);
 }
 .graph-note button {
   margin: auto;
   color: var(--accent-text);
   font-size: 12px;
 }
-.parameters .heading button.icon {
-  color: var(--mute);
-}
-.parameters .heading button.icon svg {
-  width: 16px;
-  height: 16px;
-}
 .weights {
   display: grid;
-  gap: clamp(13px, 2.2vh, 24px);
-  padding: clamp(20px, 2.8vh, 32px) 0 clamp(18px, 2.8vh, 32px);
+  flex: 1;
+  align-content: space-between;
+  gap: 9px;
+  padding: 14px 0;
+}
+.weight {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+}
+.weight input[type='range'] {
+  grid-row: 2;
+  grid-column: 1 / -1;
 }
 .weight label,
 .solver-params label,
@@ -208,15 +260,14 @@ button.icon.lock svg {
   letter-spacing: -0.1px;
 }
 .weight label,
-.weight > div,
 .solver-params label {
   display: flex;
   align-items: center;
   gap: 7px;
 }
-.weight > div {
-  margin-top: 5px;
-  gap: 16px;
+.weight .number {
+  height: 27px;
+  width: 55px;
 }
 .weight .hint svg {
   width: 13px;
@@ -245,9 +296,9 @@ button.icon.lock svg {
 }
 .solver-params {
   border-top: var(--line);
-  padding-top: clamp(17px, 2.5vh, 27px);
+  padding-top: 15px;
   display: grid;
-  gap: clamp(10px, 1.4vh, 15px);
+  gap: 12px;
 }
 .solver-params label {
   justify-content: space-between;
@@ -301,10 +352,46 @@ button.icon.lock svg {
   cursor: pointer;
 }
 .wall-finish {
+  border-top: var(--line);
+  padding-top: 9px;
+}
+.wall-finish summary {
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  min-height: 30px;
+  font-size: 13px;
+  font-weight: 520;
+  gap: 7px;
+  border-radius: 6px;
+}
+.wall-finish summary::-webkit-details-marker {
+  display: none;
+}
+.wall-finish summary span {
+  margin-left: auto;
+  color: var(--subtle);
+  font-size: 12px;
+  font-weight: 450;
+  text-align: right;
+}
+.wall-finish summary svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+.wall-finish summary:hover,
+.wall-finish[open] summary {
+  color: var(--accent-text);
+}
+.wall-finish[open] summary svg {
+  transform: rotate(180deg);
+}
+.finish-controls {
   display: grid;
   gap: 10px;
-  border-top: var(--line);
-  padding-top: 13px;
+  margin-top: 10px;
 }
 .finish-shapes {
   display: grid;
@@ -356,7 +443,7 @@ button.icon.lock svg {
   font-size: 12px;
 }
 .solver-params .number {
-  height: 33px;
+  height: 30px;
   width: 77px;
 }
 .loss-value {
@@ -372,6 +459,11 @@ button.icon.lock svg {
   letter-spacing: -1px;
   font-variant-numeric: tabular-nums;
 }
+.link-status {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.link-status,
 .loss-value span {
   font-size: 12px;
   border-radius: 6px;
@@ -381,30 +473,48 @@ button.icon.lock svg {
   gap: 3px;
   padding: 3px 6px;
 }
+.link-status svg,
 .loss-value svg {
   width: 14px;
   height: 14px;
   stroke-width: 2.2;
 }
 .good {
-  color: #228155;
+  color: #1d774f;
   background: #e7f6ee;
 }
 .bad {
   color: #a73932;
   background: #fff0ec;
 }
-.chart {
+.loss-plot {
   position: relative;
+  height: clamp(90px, 15dvh, 180px);
+  border-radius: 4px;
 }
-.chart svg {
+.loss-plot svg,
+.loss-plot input[type='range'] {
   display: block;
   width: 100%;
-  height: clamp(85px, 14vh, 154px);
-  overflow: visible;
+  height: 100%;
+}
+.loss-plot input[type='range'] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
   cursor: crosshair;
 }
-.chart div {
+.loss-plot input::-webkit-slider-thumb {
+  width: 8px;
+}
+.loss-plot input::-moz-range-thumb {
+  width: 8px;
+}
+.loss-plot:has(:focus-visible) {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 4px;
+}
+.chart-axis {
   display: flex;
   justify-content: space-between;
   font-size: 11px;
@@ -412,12 +522,19 @@ button.icon.lock svg {
   margin-top: 8px;
   font-variant-numeric: tabular-nums;
 }
-.chart-tip {
-  position: absolute;
-  right: 0;
-  top: -34px;
+.chart-caption,
+.chart-empty {
+  margin-top: 12px;
+  font-size: 12px;
   color: var(--subtle);
-  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.chart-empty {
+  background: var(--quiet);
+  border-radius: 9px;
+  padding: 18px;
+  line-height: 1.5;
 }
 
 :root[data-theme='dark'] .good {

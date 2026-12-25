@@ -13,6 +13,7 @@ export function useWorkspace(studio: Studio) {
   }, [])
   const [menu, open] = useState<Menu>(null)
   const [panel, setPanel] = useState<Panel>(null)
+  const [focusMode, setFocusMode] = useState(false)
   const [selected, setSelected] = useState(-1)
   const [highlight, hover] = useState(-1)
   const [fitKey, fit] = useState(0)
@@ -25,6 +26,8 @@ export function useWorkspace(studio: Studio) {
     setSelected(n)
     hover(-1)
     if (n >= 0) {
+      // Explicit room selection must always reveal the room inspector.
+      setFocusMode(false)
       studio.pause()
       setPanel('left')
     } else setPanel(null)
@@ -86,6 +89,8 @@ export function useWorkspace(studio: Studio) {
     history,
     panel,
     setPanel,
+    focusMode,
+    toggleFocus: () => setFocusMode((active) => !active),
     selected,
     select,
     highlight,

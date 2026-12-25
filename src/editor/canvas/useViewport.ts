@@ -9,15 +9,17 @@ export function useViewport(outline: Point[], dimensions: boolean) {
   const [size, resize] = useState({ w: 800, h: 640 }),
     [pan, setPan] = useState(origin),
     [zoom, setZoom] = useState(1)
-  const mobile = size.w < 550,
-    tiny = size.h < 450
+  // Match the toolbar and playback dock layouts in canvas.css. In portrait
+  // the timeline sits above the buttons, not in the same row.
+  const portrait = size.w < 500
+  const tiny = size.h < 450
   const box = bounds(outline)
   const dim = dimensions ? 28 : 0
-  const top = tiny ? 45 : mobile ? 66 : 78,
-    bottom = tiny ? 72 : mobile ? 125 : 148
+  const top = tiny ? 48 : portrait ? 67 : 78,
+    bottom = tiny ? (portrait ? 82 : 64) : portrait ? 156 : 146
   const scale =
     Math.min(
-      Math.max(100, size.w - dim - (mobile ? 49 : 100)) / box.width,
+      Math.max(100, size.w - dim - (portrait ? 42 : 92)) / box.width,
       Math.max(80, size.h - top - bottom - dim - 26) / box.height,
     ) * zoom
   const center = {

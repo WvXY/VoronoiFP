@@ -30,12 +30,16 @@ type Drag = {
 }
 
 type Pointer = PointerEvent<SVGSVGElement>
-export function useCanvasInput(studio: Studio, select: (room: number) => void, fitKey: number) {
+export function useCanvasInput(
+  studio: Studio,
+  select: (room: number) => void,
+  setHover: (room: number) => void,
+  fitKey: number,
+) {
   const { plan, scene } = studio
   const [tool, setTool] = useState<Tool>('select')
   const [view, update] = useState(layers)
   const [open, show] = useState(false)
-  const [hover, setHover] = useState(-1)
   const [corner, pick] = useState(-1)
   const [cursor, setCursor] = useState('default')
   const drag = useRef<Drag | null>(null)
@@ -73,6 +77,7 @@ export function useCanvasInput(studio: Studio, select: (room: number) => void, f
   useEffect(() => {
     function key(e: KeyboardEvent) {
       if (
+        e.defaultPrevented ||
         e.target instanceof HTMLInputElement ||
         e.target instanceof HTMLSelectElement ||
         e.metaKey ||
@@ -81,7 +86,7 @@ export function useCanvasInput(studio: Studio, select: (room: number) => void, f
       )
         return
       if (e.code === 'Space') {
-        if (e.target instanceof HTMLButtonElement) return
+        if (e.target instanceof Element && e.target.closest('button, summary, [role="button"]')) return
         e.preventDefault()
         if (!e.repeat) studio.toggle()
         return
@@ -176,7 +181,6 @@ export function useCanvasInput(studio: Studio, select: (room: number) => void, f
     tool === 'sites' ? { ...view, labels: false, cells: true, sites: true, openings: false } : view
   return {
     camera,
-    hover,
     corner,
     tool,
     view,

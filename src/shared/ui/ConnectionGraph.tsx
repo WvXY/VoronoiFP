@@ -12,17 +12,20 @@ export function ConnectionGraph({
   rooms,
   links,
   scene,
+  highlight,
   hover,
   change,
 }: {
   rooms: Room[]
   links: Link[]
   scene?: Layout
+  highlight?: number
   hover: (id: number) => void
   change: (links: Link[]) => void
 }) {
-  const [first, start] = useState(-1),
-    [over, enter] = useState(-1)
+  const [first, start] = useState(-1)
+  const [localHover, enter] = useState(-1)
+  const over = highlight ?? localHover
   const coords = rooms.map((_, i) => {
     if (!i) return [110, 92]
     const a = ((i - 1) * Math.PI * 2) / (rooms.length - 1) - (Math.PI * 5) / 6
@@ -56,7 +59,9 @@ export function ConnectionGraph({
             y1={coords[a][1]}
             x2={coords[b][0]}
             y2={coords[b][1]}
-            stroke={[a, b].includes(over) || [a, b].includes(first) ? '#ee652a' : '#a5a9ad'}
+            stroke={
+              [a, b].includes(over) || [a, b].includes(first) ? 'var(--accent)' : 'var(--graph-link, #a5a9ad)'
+            }
             strokeWidth="1.55"
             strokeDasharray={scene && scene.adjoining[a][b] < contactThreshold(scene.total) ? '4 3' : ''}
           />
@@ -79,6 +84,8 @@ export function ConnectionGraph({
                 }
               }}
               onClick={() => connect(i)}
+              onFocus={() => hover(i)}
+              onBlur={() => hover(-1)}
               onMouseEnter={() => {
                 enter(i)
                 hover(i)
@@ -92,7 +99,7 @@ export function ConnectionGraph({
               <circle
                 r={radius}
                 fill={r.color}
-                stroke={first === i || over === i ? '#ee652a' : '#00000020'}
+                stroke={first === i || over === i ? 'var(--accent)' : '#00000020'}
                 strokeWidth={first === i || over === i ? 2 : 1}
               />
               <g transform={`translate(${-radius / 2} ${-radius / 2})`}>

@@ -1,6 +1,5 @@
-import { FlaskConical, LayoutGrid, Redo2, SlidersHorizontal, Undo2 } from 'lucide-react'
+import { LayoutGrid, Redo2, SlidersHorizontal, Undo2 } from 'lucide-react'
 import type { Studio } from '../useStudio.ts'
-import { LearnLink } from '../shared/ui/WorkspaceSwitch.tsx'
 
 export { WorkspaceSwitch } from '../shared/ui/WorkspaceSwitch.tsx'
 
@@ -31,30 +30,25 @@ export function HistoryButtons({ studio, history }: { studio: Studio; history: (
 
 export type Panel = 'left' | 'right' | null
 
-export function MobileBar({
-  panel,
-  setPanel,
-  explore,
-}: {
-  panel: Panel
-  setPanel: (panel: Panel) => void
-  explore: () => void
-}) {
+export function MobileBar({ panel, setPanel }: { panel: Panel; setPanel: (panel: Panel) => void }) {
   return (
-    <nav className="mobile-bar">
-      <button onClick={() => setPanel(panel === 'left' ? null : 'left')}>
+    <nav className="mobile-bar" aria-label="Editor panels">
+      <button
+        aria-controls="rooms-panel"
+        aria-expanded={panel === 'left'}
+        onClick={() => setPanel(panel === 'left' ? null : 'left')}
+      >
         <LayoutGrid />
         Rooms
       </button>
-      <button onClick={() => setPanel(panel === 'right' ? null : 'right')}>
+      <button
+        aria-controls="parameters-panel"
+        aria-expanded={panel === 'right'}
+        onClick={() => setPanel(panel === 'right' ? null : 'right')}
+      >
         <SlidersHorizontal />
         Parameters
       </button>
-      <button className="mobile-lab" onClick={explore}>
-        <FlaskConical />
-        Experimental
-      </button>
-      <LearnLink />
     </nav>
   )
 }

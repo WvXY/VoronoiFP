@@ -62,7 +62,7 @@ export default function Experimental({
           select={select}
           disabled={search.busy}
         />
-        <section className="lab-board" aria-label="Layout comparison">
+        <section className="lab-board drawing-surface" aria-label="Layout comparison">
           <Preview
             view={view}
             brief={brief}

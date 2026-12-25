@@ -7,30 +7,42 @@ import { useCanvasInput } from './useCanvasInput.ts'
 export function Canvas({
   studio: s,
   highlight,
+  hover,
   selected,
   select,
   fitKey,
+  focusMode,
+  toggleFocus,
 }: {
   studio: Studio
   highlight: number
+  hover: (id: number) => void
+  focusMode: boolean
+  toggleFocus: () => void
   selected: number
   select: (id: number) => void
   fitKey: number
 }) {
   const { plan, scene } = s
-  const { camera, hover, corner, tool, view, showLayers, cursor, toolbar, handlers } = useCanvasInput(
+  const { camera, corner, tool, view, showLayers, cursor, toolbar, handlers } = useCanvasInput(
     s,
     select,
+    hover,
     fitKey,
   )
-  const { canvas, pan, zoom, zoomAt, center, scale } = camera
+  const { canvas, zoomAt, center, scale } = camera
+  // Anchor the dot grid to the drawing origin, not the screen, while zooming.
+  const spacing = scale * 2 ** Math.round(Math.log2(20 / scale))
   return (
     <section
-      className="stage"
+      className="stage drawing-surface"
       aria-label="Floor plan editor"
       style={
         view.grid
-          ? { backgroundPosition: `${pan.x}px ${pan.y}px`, backgroundSize: `${20 * zoom}px ${20 * zoom}px` }
+          ? {
+              backgroundPosition: `${center.x - spacing / 2}px ${center.y - spacing / 2}px`,
+              backgroundSize: `${spacing}px ${spacing}px`,
+            }
           : { backgroundImage: 'none' }
       }
     >
@@ -53,7 +65,7 @@ export function Canvas({
             scene={scene}
             scale={scale}
             view={showLayers}
-            highlight={highlight < 0 ? hover : highlight}
+            highlight={highlight}
             selected={selected}
           />
           {tool === 'outline' &&
@@ -74,7 +86,7 @@ export function Canvas({
         </g>
       </svg>
       <Toolbar studio={s} {...toolbar} />
-      <ViewportControls {...camera} />
+      <ViewportControls {...camera} focusMode={focusMode} toggleFocus={toggleFocus} />
       <Transport studio={s} />
     </section>
   )

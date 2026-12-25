@@ -40,9 +40,10 @@ export function Help({ close }: { close: () => void }) {
           the influence of each constraint.
         </p>
         <p>
-          <b>Optimize.</b> Space plays or pauses. Use the timeline or arrow keys to inspect iterations. The
-          Modern House example opens partway through a run. Editing a layout or weight starts a new history
-          from that frame.
+          <b>Optimize.</b> Space plays or pauses. Use the timeline or arrow keys to inspect iterations. Drag
+          across the loss chart to revisit recorded steps without losing the rest of the curve. The Modern
+          House example opens partway through a run. Editing a layout or weight starts a new history from that
+          frame.
         </p>
         <p>
           <b>Merge nearby sites.</b> Enable this in Parameters to combine neighboring sites within the chosen
@@ -50,14 +51,15 @@ export function Help({ close }: { close: () => void }) {
           starting sites.
         </p>
         <p>
-          <b>Wall finish.</b> Choose 90° for right angles, Nearest wall to line partitions up with the closest
-          outer wall, Mixed to pick the best direction for every wall, Angled for simplified partitions in any
-          direction, or Curved for smooth bends. Increase smoothing to remove smaller zigzags. Choose On pause
-          to compare finishes on the same frame, At end for the final layout, or Off to see the raw Voronoi
-          walls.
+          <b>Wall finish.</b> Expand Wall finish in Parameters. Choose 90° for right angles, Nearest wall to
+          line partitions up with the closest outer wall, Mixed to pick the best direction for every wall,
+          Angled for simplified partitions in any direction, or Curved for smooth bends. Increase smoothing to
+          remove smaller zigzags. Choose On pause to compare finishes on the same frame, At end for the final
+          layout, or Off to see the raw Voronoi walls.
         </p>
         <p>
-          <b>Navigate.</b> Scroll to zoom, H to pan, V to select, 0 to fit.
+          <b>Navigate.</b> Scroll to zoom, H to pan, V to select, 0 to fit. On desktop, use the arrows in the
+          top left of the canvas to hide or restore both side panels. Selecting a room brings the panels back.
         </p>
         <p>
           <b>Save and reuse.</b> Ctrl/⌘+S keeps a named copy under Saved plans, separate from autosave. Export

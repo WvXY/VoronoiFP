@@ -121,7 +121,7 @@ export function Preview(props: PreviewProps) {
   }
   return (
     <>
-      <div className="lab-layers floating" role="group" aria-label="Preview layers">
+      <div className="lab-layers drawing-tools floating" role="group" aria-label="Preview layers">
         {modes.map((m, i) => (
           <button
             key={m}

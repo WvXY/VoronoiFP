@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { ArrowLeft, ArrowRight, BookOpen, ChevronRight } from 'lucide-react'
-import { WorkspaceSwitch } from '../shared/ui/WorkspaceSwitch.tsx'
-import { ThemeSwitch } from '../shared/ThemeSwitch.tsx'
+import { WorkspaceHeader } from '../shared/ui/WorkspaceSwitch.tsx'
 import { guidePlan } from './examples.ts'
 import { Gradient } from './Gradient.tsx'
 import { Optimization } from './Optimization.tsx'
@@ -59,14 +58,12 @@ export function Guide({ close }: { close?: CloseGuide } = {}) {
   }
   return (
     <div className="guide-shell">
-      <header className="header lab-header guide-header">
-        <WorkspaceSwitch
-          active="learn"
-          edit={() => switchTo('editor')}
-          explore={() => switchTo('experimental')}
-        />
-        <span>From points to floor plans</span>
-        <ThemeSwitch />
+      <WorkspaceHeader
+        active="learn"
+        edit={() => switchTo('editor')}
+        explore={() => switchTo('experimental')}
+        context={<span className="workspace-caption">From points to floor plans</span>}
+      >
         {close && (
           <button
             className="guide-return"
@@ -78,7 +75,7 @@ export function Guide({ close }: { close?: CloseGuide } = {}) {
             <span>Return</span>
           </button>
         )}
-      </header>
+      </WorkspaceHeader>
       <main className="guide-body">
         <nav className="chapters" aria-label="Chapters">
           <h1>

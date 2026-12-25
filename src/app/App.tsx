@@ -4,10 +4,9 @@ import { Canvas } from '../editor/canvas/Canvas.tsx'
 import { Rooms } from '../editor/rooms/Rooms.tsx'
 import { Parameters } from '../editor/parameters/Parameters.tsx'
 import { useStudio } from '../useStudio.ts'
-import { ThemeSwitch } from '../shared/ThemeSwitch.tsx'
 import { Help } from './Help.tsx'
 import { Learn } from './Learn.tsx'
-import { WorkspaceSwitch } from '../shared/ui/WorkspaceSwitch.tsx'
+import { WorkspaceHeader } from '../shared/ui/WorkspaceSwitch.tsx'
 import { HistoryButtons, MobileBar } from './Navigation.tsx'
 import { ProjectActions, ProjectMenu } from './ProjectActions.tsx'
 import { RenamePlan } from './ProjectDialogs.tsx'
@@ -23,16 +22,18 @@ export function App() {
   const { experimental, navigation, actions, refresh, selected, select, panel, error } = workspace
   const { menu, close, warn } = actions
   const [seed, setSeed] = useState(42)
-  const switcher = <WorkspaceSwitch active={experimental ? 'experimental' : 'editor'} {...navigation} />
+  const { focusMode, toggleFocus } = workspace
   const learn = <Learn pause={studio.pause} {...navigation} />
   if (experimental)
     return (
       <>
-        <header className="header lab-header">
-          {switcher}
-          <span>Independent experiments · Not part of the 2024 paper</span>
-          <ThemeSwitch />
-        </header>
+        <WorkspaceHeader
+          active="experimental"
+          {...navigation}
+          context={<span className="workspace-caption">Independent experiments</span>}
+        >
+          <span className="workspace-note">Not part of the 2024 paper</span>
+        </WorkspaceHeader>
         <Suspense
           fallback={
             <p className="block" role="status">
@@ -53,35 +54,52 @@ export function App() {
 
   return (
     <>
-      <header className="header">
-        {switcher}
-        <i className="divider" />
-        <ProjectMenu {...actions} refresh={refresh} />
-        <i className="divider project-line" />
-        <HistoryButtons studio={studio} history={workspace.history} />
+      <WorkspaceHeader
+        active="editor"
+        {...navigation}
+        context={
+          <>
+            <ProjectMenu {...actions} refresh={refresh} />
+            <HistoryButtons studio={studio} history={workspace.history} />
+          </>
+        }
+      >
         <ProjectActions {...actions} />
-      </header>
-      <main>
+      </WorkspaceHeader>
+      <main className={focusMode ? 'focus-mode' : undefined}>
         {panel && <div className="scrim" onClick={() => select(-1)} />}
-        <aside className={'left ' + (panel === 'left' ? 'expanded' : '')}>
-          <Rooms studio={studio} selected={selected} select={select} hover={workspace.hover} />
+        <aside id="rooms-panel" aria-label="Rooms" className={'left ' + (panel === 'left' ? 'expanded' : '')}>
+          <Rooms
+            studio={studio}
+            selected={selected}
+            select={select}
+            hover={workspace.hover}
+            highlight={workspace.highlight}
+          />
         </aside>
         <Canvas
           studio={studio}
           selected={selected}
           select={select}
           highlight={workspace.highlight}
+          hover={workspace.hover}
           fitKey={workspace.fitKey}
+          focusMode={focusMode}
+          toggleFocus={toggleFocus}
         />
-        <aside className={'right ' + (panel === 'right' ? 'expanded' : '')}>
+        <aside
+          id="parameters-panel"
+          aria-label="Parameters"
+          className={'right ' + (panel === 'right' ? 'expanded' : '')}
+        >
           <Parameters studio={studio} />
         </aside>
       </main>
-      <MobileBar panel={panel} setPanel={workspace.setPanel} explore={navigation.explore} />
+      <MobileBar panel={panel} setPanel={workspace.setPanel} />
       {error && (
         <div role="alert" className="toast">
           {error}
-          <button onClick={workspace.dismissError}>
+          <button aria-label="Dismiss error" onClick={workspace.dismissError}>
             <X />
           </button>
         </div>

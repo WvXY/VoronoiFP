@@ -19,7 +19,6 @@ import {
 } from 'lucide-react'
 import departmentHall from '../../examples/department-hall.json?raw'
 import { Popover } from '../shared/ui/overlays.tsx'
-import { ThemeSwitch } from '../shared/ThemeSwitch.tsx'
 import { presetPreviews } from '../plans.ts'
 import { ResearchLinks } from './Help.tsx'
 import { SaveAs, SavedPlans } from './SavedPlans.tsx'
@@ -48,6 +47,7 @@ export function ProjectMenu(props: ProjectMenuProps) {
           aria-expanded={menu === 'project'}
           onClick={toggleProject}
         >
+          <Folder />
           <span>{plan.name}</span>
           <ChevronDown />
         </button>
@@ -102,6 +102,10 @@ export function ProjectMenu(props: ProjectMenuProps) {
               <Building2 />
               Department Hall
             </button>
+            <button className="menu-help" onClick={() => open('help')}>
+              <CircleHelp />
+              Help &amp; shortcuts
+            </button>
             <ResearchLinks />
           </Popover>
         )}
@@ -133,9 +137,7 @@ export function ProjectActions(props: ActionProps) {
   const { exporting, download, toggleExport, randomize } = useProjectActions(props)
 
   return (
-    <div className="actions">
-      <ResearchLinks />
-      <ThemeSwitch />
+    <>
       <button
         className="icon help"
         title="Help & shortcuts"
@@ -194,6 +196,6 @@ export function ProjectActions(props: ActionProps) {
           </Popover>
         )}
       </div>
-    </div>
+    </>
   )
 }

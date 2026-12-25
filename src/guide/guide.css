@@ -2,8 +2,8 @@
 @import '../shared/theme.css';
 @import '../styles/base.css';
 @import '../styles/header.css';
-@import '../styles/responsive.css';
 @import '../styles/workspace.css';
+@import '../styles/responsive.css';
 
 @import './styles/shell.css';
 @import './styles/lesson.css';

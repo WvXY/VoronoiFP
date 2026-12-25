@@ -83,8 +83,8 @@ export function StudyCanvas(props: CanvasProps) {
     )
   }
   return (
-    <section className="study-canvas" aria-label="Study map">
-      <div className="study-tools floating">
+    <section className="study-canvas drawing-surface" aria-label="Study map">
+      <div className="study-tools drawing-tools floating">
         <button
           title="Room names"
           aria-label="Room names"

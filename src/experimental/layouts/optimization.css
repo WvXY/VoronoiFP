@@ -45,23 +45,6 @@
   color: var(--active-text);
   font-weight: 550;
 }
-.lab .lab-tray .lab-controls button {
-  padding-inline: 10px;
-  font-size: 12.5px;
-}
-.lab-controls .lab-generate.optimize-draft {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: var(--on-active);
-}
-.lab-controls .lab-generate.optimize-draft:hover:not(:disabled) {
-  background: var(--active-hover);
-}
-.lab .lab-tray .lab-controls button:disabled {
-  background: var(--quiet);
-  color: var(--subtle);
-  border-color: var(--border);
-}
 .lab-board dialog:has(.search-settings),
 .lab-board dialog:has(.layout-replay) {
   width: min(940px, 96vw);

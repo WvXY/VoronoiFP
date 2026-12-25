@@ -15,7 +15,7 @@ type Props = {
 export function Lesson({ chapter, title, prompt, reset, diagram, footer, children }: Props) {
   return (
     <article key={chapter} className={`lesson lesson-${chapter}`} aria-label={title}>
-      <div className="diagram">
+      <div className="diagram drawing-surface">
         <div className="diagram-heading floating">
           <span>{prompt}</span>
           <button className="quiet" onClick={reset}>
@@ -24,7 +24,7 @@ export function Lesson({ chapter, title, prompt, reset, diagram, footer, childre
           </button>
         </div>
         <div className="graphic">{diagram}</div>
-        <div className="figure-footer floating">{footer}</div>
+        <div className="figure-footer workspace-dock">{footer}</div>
       </div>
       <div className="lesson-copy">
         <div className="step">

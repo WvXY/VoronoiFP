@@ -1,11 +1,11 @@
-/* Drafting surface */
+/* The stage changes size when the inspectors are hidden, even if the
+   viewport doesn't. Use its actual dimensions for all floating controls. */
 .stage {
   position: relative;
+  container: stage / size;
   min-width: 0;
   flex: 1;
   overflow: hidden;
-  background-color: var(--canvas);
-  background-image: radial-gradient(var(--grid-dot) 0.85px, transparent 0.95px);
   user-select: none;
   isolation: isolate;
 }
@@ -20,7 +20,8 @@
 .zoom,
 .north,
 .ruler,
-.tool-hint {
+.tool-hint,
+.focus-toggle {
   position: absolute;
   display: flex;
   align-items: center;
@@ -32,37 +33,20 @@
   transform: translateX(-50%);
 }
 .toolbar {
-  top: 22px;
-  padding: 5px;
-  gap: 4px;
+  top: 20px;
   z-index: 1;
 }
-.toolbar button.icon {
-  width: 36px;
-  height: 35px;
-  color: var(--toolbar-text);
-}
-.toolbar .icon:nth-child(4) svg {
-  width: 20px;
-  height: 20px;
-}
-.toolbar button.selected {
-  color: var(--accent-text);
-  background: var(--accent-soft);
+.tool svg,
+.layer-btn svg:first-child {
+  width: 18px;
+  height: 18px;
 }
 .toolbar .divider {
-  margin: 0 3px;
-  height: 21px;
+  margin: 0 4px;
+  height: 20px;
 }
-.layer-btn {
-  height: 35px;
-  padding: 0 7px;
-  gap: 6px;
-  color: var(--toolbar-text);
-}
-.layer-btn svg:first-child {
-  width: 19px;
-  height: 19px;
+.layer-btn[aria-expanded='true'] {
+  background: var(--quiet);
 }
 .layer-btn svg:last-child {
   width: 13px;
@@ -71,44 +55,53 @@
 .tool-hint {
   z-index: 1;
   max-width: 90%;
-  white-space: nowrap;
-  top: 78px;
+  width: max-content;
+  top: 76px;
+  text-align: center;
   font-size: 12px;
+  line-height: 1.45;
   color: var(--toolbar-text);
   background: var(--floating);
   border: var(--line);
   border-radius: 8px;
-  padding: 7px 10px;
+  padding: 6px 10px;
   pointer-events: none;
 }
+button.focus-toggle {
+  top: 25px;
+  left: 22px;
+  width: 37px;
+  height: 37px;
+  border-radius: 10px;
+}
+.focus-toggle[aria-pressed='true'] {
+  color: var(--accent-text);
+  background: var(--accent-soft);
+}
 .north {
-  top: 24px;
-  right: 30px;
+  top: 22px;
+  right: 28px;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
   font-size: 12px;
   color: var(--toolbar-text);
-  font-weight: 620;
+  font-weight: 660;
   pointer-events: none;
 }
 .zoom {
-  right: 23px;
-  bottom: 114px;
-  border-radius: 9px;
+  right: 22px;
+  bottom: 110px;
+  border-radius: 10px;
   padding: 3px;
   gap: 1px;
 }
 .zoom button.icon {
-  width: 29px;
-  height: 29px;
+  width: 30px;
+  height: 30px;
 }
 .zoom button.icon svg {
   width: 16px;
   height: 16px;
-}
-.zoom button:last-child svg {
-  width: 15px;
-  height: 15px;
 }
 .zoom .divider {
   margin: 0 3px;
@@ -117,16 +110,16 @@
 .zoom-val {
   font-size: 12px;
   width: 44px;
-  height: 29px;
+  height: 30px;
   font-variant-numeric: tabular-nums;
 }
 .ruler {
-  bottom: 121px;
-  left: 27px;
-  gap: 10px;
+  bottom: 122px;
+  left: 25px;
+  gap: 9px;
   color: var(--subtle);
   font-size: 12px;
-  font-weight: 510;
+  font-weight: 540;
   pointer-events: none;
 }
 .ruler div {
@@ -135,7 +128,7 @@
   border-top: 0;
   position: relative;
 }
-.ruler div:after {
+.ruler div::after {
   content: '';
   position: absolute;
   left: 50%;
@@ -144,17 +137,14 @@
   height: 4px;
   background: var(--subtle);
 }
+
+/* Playback is always a high-contrast strip, including on dark canvases. */
 .transport {
-  bottom: 24px;
-  width: calc(100% - 46px);
-  max-width: 760px;
-  gap: 14px;
-  min-height: 72px;
-  box-shadow:
-    0 3px 15px #2028300c,
-    0 1px 4px #20283008;
-  padding: 14px 17px;
-  border-radius: 14px;
+  bottom: 22px;
+  width: calc(100% - 44px);
+  max-width: 740px;
+  gap: 16px;
+  padding: 14px;
 }
 .primary {
   background: var(--accent);
@@ -176,8 +166,8 @@
 }
 .run {
   font-size: 14px;
-  width: 123px;
-  height: 41px;
+  width: 125px;
+  height: 42px;
 }
 .run svg {
   width: 16px;
@@ -185,57 +175,221 @@
 }
 .play-tools {
   display: flex;
-  gap: 4px;
+  gap: 2px;
 }
-.play-tools .icon {
-  width: 29px;
-  color: var(--toolbar-text);
+.play-tools button.icon {
+  color: #ebedf1;
 }
 .play-tools .icon svg {
   width: 17px;
   height: 17px;
   stroke-width: 2;
 }
+.play-tools button:hover:not(:disabled),
+.speed:hover,
+.speed[aria-expanded='true'] {
+  background: #ffffff25;
+}
 .timeline {
-  padding: 0 4px 0 6px;
   flex: 1;
   min-width: 0;
+  --accent: #ff8953;
+  --track-bg: #545963;
 }
 .timeline > div {
   display: flex;
   justify-content: space-between;
   font-size: 12px;
-  font-weight: 540;
+  font-weight: 520;
   align-items: center;
-  gap: 3px;
+  gap: 4px;
+  white-space: nowrap;
 }
 .timeline span:last-child {
-  color: var(--mute);
+  color: var(--dock-muted);
   font-weight: 450;
   font-variant-numeric: tabular-nums;
 }
 .timeline b {
-  font-weight: 590;
-  color: var(--dark);
+  font-weight: 640;
+  color: white;
 }
-.timeline input {
-  margin: 5px 0 -4px;
+.timeline input[type='range'] {
+  margin: 4px 0 -3px;
 }
 .timeline input[type='range']::-webkit-slider-thumb {
   background: var(--accent);
-  border: 1.7px solid white;
+  border: 2px solid #fff;
   box-shadow: var(--thumb);
 }
+.timeline input[type='range']::-moz-range-thumb {
+  background: var(--accent);
+  border: 2px solid #fff;
+}
 .speed {
-  background: var(--quiet);
-  height: 33px;
-  min-width: 58px;
+  background: #ffffff12;
+  height: 35px;
+  min-width: 60px;
   font-size: 12px;
-  padding: 0 8px;
+  padding: 0 9px;
+  font-variant-numeric: tabular-nums;
 }
 
-/* Screen-only annotations use CSS, never theme-dependent attributes inside
-   the SVG cloned for standalone exports. */
+@container stage (width < 675px) {
+  .tool span,
+  .layer-btn span {
+    display: none;
+  }
+  .toolbar .tool {
+    width: 37px;
+    padding: 0;
+  }
+  .layer-btn {
+    padding: 0 7px;
+  }
+  .transport {
+    gap: 10px;
+    width: calc(100% - 32px);
+    padding: 12px;
+  }
+  .run {
+    width: 106px;
+    font-size: 13px;
+    gap: 6px;
+    padding: 0 8px;
+  }
+  .play-tools {
+    gap: 0;
+  }
+  .play-tools button.icon {
+    width: 30px;
+  }
+  .speed {
+    gap: 4px;
+    padding: 0 6px;
+    min-width: 52px;
+  }
+}
+@container stage (width < 500px) {
+  .toolbar {
+    top: 13px;
+    gap: 1px;
+  }
+  .toolbar .divider {
+    margin: 0 2px;
+  }
+  .tool-hint {
+    top: 67px;
+    font-size: 11px;
+  }
+  .north {
+    top: 15px;
+    right: 12px;
+    gap: 0;
+    font-size: 11px;
+  }
+  .north svg {
+    width: 18px;
+  }
+  .transport {
+    bottom: 13px;
+    width: calc(100% - 24px);
+    padding: 10px 12px 12px;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 9px 5px;
+  }
+  .run {
+    height: 38px;
+  }
+  .play-tools button.icon {
+    width: clamp(30px, 9cqw, 40px);
+    height: 36px;
+  }
+  .timeline {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex: 0 0 100%;
+    order: -1;
+  }
+  .timeline > div {
+    font-size: 11.5px;
+    gap: 7px;
+  }
+  .timeline input[type='range'] {
+    margin: 0;
+  }
+  .zoom {
+    bottom: 116px;
+    right: 13px;
+  }
+  .ruler {
+    bottom: 128px;
+    left: 14px;
+  }
+}
+@container stage (width < 385px) {
+  .north {
+    display: none;
+  }
+  .toolbar .tool {
+    width: 34px;
+  }
+  .toolbar .layer-menu {
+    left: -115px;
+  }
+  .transport {
+    padding-inline: 8px;
+  }
+  .run {
+    width: 95px;
+  }
+  .ruler {
+    gap: 5px;
+    font-size: 11px;
+  }
+}
+@container stage (height < 450px) {
+  .toolbar {
+    top: 6px;
+    padding: 3px;
+  }
+  button.focus-toggle {
+    top: 9px;
+    left: 10px;
+  }
+  .transport {
+    bottom: 6px;
+    padding: 5px 8px;
+    gap: 4px 8px;
+    border-radius: 12px;
+  }
+  .run {
+    height: 34px;
+  }
+  .ruler,
+  .north,
+  .tool-hint {
+    display: none;
+  }
+  .zoom {
+    bottom: 58px;
+    right: 9px;
+  }
+  .toolbar .layer-menu,
+  .transport .speeds {
+    max-height: calc(100cqh - 68px);
+    overflow-y: auto;
+  }
+}
+@container stage (height < 450px) and (width < 500px) {
+  .zoom {
+    bottom: 82px;
+  }
+}
+
+/* Screen-only annotations never affect exported artwork. */
 :root[data-theme='dark'] .plan-dimension text {
   fill: #c5ced7;
 }

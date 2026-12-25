@@ -10,18 +10,18 @@
   color: var(--dark);
   font-size: 14px;
 }
-.guide-header .guide-return {
+.guide-return {
   height: 36px;
   padding: 0 12px;
   border: var(--line);
-  border-radius: 8px;
+  border-radius: 9px;
   color: var(--toolbar-text);
 }
 .guide-body {
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: clamp(206px, 17vw, 248px) minmax(0, 1fr);
+  grid-template-columns: var(--side) minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
   font-size: 13px;
 }
@@ -56,7 +56,7 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
-  padding: clamp(18px, 2.7vh, 27px) 12px 0;
+  padding: clamp(18px, 2.4dvh, 24px) calc(var(--gap) - 10px) 0;
   border-right: var(--line);
 }
 .chapters h1 {
@@ -109,8 +109,8 @@
   background: var(--hover);
 }
 .chapter-list a[aria-current] {
-  background: var(--active-soft);
-  color: var(--active-text);
+  background: var(--accent-soft);
+  color: var(--accent-text);
   font-weight: 600;
 }
 .chapter-list a[aria-current] span {

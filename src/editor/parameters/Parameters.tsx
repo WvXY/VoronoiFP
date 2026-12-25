@@ -35,35 +35,33 @@ function WeightControl({ param, s }: { param: (typeof params)[number]; s: Studio
           <CircleHelp />
         </span>
       </label>
-      <div>
-        <input
-          id={key}
-          type="range"
-          min="0"
-          max={max}
-          step="0.01"
-          value={value}
-          style={percent(value, max)}
-          onChange={(e) => {
-            s.pause()
-            set(+e.target.value)
-          }}
-          onPointerUp={(e) => change(+e.currentTarget.value)}
-          onKeyUp={(e) => change(+e.currentTarget.value)}
-          onBlur={(e) => {
-            if (pending !== null) change(+e.currentTarget.value)
-          }}
-        />
-        <NumberBox
-          value={value}
-          digits={2}
-          min={0}
-          step={0.01}
-          max={max}
-          label={`${label} value`}
-          onChange={change}
-        />
-      </div>
+      <input
+        id={key}
+        type="range"
+        min="0"
+        max={max}
+        step="0.01"
+        value={value}
+        style={percent(value, max)}
+        onChange={(e) => {
+          s.pause()
+          set(+e.target.value)
+        }}
+        onPointerUp={(e) => change(+e.currentTarget.value)}
+        onKeyUp={(e) => change(+e.currentTarget.value)}
+        onBlur={(e) => {
+          if (pending !== null) change(+e.currentTarget.value)
+        }}
+      />
+      <NumberBox
+        value={value}
+        digits={2}
+        min={0}
+        step={0.01}
+        max={max}
+        label={`${label} value`}
+        onChange={change}
+      />
     </div>
   )
 }
@@ -76,12 +74,12 @@ export function Parameters({ studio: s }: { studio: Studio }) {
         <div className="heading">
           <h2>Parameters</h2>
           <button
-            className="icon"
+            className="reset"
             title="Reset parameters"
             aria-label="Reset parameters"
             onClick={() => s.edit(s.plan, defaults)}
           >
-            <RotateCcw />
+            <RotateCcw /> Reset
           </button>
         </div>
         <div className="weights">

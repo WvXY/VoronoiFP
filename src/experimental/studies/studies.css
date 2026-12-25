@@ -13,13 +13,12 @@
   align-items: center;
   gap: 5px;
   border-bottom: var(--line);
-  padding: 6px 18px;
+  padding: 6px var(--gap);
   flex-shrink: 0;
 }
 .study-tabs button,
 .study-top button,
-.study-preferences button,
-.study-tools button {
+.study-preferences button {
   font-size: 12.5px;
   height: 33px;
   padding: 0 11px;
@@ -40,16 +39,12 @@
 .study-tabs .study-manage {
   margin-left: auto;
 }
-.studies button[aria-pressed='true'],
+.study-panel button[aria-pressed='true'],
+.study-menu button[aria-pressed='true'],
 .study-tabs button[aria-pressed='true'] {
-  color: var(--ink);
-  background: var(--pale);
-  border-color: var(--teal-border, #bbdcd5);
-}
-.study-tabs :focus-visible,
-.studies :focus-visible,
-.study-preferences :focus-visible {
-  outline-color: var(--ink);
+  color: var(--accent-text);
+  background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--surface));
 }
 .studies {
   display: grid;
@@ -131,16 +126,10 @@
   align-items: center;
   gap: 12px;
   padding: 16px;
-  background: radial-gradient(var(--grid-dot) 0.85px, transparent 0.95px) center/20px 20px var(--canvas);
-}
-.study-tools {
-  display: flex;
-  padding: 3px;
-  gap: 2px;
 }
 .study-tools button {
   padding: 0;
-  width: 34px;
+  width: 36px;
 }
 .study-map {
   width: 100%;

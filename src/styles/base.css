@@ -6,15 +6,17 @@
   -webkit-font-smoothing: antialiased;
   font-synthesis: none;
   --accent: #f46228;
-  --dark: #232528;
-  --mute: #747980;
-  --border: #e4e6e8;
-  --hover: #f3f4f5;
+  --dark: #20242b;
+  --mute: #676e79;
+  --border: #e3e6eb;
+  --hover: #f1f3f6;
   --line: 1px solid var(--border);
-  --header: 68px;
-  --side: clamp(248px, 20vw, 294px);
-  --gap: clamp(19px, 1.72vw, 27px);
-  --row: clamp(40px, 5.52vh, 54px);
+  --header-row: 68px;
+  --tab-row: 0px;
+  --header: calc(var(--header-row) + var(--tab-row));
+  --side: clamp(246px, 20.25vw, 304px);
+  --gap: clamp(16px, 1.55vw, 24px);
+  --row: clamp(40px, 5.4dvh, 54px);
 }
 * {
   box-sizing: border-box;

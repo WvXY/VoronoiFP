@@ -35,7 +35,7 @@ export function ComparisonTray({
   }
   return (
     <>
-      <div className="lab-tray floating">
+      <div className="lab-tray workspace-dock">
         {views.length > 1 && (
           <div className="lab-options" role="group" aria-label="Compare layouts">
             {views.map((v, i) => (
@@ -51,24 +51,23 @@ export function ComparisonTray({
         )}
         <div className="lab-controls">
           {busy ? (
-            <button className="lab-generate" onClick={stop}>
+            <button onClick={stop}>
               <X />
               Cancel
             </button>
           ) : (
             <>
-              <button className="lab-generate" onClick={() => customize(true)} title="Customize optimization">
+              <button onClick={() => customize(true)} title="Customize optimization">
                 <SlidersHorizontal />
                 Customize
               </button>
               {choice ? (
                 <>
-                  <button className="lab-generate" onClick={() => search.watch(true)}>
+                  <button onClick={() => search.watch(true)}>
                     <Route />
                     Replay optimization
                   </button>
                   <button
-                    className="lab-generate"
                     onClick={() => edit(view.plan)}
                     title="Copy this preview to the draft for another run"
                   >
@@ -79,7 +78,7 @@ export function ComparisonTray({
               ) : (
                 <>
                   <button
-                    className="lab-generate optimize-draft"
+                    className="dock-primary"
                     disabled={locked}
                     onClick={() => generate(true)}
                     title="Optimize this starting layout and watch the run"
@@ -88,7 +87,7 @@ export function ComparisonTray({
                     Optimize
                   </button>
                   {options.starts > 1 && (
-                    <button className="lab-generate" disabled={locked} onClick={() => generate()}>
+                    <button disabled={locked} onClick={() => generate()}>
                       <Shuffle />
                       {repeat
                         ? 'Try next seed'
@@ -101,7 +100,7 @@ export function ComparisonTray({
               )}
               {canApply && !before && (
                 <button
-                  className="lab-apply"
+                  className="dock-primary"
                   onClick={() => apply(view.plan)}
                   title="Send the layout, targets, locks and connections to the editor"
                 >

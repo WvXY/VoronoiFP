@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ChevronDown, Pause, Play, RotateCcw, StepForward } from 'lucide-react'
+import { ChevronDown, Pause, Play, RotateCcw, StepBack, StepForward } from 'lucide-react'
 import { percent } from '../../shared/ui/numbers.tsx'
 import { Popover } from '../../shared/ui/overlays.tsx'
 import type { Studio } from '../../useStudio.ts'
@@ -8,12 +8,24 @@ export function Transport({ studio: s }: { studio: Studio }) {
   const [open, show] = useState(false)
   const { cursor, settings } = s.doc
   return (
-    <div className="transport floating">
-      <button className="primary run" onClick={s.toggle} title="Run or pause optimization (Space)">
+    <div className="transport workspace-dock" role="group" aria-label="Optimization playback">
+      <button className="dock-primary run" onClick={s.toggle} title="Run or pause optimization (Space)">
         {s.running ? <Pause fill="currentColor" /> : <Play fill="currentColor" />}
         {s.running ? 'Pause' : cursor === settings.iterations ? 'Replay' : 'Optimize'}
       </button>
       <div className="play-tools">
+        <button className="icon" aria-label="Rewind" title="Back to iteration 0" onClick={() => s.seek(0)}>
+          <RotateCcw />
+        </button>
+        <button
+          className="icon"
+          aria-label="Step back"
+          title="Previous iteration (←)"
+          disabled={cursor === 0}
+          onClick={() => s.seek(cursor - 1)}
+        >
+          <StepBack />
+        </button>
         <button
           className="icon"
           aria-label="Step forward"
@@ -22,9 +34,6 @@ export function Transport({ studio: s }: { studio: Studio }) {
           onClick={() => s.seek(cursor + 1)}
         >
           <StepForward />
-        </button>
-        <button className="icon" aria-label="Rewind" title="Back to iteration 0" onClick={() => s.seek(0)}>
-          <RotateCcw />
         </button>
       </div>
       <div className="timeline">
@@ -45,7 +54,7 @@ export function Transport({ studio: s }: { studio: Studio }) {
         />
       </div>
       <div className="relative">
-        <button className="speed" title="Playback speed" onClick={() => show(!open)}>
+        <button className="speed" aria-expanded={open} title="Playback speed" onClick={() => show(!open)}>
           {s.speed}×<ChevronDown />
         </button>
         {open && (
