@@ -1,4 +1,5 @@
 import type { Point } from '../../solver/geometry.ts'
+import { bayPath, partitionBays } from '../../layout/bays.ts'
 import { offset, type Box } from '../../layout/walkways.ts'
 import type { Barrier, Environment, Fixture, StudyView } from './types.ts'
 
@@ -35,22 +36,25 @@ export function barriersFor(
     blocksMotion: true,
     blocksSight: true,
   }))
-  const doors = new Set(report.doors.flatMap((d) => (d.pass && d.ids.length === 2 && d.span ? [d.span] : [])))
-  for (const wall of scene.walls) {
+  const doors = report.doors.flatMap((d) => (d.pass && d.ids.length === 2 && d.span ? [d.span] : []))
+  for (const wall of partitionBays(scene)) {
     const { a, b, i, j, length } = wall
     const pair = pairKey(plan.owner[i], plan.owner[j]),
       material = env.materials[pair] ?? 'solid'
     const blocksMotion = material === 'solid' || material === 'glass'
     const add = (a: Point, b: Point) =>
       walls.push({ a, b, pair, material, blocksMotion, blocksSight: material === 'solid' })
-    if (blocksMotion && doors.has(wall)) {
-      const t = (1 - doorWidth / length) / 2
-      const at = (u: number) => ({ x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u })
-      if (t > 1e-8) {
-        add(a, at(t))
-        add(at(1 - t), b)
+    const door = blocksMotion && doors.some((d) => d === wall || (d.path && d.a === a && d.b === b))
+    const append = (points: Point[]) => {
+      for (let i = 1; i < points.length; i++) add(points[i - 1], points[i])
+    }
+    if (door) {
+      const end = (length - doorWidth) / 2
+      if (end > 1e-8) {
+        append(bayPath(wall, 0, end))
+        append(bayPath(wall, length - end, length))
       }
-    } else add(a, b)
+    } else append(wall.path ?? [a, b])
   }
   return walls
 }

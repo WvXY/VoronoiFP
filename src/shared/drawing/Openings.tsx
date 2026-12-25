@@ -3,7 +3,7 @@ import {
   entrancePoint,
   exteriorWalls,
   fitsDoor,
-  longest,
+  doorHost,
   nominalWidth,
   sharedWalls,
   type Opening,
@@ -13,6 +13,7 @@ import { displayedOpenings } from '../../layout/doorSeed.ts'
 import { distance } from '../../solver/geometry.ts'
 import type { Plan } from '../../solver/optimize.ts'
 import type { Layout } from '../../solver/straighten.ts'
+import { CurvedWindow, openingDrawing } from './CurvedOpening.tsx'
 import { ink, position } from './symbols.ts'
 
 export function Openings({ plan, scene, s }: { plan: Plan; scene: Layout; s: number }) {
@@ -21,7 +22,7 @@ export function Openings({ plan, scene, s }: { plan: Plan; scene: Layout; s: num
   const doors: (Opening & { exterior?: boolean; reverse?: boolean })[] = []
   for (const [index, link] of plan.links.entries()) {
     const saved = placement?.doors[index]
-    const span = saved?.span ?? longest(sharedWalls(plan, scene, link))
+    const span = saved?.span ?? doorHost(sharedWalls(plan, scene, link), width)
     if (!span || (!saved && span.length <= 0.93)) continue
     doors.push({
       span,
@@ -41,6 +42,11 @@ export function Openings({ plan, scene, s }: { plan: Plan; scene: Layout; s: num
   const windows = []
   for (const { span } of outside) {
     const { a, b, length } = span
+    if (span.path) {
+      if (!entry || !fitsDoor(span, entry.at, entry.width))
+        windows.push(<CurvedWindow key={windows.length} span={span} building={plan.buildingType} unit={s} />)
+      continue
+    }
     let from = 0,
       to = length
     if (entry && fitsDoor(span, entry.at, entry.width)) {
@@ -65,22 +71,34 @@ export function Openings({ plan, scene, s }: { plan: Plan; scene: Layout; s: num
   return (
     <g stroke={ink} fill="none">
       {windows}
-      {doors.map(({ span: { a, b }, at, width: w, reverse, exterior }, idx) => {
+      {doors.map((door, idx) => {
+        const { reverse, exterior } = door
+        const { a, b, at, width: w, cut } = openingDrawing(door)
         const angle = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI + (reverse ? 180 : 0)
         return (
-          <g key={idx} transform={`${position(at)} rotate(${angle}) translate(${-w / 2} 0)`}>
-            <path d={`M0 0H${w}`} stroke="#fff" strokeWidth={(exterior ? 5.25 : 3.55) * s} />
-            {plan.buildingType === 'departmentStore' && w > 1.8 ? (
-              <g data-opening="passage">
-                <path d={`M0 0H${w}`} strokeWidth={s} strokeDasharray={`${3 * s} ${2 * s}`} />
-                <path d={`M0 ${-3 * s}v${6 * s} M${w} ${-3 * s}v${6 * s}`} strokeWidth={2 * s} />
-              </g>
-            ) : (
-              <>
-                <path d={`M0 0V${w} A${w} ${w} 0 0 0 ${w} 0`} strokeWidth={s} strokeOpacity=".74" />
-                <path d={`M0 ${-1.6 * s}V${w} M${w} ${-1.6 * s}v${3.2 * s}`} strokeWidth={s * 1.7} />
-              </>
+          <g key={idx}>
+            {cut && (
+              <path
+                transform={position(at)}
+                d={cut}
+                stroke="white"
+                strokeWidth={(exterior ? 5.25 : 3.55) * s}
+              />
             )}
+            <g transform={`${position(at)} rotate(${angle}) translate(${-w / 2} 0)`}>
+              <path d={`M0 0H${w}`} stroke="#fff" strokeWidth={(exterior ? 5.25 : 3.55) * s} />
+              {plan.buildingType === 'departmentStore' && w > 1.8 ? (
+                <g data-opening="passage">
+                  <path d={`M0 0H${w}`} strokeWidth={s} strokeDasharray={`${3 * s} ${2 * s}`} />
+                  <path d={`M0 ${-3 * s}v${6 * s} M${w} ${-3 * s}v${6 * s}`} strokeWidth={2 * s} />
+                </g>
+              ) : (
+                <>
+                  <path d={`M0 0V${w} A${w} ${w} 0 0 0 ${w} 0`} strokeWidth={s} strokeOpacity=".74" />
+                  <path d={`M0 ${-1.6 * s}V${w} M${w} ${-1.6 * s}v${3.2 * s}`} strokeWidth={s * 1.7} />
+                </>
+              )}
+            </g>
           </g>
         )
       })}

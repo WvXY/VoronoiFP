@@ -16,8 +16,8 @@ function rect(frame: Box, x: number, y: number, w: number, h: number): Box {
 // The facade tangent defines the street, with local -y facing outdoors. The
 // entrance can be off-center or recessed, and the lot need not be rectangular.
 export function planSite(plan: Plan, walls: Wall[]) {
-  const shell = walls.filter((w) => w.exterior)
-  const entry = shell.find((w) => w.door)
+  const shell = walls.filter((w) => w.exterior).flatMap((w) => w.segments ?? [w])
+  const entry = walls.find((w) => w.exterior && w.door)
   const host = entry ?? shell.reduce((a, b) => (a.w > b.w ? a : b))
   const front = rect(host, host.shift ?? 0, 0, host.w, host.h)
   const commercial = !!plan.buildingType && !['house', 'apartment'].includes(plan.buildingType)
@@ -40,8 +40,11 @@ export function planSite(plan: Plan, walls: Wall[]) {
   let path: Box | undefined
   if (entry) {
     // Stop at the first opposing facade in a deep courtyard.
+    // A curving facade may project beyond the entrance tangent. The stoop
+    // bridges this extra clearance without treating it as a path obstacle.
+    const gap = entry.segments ? 0.4 : 0.13
     for (let depth = setback; depth > 1; depth -= Math.max(0.3, setback / 60)) {
-      const strip = rect(front, 0, -(depth + 0.13) / 2, pathWidth, depth - 0.13)
+      const strip = rect(front, 0, -(depth + gap) / 2, pathWidth, depth - gap)
       if (outdoors(strip)) {
         path = strip
         break
@@ -219,7 +222,7 @@ export function drawSite(model: Mesh, site: Site, cutouts: boolean, roof?: numbe
           )
       }
     }
-  block(road, ground, -0.181, 0x606466, 0, 0x5e6469, surface.roof)
+  block(road, ground, -0.181, 0x606466, 0, 0x5e6469, surface.asphalt)
   for (const side of [-1, 1]) {
     block(rect(road, 0, side * 3.24, road.w, 0.14), ground, -0.087, 0xada995, 0, 0xccc9bc, surface.stone)
     block(rect(road, 0, side * 2.92, road.w, 0.065), -0.181, -0.176, 0xede6cf)
@@ -245,7 +248,7 @@ export function drawSite(model: Mesh, site: Site, cutouts: boolean, roof?: numbe
   for (const p of site.plants) {
     if (cutouts) foliage(model, p)
     else {
-      // Preserve a visible silhouette at every collision object on decode failure.
+      // Preserve a visible silhouette at every collision object when procedural cutouts are unavailable.
       const base = p.height > 2 ? p.height * 0.25 : ground
       if (base > ground) model.taper(p.center, p.center, 0.14, 0.09, ground, base, 0x665037)
       model.taper(p.center, p.center, p.width * 0.42, p.width * 0.16, base, ground + p.height, 0x678049)

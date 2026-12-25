@@ -1,12 +1,14 @@
-import { offset, type Box } from '../layout/walkways.ts'
+import { offset } from '../layout/walkways.ts'
 import { furnish } from './furnish.ts'
 import { hangPrints, windowGardens } from './decor.ts'
 import { defaultInterior, interiors, type Interior } from './interiors.ts'
 import { mesh } from './mesh.ts'
 import { surface } from './materials.ts'
 import { drawSite } from './site.ts'
-import { gable, type RoofStyle } from './roof.ts'
-import { part, runs, type House, type Section } from './model.ts'
+import { pitchedRoof, type RoofStyle } from './roof.ts'
+import { part, type House, type Section } from './model.ts'
+import { curvedFrame } from './curvedFrame.ts'
+import { drawWalls } from './walls.ts'
 
 // The front door is closed for the exterior elevation and open for the tour.
 export function building(
@@ -44,40 +46,28 @@ export function building(
       false,
       surface.stone,
     )
-    if (roof !== 'Flat') gable(model, house.roof, roof)
+    if (roof !== 'Flat') pitchedRoof(model, house.roof, roof)
   }
+  drawWalls(model, house, height, doorHeight, covered ? roof : undefined)
   for (const host of walls) {
     const { exterior, door, window, w, h } = host
-    const wall = host.shift ? part(host, host.shift, 0, w, h) : host
-    const plaster = exterior ? style.facade : residential ? 0xfffdf5 : 0xf9fbfa
+    let wall = host.shift ? part(host, host.shift, 0, w, h) : host
     const trim = residential ? (door ? 0xa66c43 : 0x384e56) : style.accent
-    const cap = cut ? 0x596367 : 0xe2dbcc
-    function panel(b: Box, low: number, high: number) {
-      const skin = !exterior ? surface.plaster : residential ? surface.limestone : surface.stone
-      block(b, low, high, plaster, 0, high === height ? cap : plaster, surface.plaster, skin)
-      if (exterior && low === 0) {
-        // Projecting foundation and a slender drip edge at the base of the facade.
-        block(part(b, 0, -h / 2, b.w, 0.08), -0.2, Math.min(0.19, high), 0x928675, 0, 0xc1b59f, surface.stone)
-      }
-      if (low === 0) block({ ...b, h: h + 0.024 }, 0, 0.095, residential ? 0xb8a792 : 0x83949b)
-      if (plan.buildingType === 'hospital' && !exterior && low === 0 && !cut)
-        block({ ...b, h: h + 0.035 }, 0.86, 0.99, style.accent)
-    }
-    // Extend only the ends that meet other walls, not the edges of openings.
-    const gap = door || window
-    const extended = { ...host, w: w + h * 0.86 }
-    for (const b of runs(extended, gap)) panel(b, 0, height)
+    let gap = door || window
     if (gap) {
       const sill = window ? style.sill : 0,
         lintel = window ? style.ceiling - 0.56 : doorHeight
-      const opening = part(wall, 0, 0, gap, h)
-      if (sill) panel(opening, 0, sill)
-      if (!cut) panel(opening, lintel, height)
       function rail(x: number, width: number, z: number, top: number) {
         block(part(wall, x, 0, width, h + 0.045), z, Math.min(top, height), trim)
       }
-      for (const side of [-1, 1]) rail(side * (gap / 2 - 0.028), 0.056, sill, lintel)
-      if (!cut) rail(0, gap, lintel - 0.065, lintel)
+      if (host.segments) {
+        wall = curvedFrame(model, host.segments, sill, lintel, height, trim, residential)
+        if (window || !exterior) continue
+        gap = wall.w
+      } else {
+        for (const side of [-1, 1]) rail(side * (gap / 2 - 0.028), 0.056, sill, lintel)
+        if (!cut) rail(0, gap, lintel - 0.065, lintel)
+      }
       if (window) {
         rail(0, gap, sill, sill + 0.065)
         block(
@@ -183,7 +173,7 @@ export function building(
         }
         if (covered) {
           block(part(wall, 0, -0.48, gap + 0.62, 0.87), 2.3, 2.39, 0x40525d)
-          if (w >= gap + 0.95)
+          if (!host.segments && w >= gap + 0.95)
             for (const side of [-1, 1]) {
               const x = side * (gap / 2 + 0.31)
               block(part(wall, x, -0.14, 0.14, 0.11), 1.51, 1.88, 0x384e56)
@@ -194,14 +184,16 @@ export function building(
           block(part(wall, 0, -0.27 - i * 0.38, gap + 0.42, 0.38), -0.2, -0.02 - i * 0.06, 0xbcab96)
       }
     }
-    if (exterior && covered && roof !== 'Flat') {
-      block(part(host, 0, 0, w + 0.2, 0.24), height - 0.055, height + 0.1, 0xede1cb)
+    if (exterior && !host.segments && covered && roof !== 'Flat') {
       const local = house.roof.local(host.center)
-      // Only full eave runs receive a gutter, not the sloping gable ends.
+      // Hips drain all sides; a single pitch only drains its low eave.
       const runoff =
-        Math.abs(local.y) > house.roof.run - 0.55 &&
-        Math.abs(house.roof.local(offset(host, 1, 0)).y - local.y) < 0.01
-      if (runoff) block(part(host, 0, -0.32, w, 0.14), height - 0.005, height + 0.113, 0x424646, 0.02)
+        house.roof.offset >= 0.32 &&
+        (roof === 'Hip' ||
+          ((roof === 'Shed' ? local.y : Math.abs(local.y)) > house.roof.run - 0.55 &&
+            Math.abs(house.roof.local(offset(host, 1, 0)).y - local.y) < 0.01))
+      if (runoff && roof !== 'Hip')
+        block(part(host, 0, -0.32, w, 0.14), height - 0.005, height + 0.15, 0x424646, 0.02)
       if (runoff && w > 3.1 && !door && (w - window) / 2 > 0.27) {
         // Downpipe, elbow and retaining straps at a blind pier beside the glazing.
         const x = w * 0.5 - 0.18
@@ -210,15 +202,6 @@ export function building(
         for (const z of [0.28, height - 0.42])
           block(part(host, x, -0.146, 0.092, 0.1), z, z + 0.03, 0x9eacac, 0.025)
       }
-    }
-    if (exterior && covered && roof === 'Flat') {
-      block(
-        part(host, 0, 0, w + 0.36, 0.42),
-        height - (residential ? 0.065 : 0.27),
-        height + 0.18,
-        style.accent,
-      )
-      block(part(host, 0, 0, w + 0.2, 0.18), height + 0.18, height + 0.28, 0x667681)
     }
   }
   if (cutouts) {

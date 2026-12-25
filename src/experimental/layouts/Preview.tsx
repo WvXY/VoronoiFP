@@ -1,6 +1,7 @@
 import { useId, useMemo, useState } from 'react'
 import { BedDouble, LayoutGrid, RotateCw, Scan, Trash2, Waypoints } from 'lucide-react'
 import { limits } from '../../solver/limits.ts'
+import { openingDrawing } from '../../shared/drawing/CurvedOpening.tsx'
 import { Drawing, layers } from '../../shared/drawing/Drawing.tsx'
 import { bounds } from '../../solver/geometry.ts'
 import { defaults, evaluate } from '../../solver/optimize.ts'
@@ -58,21 +59,30 @@ function FitOverlay({
       ))}
       {report.doors.map(({ span, pass, ids }, i) => {
         if (!span) return null
-        const { a, b, length } = span,
-          c = midpoint(span)
+        const { length } = span
+        const {
+          a,
+          b,
+          at: c,
+          width,
+          cut,
+        } = openingDrawing({ span, at: midpoint(span), width: Math.min(length, brief.door) })
         const angle = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI
-        const d = Math.min(length, brief.door) / 2
+        const d = width / 2
         return (
           <g
             key={i}
-            transform={`translate(${c.x} ${c.y}) rotate(${angle})`}
+            transform={`translate(${c.x} ${c.y})`}
             stroke={pass ? '#00685d' : '#b33824'}
             strokeWidth=".07"
           >
             <title>{`${ids.map((id) => plan.rooms[id].name).join(' / ')} · ${length.toFixed(2)} m`}</title>
-            <path d={`M${-d} 0H${d}`} stroke="white" strokeWidth=".16" />
-            <path d={`M${-d} 0H${d}M${-d} -.13v.26M${d} -.13v.26`} />
-            {!pass && <path d="M-.13 -.13L.13 .13M.13 -.13L-.13 .13" />}
+            {cut && <path d={cut} fill="none" stroke="white" strokeWidth=".16" />}
+            <g transform={`rotate(${angle})`}>
+              <path d={`M${-d} 0H${d}`} stroke="white" strokeWidth=".16" />
+              <path d={`M${-d} 0H${d}M${-d} -.13v.26M${d} -.13v.26`} />
+              {!pass && <path d="M-.13 -.13L.13 .13M.13 -.13L-.13 .13" />}
+            </g>
           </g>
         )
       })}

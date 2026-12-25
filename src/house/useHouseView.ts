@@ -1,7 +1,7 @@
 import { useMemo, useState, type KeyboardEvent } from 'react'
 import { home, look, zoom, type Camera } from './camera.ts'
 import { buildHouse, clearance, radius, type Section, type Source } from './model.ts'
-import type { RoofStyle } from './roof.ts'
+import { withPitch, type Pitch, type RoofChoice } from './roof.ts'
 import { useWalk } from './useWalk.ts'
 
 const movement = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'])
@@ -10,9 +10,15 @@ export function useHouseView(source: Source) {
   const [variant, shuffle] = useState(0)
   const [surroundings, landscape] = useState(true)
   const model = useMemo(() => buildHouse(source, variant, true), [source, variant])
-  const house = useMemo(() => (surroundings ? model : { ...model, site: undefined }), [model, surroundings])
+  const [pitch, setPitch] = useState<Pitch>('Medium')
+  const profile = useMemo(() => withPitch(model.roof, pitch), [model.roof, pitch])
+  const house = useMemo(
+    () => ({ ...model, roof: profile, site: surroundings ? model.site : undefined }),
+    [model, profile, surroundings],
+  )
   const [section, setSection] = useState<Section>('Roof')
-  const [roof, setRoof] = useState<RoofStyle>(house.style.roof)
+  const [roofChoice, setRoof] = useState<RoofChoice>(house.style.roof === 'Flat' ? 'Flat' : 'Auto')
+  const roof = roofChoice === 'Auto' ? profile.recommended : roofChoice
   const [furnished, furnish] = useState(true)
   const [aspect, resize] = useState(1)
   const [orbit, setOrbit] = useState<Camera | null>(null)
@@ -29,7 +35,7 @@ export function useHouseView(source: Source) {
     setSection(mode)
     setOrbit(null)
   }
-  function selectRoof(next: RoofStyle) {
+  function selectRoof(next: RoofChoice) {
     setRoof(next)
     if ((roof === 'Flat') !== (next === 'Flat')) setOrbit(null)
   }
@@ -58,8 +64,12 @@ export function useHouseView(source: Source) {
     furnished,
     section,
     roof,
+    roofChoice,
+    pitch,
+    setPitch,
     walk,
     walking,
+    aspect,
     cameraProps: { camera, change: walking ? walk.visit : setOrbit, limit, resize },
     reset,
     selectSection,

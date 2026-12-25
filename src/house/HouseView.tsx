@@ -15,10 +15,10 @@ import {
 } from 'lucide-react'
 import { buildings } from '../presets/buildings.ts'
 import type { Source } from './model.ts'
-import { focal, lift } from './camera.ts'
+import { Sky } from './Sky.tsx'
 import { defaultInterior, interiorNames, interiors, type Interior } from './interiors.ts'
 import { lighting, looks, type Look } from './lighting.ts'
-import type { RoofStyle } from './roof.ts'
+import { pitches, roofLabels, type Pitch, type RoofChoice } from './roof.ts'
 import { useHouseView } from './useHouseView.ts'
 import { Viewport } from './Viewport.tsx'
 import { WalkControls } from './Walk.tsx'
@@ -54,7 +54,7 @@ export function FurnitureStyle({ value, change }: { value: Interior; change: (na
 export default function BuildingView({ source, back }: { source: Source; back: () => void }) {
   const workspace = useRef<HTMLElement>(null)
   useLayoutEffect(() => {
-    workspace.current?.querySelector('canvas')?.focus()
+    workspace.current?.querySelector<HTMLCanvasElement>('canvas.house-canvas')?.focus()
   }, [])
   const [look, chooseLook] = useState<Look>('daylight')
   const [interior, chooseInterior] = useState<Interior>(defaultInterior)
@@ -63,15 +63,12 @@ export default function BuildingView({ source, back }: { source: Source; back: (
   const { house, section, roof, furnished, walk, walking } = view
   const { camera } = view.cameraProps
   const panorama = view.surroundings && (look === 'daylight' || look === 'golden')
-  const horizonY = (1 - lift(camera) - focal(camera) * Math.tan(camera.pitch)) / 2
-  // Three horizontal repeats per full turn, aligned with the projected horizon.
-  const skyHeight = (Math.PI * focal(camera) * 756) / (3 * 1200)
   const furnitureChoice = furnished && house.pieces.length > 0 && (
     <FurnitureStyle
       value={interior}
       change={(next) => {
         chooseInterior(next)
-        if (walking) workspace.current?.querySelector('canvas')?.focus()
+        if (walking) workspace.current?.querySelector<HTMLCanvasElement>('canvas.house-canvas')?.focus()
       }}
     />
   )
@@ -129,7 +126,8 @@ export default function BuildingView({ source, back }: { source: Source; back: (
               value={look}
               onChange={(e) => {
                 chooseLook(e.target.value as Look)
-                if (walking) workspace.current?.querySelector('canvas')?.focus()
+                if (walking)
+                  workspace.current?.querySelector<HTMLCanvasElement>('canvas.house-canvas')?.focus()
               }}
             >
               {looks.map((key) => (
@@ -155,17 +153,6 @@ export default function BuildingView({ source, back }: { source: Source; back: (
         </div>
       </header>
       <section className="house-stage" style={{ background: `linear-gradient(${sky}, ${horizon} 54%)` }}>
-        {panorama && (
-          <div
-            className="house-sky"
-            aria-hidden="true"
-            style={{
-              height: `${skyHeight * 100}%`,
-              top: `${(horizonY - skyHeight * 0.935) * 100}%`,
-              backgroundPositionX: `calc(50% - ${camera.yaw * focal(camera) * 50}cqh)`,
-            }}
-          />
-        )}
         <Viewport
           look={look}
           interior={interior}
@@ -175,6 +162,7 @@ export default function BuildingView({ source, back }: { source: Source; back: (
           furnished={furnished}
           {...view.cameraProps}
         />
+        {panorama && <Sky camera={camera} aspect={view.aspect} />}
         {walking ? (
           <WalkControls house={house} walk={walk} />
         ) : (
@@ -201,18 +189,39 @@ export default function BuildingView({ source, back }: { source: Source; back: (
             ))}
             <i className="divider" />
             {section === 'Roof' ? (
-              <label className="roof-choice">
-                <span>Roof</span>
-                <select
-                  aria-label="Roof style"
-                  value={roof}
-                  onChange={(e) => view.selectRoof(e.target.value as RoofStyle)}
-                >
-                  <option value="Clay">Clay gable</option>
-                  <option value="Slate">Slate gable</option>
-                  <option value="Flat">Flat</option>
-                </select>
-              </label>
+              <div className="roof-controls">
+                <label className="roof-choice">
+                  <span>Roof</span>
+                  <select
+                    aria-label="Roof style"
+                    value={view.roofChoice}
+                    onChange={(e) => view.selectRoof(e.target.value as RoofChoice)}
+                  >
+                    <option value="Auto">Auto · {roofLabels[house.roof.recommended]}</option>
+                    {Object.entries(roofLabels).map(([value, label]) => (
+                      <option key={value} value={value}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {roof !== 'Flat' && (
+                  <label className="roof-choice">
+                    <span>Pitch</span>
+                    <select
+                      aria-label="Roof pitch"
+                      value={view.pitch}
+                      onChange={(e) => view.setPitch(e.target.value as Pitch)}
+                    >
+                      {pitches.map((p) => (
+                        <option key={p} value={p}>
+                          {p}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+              </div>
             ) : (
               <>
                 <button

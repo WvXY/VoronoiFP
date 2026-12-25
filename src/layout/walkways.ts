@@ -58,7 +58,14 @@ export function fits(space: Space, box: Box, gap = 0) {
 
 export function landing(space: Space, span: Span, width: number) {
   const wall = along(space, span)
-  return { ...wall, center: offset(wall, 0, 0.5), w: width, h: 1 }
+  // The jamb chord can sit entirely inside one room on a bend. Start the
+  // landing just beyond the furthest point of the opening on this side.
+  let inset = 0
+  for (const p of span.path ?? []) {
+    const depth = (p.y - wall.center.y) * wall.cos - (p.x - wall.center.x) * wall.sin
+    inset = Math.max(inset, depth)
+  }
+  return { ...wall, center: offset(wall, 0, 0.5 + inset), w: width, h: 1 }
 }
 
 // Search a small visibility graph. Each hop reserves the full width of the

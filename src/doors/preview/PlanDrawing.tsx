@@ -1,4 +1,6 @@
-import { memo, useId, type ReactNode } from 'react'
+import { memo, useId, useMemo, type ReactNode } from 'react'
+import { exteriorWalls, fitsDoor, sharedWalls } from '../../layout/openings.ts'
+import { CurvedWindow } from '../../shared/drawing/CurvedOpening.tsx'
 import { Dimension } from '../../shared/drawing/Drawing.tsx'
 import { labelPoint } from '../../shared/drawing/labelPoint.ts'
 import { bounds } from '../../solver/geometry.ts'
@@ -105,7 +107,24 @@ export function PlanDrawing({
   const box = bounds(plan.outline)
   const outline = path(plan.outline)
   const width = view.plan.doors[0].width
-  const entry = view.plan.entrance!
+  const entry = view.entry ?? { x: view.plan.entrance![0], y: view.plan.entrance![1] }
+  // Only the centers change on playback. Match against the same sampled
+  // paths without re-splitting the entire footprint for every trial.
+  const outside = useMemo(() => exteriorWalls(plan, scene), [plan, scene])
+  const hosts = useMemo(
+    () => plan.links.map((link) => sharedWalls(plan, scene, link).filter((w) => w.path)),
+    [plan, scene],
+  )
+  const entrance = outside.find(({ span }) => span.path && fitsDoor(span, entry, width))
+  const windows = useMemo(
+    () =>
+      outside.map(({ span }, i) =>
+        span.path && !fitsDoor(span, entry, width) ? (
+          <CurvedWindow key={i} span={span} building={plan.buildingType} unit={unit} />
+        ) : null,
+      ),
+    [plan, outside, entry, width, unit],
+  )
   return (
     <g fontFamily="Geist Variable, Arial, sans-serif">
       <defs>
@@ -139,13 +158,16 @@ export function PlanDrawing({
         <path d={scene.walls.map(wallPath).join('')} strokeWidth={4 * unit} />
         <path d={outline} strokeWidth={6 * unit} />
       </g>
+      {windows}
       {layers.trails && <Trails trials={trials} step={step} unit={unit} />}
       {current.centers.map((at, i) => {
         const [a, b] = plan.links[i]
+        const span = hosts[i].find((s) => fitsDoor(s, at, width))
         return (
           <Opening
             key={i}
             at={at}
+            opening={span && { span, at, width }}
             view={view}
             width={width}
             unit={unit}
@@ -154,7 +176,8 @@ export function PlanDrawing({
         )
       })}
       <Opening
-        at={{ x: entry[0], y: entry[1] }}
+        at={entry}
+        opening={entrance && { span: entrance.span, at: entry, width }}
         view={view}
         width={width}
         unit={unit}

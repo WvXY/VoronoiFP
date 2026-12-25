@@ -144,7 +144,7 @@ const grids = new WeakMap<Wall[], Grid>()
 export function computeField(view: MapView, mode: Mode, frame?: Placement): Field {
   if (!grids.has(view.walls)) grids.set(view.walls, gridFor(view))
   const grid = grids.get(view.walls)!,
-    links = openDoors(view, grid, frame?.centers)
+    links = openDoors(view, grid, frame?.projected ?? frame?.centers)
   const paths = frame?.routes ?? view.traffic
   if (!view.plan.entrance) throw new Error('An entrance is required to compute a door map.')
   const field =

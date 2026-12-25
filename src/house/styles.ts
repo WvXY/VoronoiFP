@@ -1,3 +1,4 @@
+import { glazingProfiles } from '../layout/windows.ts'
 import type { BuildingType } from '../solver/model.ts'
 import { defaultRoof, type RoofStyle } from './roof.ts'
 
@@ -18,8 +19,7 @@ const residential: BuildingStyle = {
   facade: 0xfff9eb,
   accent: 0x40525d,
   sill: 0.76,
-  glazing: 0.61,
-  maxWindow: 3.6,
+  ...glazingProfiles.house,
   floor: 'wood',
 }
 const shop: BuildingStyle = {
@@ -28,8 +28,7 @@ const shop: BuildingStyle = {
   facade: 0xfff4df,
   accent: 0xb65432,
   sill: 0.21,
-  glazing: 0.84,
-  maxWindow: 9,
+  ...glazingProfiles.shop,
   floor: 'tile',
 }
 
@@ -37,15 +36,14 @@ const shop: BuildingStyle = {
 // changes only the roof, not the underlying building or its openings.
 export const styles: Record<BuildingType, BuildingStyle> = {
   house: residential,
-  apartment: { ...residential, roof: 'Flat', facade: 0xe7e1d6 },
+  apartment: { ...residential, ...glazingProfiles.apartment, roof: 'Flat', facade: 0xe7e1d6 },
   office: {
     roof: 'Flat',
     ceiling: 3.35,
     facade: 0xe4ecef,
     accent: 0x30536b,
     sill: 0.46,
-    glazing: 0.78,
-    maxWindow: 7.5,
+    ...glazingProfiles.office,
     floor: 'carpet',
   },
   shop,
@@ -55,9 +53,8 @@ export const styles: Record<BuildingType, BuildingStyle> = {
     facade: 0xf7ffff,
     accent: 0x187b7f,
     sill: 0.92,
-    glazing: 0.68,
-    maxWindow: 4.8,
+    ...glazingProfiles.hospital,
     floor: 'tile',
   },
-  departmentStore: { ...shop, ceiling: 4.8, maxWindow: 14, accent: 0x55456c },
+  departmentStore: { ...shop, ...glazingProfiles.departmentStore, ceiling: 4.8, accent: 0x55456c },
 }

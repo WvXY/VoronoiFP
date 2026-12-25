@@ -57,6 +57,10 @@ export function mesh() {
     opacity = 1,
     material = 0,
     coords?: Point[],
+    // Polygon edge i runs from vertex i to i+1. Joined surfaces can hide
+    // subdivisions without suppressing the silhouette in Blueprint.
+    edges = -1,
+    lightHeight = 1.8,
   ) {
     const buffer = isGlass(opacity) ? glass : solid
     const pitch = repeat[material] ?? 1
@@ -74,7 +78,7 @@ export function mesh() {
         else if (length) uv.push((p.x * dx + p.y * dy) / (length * pitch), -z / pitch)
         else uv.push(p.x / pitch, p.y / pitch)
       }
-      const light = shade * (0.84 + 0.16 * Math.min(1, Math.max(0, z / 1.8)))
+      const light = shade * (0.84 + 0.16 * Math.min(1, Math.max(0, z / lightHeight)))
       buffer.push(
         p.x,
         p.y,
@@ -93,7 +97,9 @@ export function mesh() {
         outlines.push(
           opacity === 0 || material >= surface.tree
             ? 0
-            : 1 | (i === points.length - 1 ? 2 : 0) | (i === 2 ? 4 : 0),
+            : ((edges >> (i - 1)) & 1) |
+                (i === points.length - 1 && edges & (1 << i) ? 2 : 0) |
+                (i === 2 && edges & 1 ? 4 : 0),
         )
       }
       vertex(0)

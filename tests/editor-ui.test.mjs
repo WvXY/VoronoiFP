@@ -75,6 +75,17 @@ test('3D is a building workspace with orbit and walk controls, not a modal', asy
   assert.match(html, /class="house-sky" aria-hidden="true"/)
 })
 
+test('exterior shows a footprint recommendation, shape overrides and pitch on raised roofs', async () => {
+  const { default: BuildingView } = await load('house/HouseView')
+  const plan = rectangle('Narrow', 18, 6, 3)
+  const html = render(BuildingView, { source: { plan, scene: evaluate(plan, defaults) } })
+  assert.match(
+    html,
+    /aria-label="Roof style".*value="Auto" selected="">Auto · Single slope.*Clay gable.*Slate gable.*Hipped.*Barrel vault.*Single slope.*Flat/s,
+  )
+  assert.match(html, /aria-label="Roof pitch".*Low.*value="Medium" selected="".*Steep/s)
+})
+
 test('the FPS badge can start minimized and the furniture selector reflects the current collection', async (t) => {
   const { RendererBadge } = await load('house/Viewport')
   const { FurnitureStyle } = await load('house/HouseView')

@@ -7,7 +7,8 @@ import { interiorNames } from '../src/house/interiors.ts'
 import { items } from '../src/layout/catalog.ts'
 import { frameUniforms, lighting, looks, renderSize } from '../src/house/lighting.ts'
 import { mesh, vertexFloats } from '../src/house/mesh.ts'
-import { cell, surface } from '../src/house/materials.ts'
+import { cell, surface, skyWidth, skyHeight } from '../src/house/materials.ts'
+import { environment } from '../src/house/environment.ts'
 import { buildHouse } from '../src/house/model.ts'
 import { fallback, preferredBackend, renderer } from '../src/house/render.ts'
 import { rasterize, software } from '../src/house/software.ts'
@@ -371,15 +372,25 @@ test('moving and changing styles reuse uploaded geometry, floor mipmaps and cach
 
 test('the landscaped viewer uploads one material atlas and reuses it across camera and geometry changes', async (t) => {
   const { canvas, log } = recordingDevice(t)
+  const images = []
   globals(t, {
-    Image: class {
-      naturalWidth = 2048
-      naturalHeight = 2048
-      async decode() {}
+    ImageData: class {
+      constructor(data, width) {
+        assert.ok(data instanceof Uint8ClampedArray)
+        images.push([width, data.length / (width * 4)])
+      }
     },
   })
   const controller = new AbortController()
+  // The sky and renderer can request the same bake concurrently. Node has
+  // no module Worker, so this also exercises the local generation path.
+  const sky = environment()
   const engine = await renderer(canvas, 'WebGPU', controller.signal, assert.fail)
+  assert.equal(await sky, await environment())
+  assert.deepEqual(images, [
+    [4 * cell, 4 * cell],
+    [skyWidth, skyHeight],
+  ])
   const landscaped = buildHouse({ plan, scene: house.scene }, 0, true)
   const view = {
     house: landscaped,

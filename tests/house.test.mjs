@@ -182,6 +182,7 @@ test('landscaping follows shifted entry points and leaves a clear route between 
   const model = building(house, 'Roof', true)
   for (const tile of [
     surface.lawn,
+    surface.asphalt,
     surface.limestone,
     surface.tree,
     surface.roof,

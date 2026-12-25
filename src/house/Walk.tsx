@@ -67,7 +67,7 @@ export function WalkControls({ house, walk }: { house: House; walk: ReturnType<t
           value={room}
           onChange={(e) => {
             enter(Number(e.target.value))
-            e.currentTarget.closest('main')?.querySelector('canvas')?.focus()
+            e.currentTarget.closest('main')?.querySelector<HTMLCanvasElement>('canvas.house-canvas')?.focus()
           }}
         >
           {room < 0 && (

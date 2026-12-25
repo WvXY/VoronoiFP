@@ -11,7 +11,8 @@ import {
 import { roomAt, type Wall } from '../../solver/straighten.ts'
 import type { Brief, Report } from '../../layout/checks.ts'
 import type { Placement } from '../../layout/furniture.ts'
-import { facades, roomSpace } from '../../layout/space.ts'
+import { openingSpan } from '../../layout/openings.ts'
+import { facades, midpoint, roomSpace } from '../../layout/space.ts'
 import type { View } from '../view.ts'
 import { fits, landing, overlap, routes } from '../../layout/walkways.ts'
 
@@ -128,7 +129,15 @@ export function movePiece(
   if (layout.pieces.some((p, i) => p && index !== i && overlap(next, p, brief.clearance)))
     return 'Leave the furniture gap between pieces.'
   const gates = report.doors.flatMap(({ pass, span, ids }) =>
-    pass && span && ids.includes(room) ? [landing(space, span, brief.door)] : [],
+    pass && span && ids.includes(room)
+      ? [
+          landing(
+            space,
+            span.path ? openingSpan({ span, at: midpoint(span), width: brief.door }) : span,
+            brief.door,
+          ),
+        ]
+      : [],
   )
   if (gates.some((gate) => overlap(next, gate))) return 'Keep the 1 m door landing clear.'
   const pieces = layout.pieces.with(index, next)

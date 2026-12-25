@@ -5,7 +5,7 @@ import { floorTexture } from './floor.ts'
 import type { Look } from './lighting.ts'
 import type { Interior } from './interiors.ts'
 import type { Mesh } from './mesh.ts'
-import { loadMaterials } from './materials.ts'
+import { environment } from './environment.ts'
 import type { House, Section } from './model.ts'
 import type { RoofStyle } from './roof.ts'
 import { software } from './software.ts'
@@ -43,14 +43,15 @@ export async function renderer(
   fail: (error: unknown) => void,
 ) {
   signal.throwIfAborted()
-  const materials = typeof Image === 'undefined' ? null : await loadMaterials()
+  // Compile pipelines while the worker generates the atlas. Both the floor
+  // painter and the device must see the same result, including a null fallback.
+  const baking = environment().then((env) => env?.materials ?? null)
+  const [materials, gpu] = await Promise.all([
+    baking,
+    kind === 'WebGPU' ? webgpu(canvas, signal, fail, baking) : null,
+  ])
   signal.throwIfAborted()
-  const driver: Driver =
-    kind === 'WebGPU'
-      ? await webgpu(canvas, signal, fail, materials)
-      : kind === 'WebGL 2'
-        ? webgl(canvas, materials)
-        : software(canvas, materials)
+  const driver = gpu ?? (kind === 'WebGL 2' ? webgl(canvas, materials) : software(canvas, materials))
   return sceneRenderer(driver, materials)
 }
 
@@ -74,7 +75,10 @@ export function sceneRenderer(driver: Driver, materials: HTMLCanvasElement | nul
         const mesh = building(house, section, furnished, roof, interior, !!materials)
         const repaint =
           !previous ||
-          previous.house !== house ||
+          // A pitch change replaces only the roof profile. Keep the floor
+          // atlas, which depends on walls, surroundings and furnishings.
+          previous.house.walls !== house.walls ||
+          previous.house.site !== house.site ||
           previous.furnished !== furnished ||
           previous.interior !== interior ||
           covered(previous.section) !== covered(section)

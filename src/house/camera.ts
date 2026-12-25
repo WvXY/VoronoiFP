@@ -26,11 +26,12 @@ export function home(
   aspect: number,
   style: RoofStyle = house.style.roof,
 ): Camera {
-  const gable = section === 'Roof' && style !== 'Flat'
-  const exterior = house.site ? (gable ? 0.18 : 0.23) : gable ? 0.31 : 0.38
-  const pitch = section === 'Roof' ? exterior : section === 'Walls' ? 1.07 : 0.91
-  const yaw = gable ? -0.76 : -0.46,
-    height = section === 'Cutaway' ? 0.67 : house.style.ceiling / 2 + (gable ? house.roof.rise / 2 : 0)
+  const raised = section === 'Roof' && style !== 'Flat'
+  const gable = style === 'Clay' || style === 'Slate'
+  const exterior = style === 'Hip' ? 0.54 : style === 'Vault' ? 0.41 : gable ? 0.31 : 0.38
+  const pitch = section === 'Roof' ? exterior - (house.site ? 0.13 : 0) : section === 'Walls' ? 1.07 : 0.91
+  const yaw = raised ? -0.76 : -0.46,
+    height = section === 'Cutaway' ? 0.67 : house.style.ceiling / 2 + (raised ? house.roof.rise / 2 : 0)
   const camera = { point: house.center, yaw, pitch, height, distance: 4 }
   // Fit the footprint in perspective, including the nearer, taller vertices.
   const { cosYaw, sinYaw, cosPitch, sinPitch } = viewAxes(camera)
@@ -53,7 +54,16 @@ export function home(
     fit(p, -0.2)
     fit(p, section === 'Cutaway' ? 2.12 : house.style.ceiling + 0.3)
   }
-  if (gable) for (const p of house.roof.eaves) fit(house.roof.world(p), house.roof.height(p.y))
+  if (raised) {
+    const { world, height, eaves, base, rise } = house.roof
+    // A hip can peak inside any wing, not just above the ends of a ridge.
+    // Bound the entire shell between the soffit and the maximum possible rise.
+    for (const p of eaves) {
+      const at = world(p)
+      fit(at, base - 0.16)
+      fit(at, gable ? height(p.y) : base + rise)
+    }
+  }
   return camera
 }
 

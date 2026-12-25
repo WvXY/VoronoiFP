@@ -3,7 +3,7 @@ import { roomAt } from '../solver/straighten.ts'
 import { path, roomPath } from '../wallPaths.ts'
 import type { House, Section } from './model.ts'
 import { defaultInterior, interiors, type Interior } from './interiors.ts'
-import { cell, inset, span, surface } from './materials.ts'
+import { cell, inset, repeat, span, surface } from './materials.ts'
 import { paintSite } from './site.ts'
 
 // Bake plan fills and soft contact shadows once per model change, not per frame.
@@ -81,7 +81,7 @@ export function floorTexture(
   c.save()
   c.clip(outline)
   c.fillStyle = wood
-    ? pattern(surface.oak, 1.65, '#e4c5a0')
+    ? pattern(surface.oak, repeat[surface.oak], '#e4c5a0')
     : style.floor === 'carpet'
       ? pattern(surface.linen, 1.25, '#a5b2bc')
       : tileFill

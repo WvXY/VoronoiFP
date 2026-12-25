@@ -13,7 +13,7 @@ import type { DoorLayout, Plan } from '../solver/model.ts'
 import type { Layout } from '../solver/straighten.ts'
 import type { Point } from '../solver/geometry.ts'
 import type { Point as XY, Segment } from './flowportals/types.ts'
-import { routingCurves } from './curveRouting.ts'
+import { routingWalls, routingPoint } from './curveRouting.ts'
 
 export { initialWidth } from '../layout/doorSeed.ts'
 
@@ -41,7 +41,8 @@ export function entrances(plan: Plan, scene: Layout, width: number) {
 export type Setup = { layout: DoorLayout; error?: never } | { layout?: never; error: string }
 
 export function doorSetup(plan: Plan, scene: Layout, width: number, entrance?: Point): Setup {
-  if (!routingCurves(plan, scene))
+  const { count, outside } = routingWalls(plan, scene)
+  if (count > 128)
     return {
       error:
         'FlowPortals supports up to 128 wall segments. Simplify the boundary or try a straighter wall finish.',
@@ -51,7 +52,7 @@ export function doorSetup(plan: Plan, scene: Layout, width: number, entrance?: P
     return {
       error: `${plan.rooms[split].name} is split. Adjust the floor plan until each room is in one piece.`,
     }
-  if (!entrance)
+  if (!entrance || !outside.some((s) => fitsDoor(s, entrance, width)))
     return { error: 'No exterior wall fits this entrance. Reduce the door width or adjust the floor plan.' }
   const store = storeOpenings(plan, scene, width, entrance)
   const centers: Point[] = []
@@ -66,11 +67,11 @@ export function doorSetup(plan: Plan, scene: Layout, width: number, entrance?: P
     const wall = longest(walls)
     if (!wall)
       return {
-        error: `${label} need a shared straight wall. Adjust their connection or optimize the floor plan first.`,
+        error: `${label} need a shared straight wall or a continuous curved bay. Adjust their connection or optimize the floor plan first.`,
       }
     if (wall.length <= width + 1e-6)
       return {
-        error: `${label} share only ${wall.length.toFixed(2)} m of straight wall. Use a narrower door or adjust the floor plan.`,
+        error: `${label} share only ${wall.length.toFixed(2)} m of usable wall. Use a narrower door or adjust the floor plan.`,
       }
     const saved = plan.doorLayout?.centers[i]
     centers.push(
@@ -94,15 +95,20 @@ export function doorSetup(plan: Plan, scene: Layout, width: number, entrance?: P
 const xy = ({ x, y }: Point): XY => [x, y]
 
 export function flowProblem(plan: Plan, scene: Layout, layout: DoorLayout) {
-  // Raw cell edges include boundaries between sites in the same room. Only the
-  // displayed partitions (including the sampled chords of fillets) block trips.
-  const walls: Segment[] = plan.outline.map((p, i, ring) => [xy(p), xy(ring[(i + 1) % ring.length])])
-  const curves = routingCurves(plan, scene)
-  const chords: Segment[] = curves?.map(({ a, b }) => [xy(a), xy(b)]) ?? []
-  for (const { a, b, curve } of scene.walls) {
-    if (!curve || !chords.length) walls.push([xy(a), xy(b)])
-  }
-  walls.push(...chords)
-  const doors = layout.centers.map((at) => ({ at: xy(at), width: layout.width }))
-  return { walls, doors, entrance: xy(layout.entrance), roomCount: plan.rooms.length, chords }
+  const { boundary, partitions, outside } = routingWalls(plan, scene)
+  const segment = ({ a, b }: { a: Point; b: Point }): Segment => [xy(a), xy(b)]
+  const walls = [...boundary, ...partitions].map(segment)
+  const entryBays = outside.filter((s) => s.path)
+  const chords = [...entryBays, ...partitions.filter((w) => w.path)].map(segment)
+  const bays = plan.links.map((link) =>
+    sharedWalls(plan, scene, link)
+      .filter((w) => w.path)
+      .map(({ a, b, length, path }) => ({ a, b, length, path })),
+  )
+  const entrance = xy(routingPoint(entryBays, layout.entrance, layout.width))
+  const doors = layout.centers.map((at, i) => ({
+    at: xy(routingPoint(bays[i], at, layout.width)),
+    width: layout.width,
+  }))
+  return { walls, doors, entrance, roomCount: plan.rooms.length, chords, bays, entry: layout.entrance }
 }

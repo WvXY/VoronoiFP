@@ -11,7 +11,7 @@ export function gallery(house: House) {
   const selected = new Map<number, { box: Box; score: number }>()
   const tall = house.pieces.filter((p) => ['shelf', 'wardrobe', 'fridge'].includes(p.item))
   for (const wall of house.walls) {
-    if (wall.w < 1.16) continue
+    if (wall.segments || wall.w < 1.16) continue
     for (const run of runs(wall, wall.door || wall.window)) {
       if (run.w < 1.16) continue
       for (const side of wall.exterior ? [1] : [-1, 1]) {
@@ -78,7 +78,7 @@ export function windowGardens(model: Mesh, house: House) {
   if (!house.site || house.style.floor !== 'wood') return
   const placed: Box[] = []
   const windows = house.walls
-    .filter((w) => w.exterior && w.window >= 1.65)
+    .filter((w) => !w.segments && w.exterior && w.window >= 1.65)
     .sort((a, b) => b.window - a.window)
   for (const wall of windows) {
     if (placed.length === 4) break
@@ -86,7 +86,7 @@ export function windowGardens(model: Mesh, house: House) {
     const w = Math.min(1.58, wall.window - 0.28)
     const box = part(wall, 0, -wall.h / 2 - 0.084, w, 0.17)
     if (house.site.path && overlap(box, house.site.path, 0.15)) continue
-    if (house.walls.some((other) => other !== wall && overlap(box, other, 0.1))) continue
+    if (house.panels.some((other) => other !== wall && overlap(box, other, 0.1))) continue
     placed.push(box)
     const high = house.style.sill - 0.14,
       low = high - 0.17

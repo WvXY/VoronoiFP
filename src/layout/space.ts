@@ -1,10 +1,18 @@
 import { bounds, distance, inside, nearestOnLine, type Point } from '../solver/geometry.ts'
+import { bayPoint } from './bays.ts'
 import type { Plan } from '../solver/model.ts'
 import { contains, roomAt, type Layout } from '../solver/straighten.ts'
 
-type Edge = { a: Point; b: Point }
+type Edge = { a: Point; b: Point; path?: Point[] }
 export type Span = Edge & { length: number }
-export const midpoint = ({ a, b }: Edge) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 })
+export function midpoint(edge: Edge) {
+  const { a, b } = edge
+  if (edge.path) {
+    const length = distance(a, b)
+    return bayPoint({ ...edge, length }, length / 2)
+  }
+  return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
+}
 
 // Use the displayed partitions, not the generators: wall fitting can move a
 // junction along the facade. Split each edge only where a partition ends.

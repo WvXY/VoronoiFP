@@ -1,13 +1,13 @@
-import { distance, nearestOnLine, type Point } from '../solver/geometry.ts'
+import { distance, type Point } from '../solver/geometry.ts'
 import { departmentDoorWidth, type DoorLayout, type Link, type Plan } from '../solver/model.ts'
 import type { Layout, Wall } from '../solver/straighten.ts'
+import { alongBay, bayPath, bayPoint, facadeBays, partitionBays } from './bays.ts'
 import { facades, midpoint, type Span } from './space.ts'
 
 export function sharedWalls(plan: Plan, scene: Layout, [r, t]: Link) {
-  return scene.walls.filter(
-    ({ i, j, curve }) =>
-      !curve &&
-      ((plan.owner[i] === r && plan.owner[j] === t) || (plan.owner[i] === t && plan.owner[j] === r)),
+  return partitionBays(scene).filter(
+    ({ i, j }) =>
+      (plan.owner[i] === r && plan.owner[j] === t) || (plan.owner[i] === t && plan.owner[j] === r),
   )
 }
 
@@ -16,16 +16,24 @@ export function longest<T extends Span>(spans: T[]) {
 }
 
 // FlowPortals rounds its output to eight decimal places in drawing coordinates.
-export function fitsDoor({ a, b, length }: Span, at: Point, width: number) {
+export function fitsDoor(span: Span, at: Point, width: number) {
+  const x = alongBay(span, at)
   return (
-    length > width &&
-    distance(at, nearestOnLine(at, a, b)) < 1e-6 &&
-    Math.min(distance(a, at), distance(b, at)) >= width / 2 - 1e-6
+    span.length > width &&
+    Math.min(x, span.length - x) >= width / 2 - 1e-6 &&
+    distance(at, bayPoint(span, x)) < 1e-6
   )
 }
 
+// Keep an existing straight landing for the automatic room brief if it
+// fits. The optimizer can also move onto adjacent curved bays.
+export function doorHost<T extends Span>(spans: T[], width: number) {
+  const straight = longest(spans.filter((s) => !s.path))
+  return straight && straight.length >= width ? straight : longest(spans)
+}
+
 export function exteriorWalls(plan: Plan, scene: Layout) {
-  return facades(plan, scene).flatMap((spans, room) => spans.map((span) => ({ room, span })))
+  return facades(plan, scene).flatMap((spans, room) => facadeBays(spans).map((span) => ({ room, span })))
 }
 
 // Schematic starting values, not code or accessibility requirements.
@@ -57,14 +65,16 @@ export function defaultEntrance(plan: Plan, walls: ReturnType<typeof exteriorWal
       undefined,
     )
   }
-  return walls.find(
-    ({ room, span: { a, b, length } }) =>
-      room === entry && length >= 1.6 && b.x < a.x && Math.abs(b.y - a.y) < 0.1 * length,
+  return (
+    walls.find(
+      ({ room, span: { a, b, length } }) =>
+        room === entry && length >= 1.6 && b.x < a.x && Math.abs(b.y - a.y) < 0.1 * length,
+    ) ?? walls.filter((w) => w.room === entry && w.span.path).sort((a, b) => b.span.length - a.span.length)[0]
   )
 }
 
 export function entrancePoint(span: Span, width: number, plan?: Plan) {
-  if (plan?.buildingType === 'departmentStore') return midpoint(span)
+  if (plan?.buildingType === 'departmentStore' || span.path) return midpoint(span)
   const { a, b, length } = span
   const ratio = length >= 3.7 ? Math.max(0.92, width / 2) / length : 0.5
   return { x: a.x + (b.x - a.x) * ratio, y: a.y + (b.y - a.y) * ratio }
@@ -96,6 +106,13 @@ export function resolveDoors(
 
 // Use the actual jambs instead of the entire host wall for furniture clearances.
 export function openingSpan({ span, at, width }: Opening): Span {
+  if (span.path) {
+    const x = alongBay(span, at)
+    const path = bayPath(span, x - width / 2, x + width / 2)
+    const a = path[0],
+      b = path.at(-1)!
+    return { a, b, length: distance(a, b), path }
+  }
   const dx = ((span.b.x - span.a.x) * width) / (2 * span.length)
   const dy = ((span.b.y - span.a.y) * width) / (2 * span.length)
   return { a: { x: at.x - dx, y: at.y - dy }, b: { x: at.x + dx, y: at.y + dy }, length: width }

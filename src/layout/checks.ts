@@ -1,7 +1,8 @@
 import type { Plan } from '../solver/model.ts'
 import type { Layout } from '../solver/straighten.ts'
-import { facades, roomSpace, type Span } from './space.ts'
-import { longest, openingSpan, sharedWalls, type Placement } from './openings.ts'
+import { facades, midpoint, roomSpace, type Span } from './space.ts'
+import { facadeBays } from './bays.ts'
+import { doorHost, longest, openingSpan, sharedWalls, type Placement } from './openings.ts'
 import { furnish } from './furniture.ts'
 import { items } from './catalog.ts'
 import { priorities, type Brief } from './brief.ts'
@@ -15,7 +16,7 @@ const metres = (n: number) => `${n.toFixed(2)} m`
 const shortfall = (actual: number, required: number) => Math.max(0, 1 - actual / required - 1e-8)
 
 // One evaluator for the search and the inspector. A door needs a single
-// straight span, not the sum of disconnected contacts between two rooms.
+// continuous bay, not the sum of disconnected contacts between two rooms.
 export function assess(plan: Plan, scene: Layout, brief: Brief, placement?: Placement) {
   const { rooms } = plan,
     { entry } = brief
@@ -64,9 +65,9 @@ export function assess(plan: Plan, scene: Layout, brief: Brief, placement?: Plac
     )
     doors.push({ ids, span, pass })
   }
-  door([entry], placement?.entry.span ?? longest(outside[entry]))
+  door([entry], placement?.entry.span ?? doorHost(facadeBays(outside[entry]), brief.door))
   plan.links.forEach((link, i) =>
-    door(link, placement?.doors[i].span ?? longest(sharedWalls(plan, scene, link))),
+    door(link, placement?.doors[i].span ?? doorHost(sharedWalls(plan, scene, link), brief.door)),
   )
   // Do not treat incidental neighbors or disconnected pieces as passages.
   const reached = new Set<number>()
@@ -89,7 +90,9 @@ export function assess(plan: Plan, scene: Layout, brief: Brief, placement?: Plac
     if (rule.exposure !== 'none') {
       const south = rule.exposure === 'south'
       // In drawing coordinates north is up; outward normal is (dy, -dx).
-      const eligible = outside[id].filter(({ a, b }) => !south || a.x - b.x >= Math.abs(a.y - b.y))
+      const eligible = facadeBays(outside[id]).filter(
+        ({ a, b }) => !south || a.x - b.x >= Math.abs(a.y - b.y),
+      )
       const length = longest(eligible)?.length ?? 0
       check(
         'Exterior wall',
@@ -118,7 +121,13 @@ export function assess(plan: Plan, scene: Layout, brief: Brief, placement?: Plac
     const openings = doors.flatMap((d, i) => {
       if (!d.pass || !d.span || !d.ids.includes(id)) return []
       const opening = i === 0 ? placement?.entry : placement?.doors[i - 1]
-      return [opening ? openingSpan(opening) : d.span]
+      return [
+        opening
+          ? openingSpan(opening)
+          : d.span.path
+            ? openingSpan({ span: d.span, at: midpoint(d.span), width: brief.door })
+            : d.span,
+      ]
     })
     const layout = furnish(fit, rule.items, openings, brief.door, brief.clearance, brief.aisle, rule.variant)
     const placed = layout.pieces.filter(Boolean).length

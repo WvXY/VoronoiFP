@@ -82,7 +82,7 @@ export async function webgpu(
   canvas: HTMLCanvasElement,
   signal: AbortSignal,
   fail: (error: unknown) => void,
-  materials: HTMLCanvasElement | null = null,
+  baking: Promise<HTMLCanvasElement | null>,
 ) {
   const gpu = navigator.gpu
   const adapter = await gpu?.requestAdapter({ powerPreference: 'high-performance' })
@@ -110,7 +110,7 @@ export async function webgpu(
     })
     device.addEventListener('uncapturederror', lost)
     const format = gpu.getPreferredCanvasFormat()
-    const passes = await pipelines(device, format)
+    const [passes, materials] = await Promise.all([pipelines(device, format), baking])
     signal.throwIfAborted()
     context = canvas.getContext('webgpu') as GPUCanvasContext | null
     if (!context) throw new Error('WebGPU canvas unavailable.')

@@ -1,3 +1,4 @@
+import { bayPoint } from './bays.ts'
 import { distance, type Point } from '../solver/geometry.ts'
 import type { Plan } from '../solver/model.ts'
 import type { Layout, Wall } from '../solver/straighten.ts'
@@ -36,7 +37,7 @@ export function initialWidth(plan: Plan, scene: Layout) {
   return Math.max(0.5, Math.min(nominalWidth(plan), Math.floor(available * 100) / 100))
 }
 
-// Pick a straight run and position together. A long wall around a corner can
+// Pick a continuous run and position together. A long wall around a corner can
 // have worse access than a shorter run facing the gallery. Keep this bounded
 // and deterministic: the full sampled-trip optimization runs in Doors only.
 export function storeOpenings(
@@ -47,7 +48,7 @@ export function storeOpenings(
 ): Placement | undefined {
   if (plan.buildingType !== 'departmentStore') return
   const outside = facades(plan, scene)
-  const walls = outside.flatMap((spans, room) => spans.map((span) => ({ room, span })))
+  const walls = exteriorWalls(plan, scene)
   const host = entrance
     ? walls.find(({ span }) => fitsDoor(span, entrance, width))
     : defaultEntrance(
@@ -79,13 +80,14 @@ export function storeOpenings(
     let best: Opening<Wall> | undefined,
       blocked = Infinity,
       cost = Infinity
-    for (const span of spans) {
+    const straight = spans.filter((w) => !w.path && w.length > width + 1e-6)
+    for (const span of straight.length ? straight : spans) {
       if (span.length <= width + 1e-6) continue
-      const { a, b, length } = span
+      const { length } = span
       const travel = Math.max(0, (length - width) / 2 - 0.35)
       for (const fraction of travel ? [0, -0.5, 0.5, -1, 1] : [0]) {
         const t = 0.5 + (fraction * travel) / length
-        const at = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }
+        const at = bayPoint(span, t * length)
         const candidate = { at, span, width }
         const gap = openingSpan(candidate)
         let obstructions = 0

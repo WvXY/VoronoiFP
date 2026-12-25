@@ -1,5 +1,7 @@
 import { assess, defaultBrief, type Brief, type Report } from '../layout/checks.ts'
 import type { Placement } from '../layout/furniture.ts'
+import { alongBay, bayPath, facadeBays, partitionBays } from '../layout/bays.ts'
+import { curvedWindow } from '../layout/windows.ts'
 import { displayedOpenings } from '../layout/doorSeed.ts'
 import { facades, midpoint, roomSpace, type Span } from '../layout/space.ts'
 import { offset, type Box } from '../layout/walkways.ts'
@@ -11,7 +13,13 @@ import { styles } from './styles.ts'
 import { planSite } from './site.ts'
 
 export type Source = { plan: Plan; scene: Layout; title?: string; brief?: Brief; report?: Report }
-export type Wall = Box & { exterior: boolean; door: number; window: number; shift?: number }
+export type Wall = Box & {
+  exterior: boolean
+  door: number
+  window: number
+  shift?: number
+  segments?: Wall[]
+}
 export type House = ReturnType<typeof buildHouse>
 export type Section = 'Cutaway' | 'Walls' | 'Roof'
 export const ceiling = styles.house.ceiling
@@ -64,23 +72,62 @@ export function buildHouse(source: Source, variant = 0, surroundings = false) {
       ({ span: d, pass }) => pass && d && distance(a, d.a) < 1e-7 && distance(b, d.b) < 1e-7,
     )
     const pass = index !== -1
-    const opening = index === 0 ? placement?.entry : placement?.doors[index - 1]
-    walls.push({
-      center: midpoint(span),
-      shift: opening ? distance(a, opening.at) - w / 2 : 0,
-      cos: (b.x - a.x) / w,
-      sin: (b.y - a.y) / w,
-      w,
-      h: exterior ? 0.2 : 0.13,
-      exterior,
-      door: opening?.width ?? (pass ? Math.min(w - 0.14, brief.door) : 0),
-      window: exterior && !pass && w > 1.9 ? Math.min(style.maxWindow, w * style.glazing) : 0,
-    })
+    const saved = index === 0 ? placement?.entry : index > 0 ? placement?.doors[index - 1] : undefined
+    const glazing = exterior && !pass ? curvedWindow(span, plan.buildingType) : undefined
+    const door = saved?.width ?? (pass ? Math.min(w - 0.14, brief.door) : 0)
+    const window =
+      glazing?.width ??
+      (exterior && !pass && !span.path && w > 1.9 ? Math.min(style.maxWindow, w * style.glazing) : 0)
+    const at = saved?.at ?? glazing?.at ?? midpoint(span)
+    const h = exterior ? 0.2 : 0.13
+    const cos = (b.x - a.x) / w,
+      sin = (b.y - a.y) / w
+    const shift = alongBay(span, at) - w / 2
+    const host: Wall = { center: midpoint({ a, b }), shift, cos, sin, w, h, exterior, door, window }
+    if (!span.path) {
+      walls.push(host)
+      return
+    }
+    // One logical opening, but keep the original sampled wall on both sides
+    // and across the head/sill. Collisions and mesh use the same split.
+    const gap = door || window
+    const segments: Wall[] = []
+    function split(path: Point[], open: boolean) {
+      for (let i = 1; i < path.length; i++) {
+        const a = path[i - 1],
+          b = path[i],
+          w = distance(a, b)
+        if (w < 1e-7) continue
+        segments.push({
+          center: midpoint({ a, b }),
+          cos: (b.x - a.x) / w,
+          sin: (b.y - a.y) / w,
+          w,
+          h,
+          exterior,
+          door: open && door ? w : 0,
+          window: open && window ? w : 0,
+          shift: 0,
+        })
+      }
+    }
+    if (!gap) {
+      split(span.path, false)
+      walls.push(...segments)
+      return
+    }
+    const start = (w - gap) / 2 + shift,
+      end = start + gap
+    split(bayPath(span, 0, start), false)
+    split(bayPath(span, start, end), true)
+    split(bayPath(span, end, w), false)
+    walls.push({ ...host, center: { x: at.x - shift * cos, y: at.y - shift * sin }, segments })
   }
-  outside.flat().forEach((span) => add(span, true))
-  scene.walls.forEach((span) => add(span, false))
+  outside.flatMap(facadeBays).forEach((span) => add(span, true))
+  partitionBays(scene).forEach((span) => add(span, false))
+  const panels = walls.flatMap((w) => w.segments ?? [w])
   const pieces = report.furniture.flatMap(({ pieces }) => pieces.filter((p): p is Placement => !!p))
-  const barriers = walls.flatMap((wall) => runs(wall, wall.door))
+  const barriers = panels.flatMap((wall) => runs(wall, wall.door))
   const obstacles = [...barriers, ...pieces]
   const rooms = plan.rooms.map((_, i) => roomSpace(plan, scene, i, outside[i]))
   const box = bounds(plan.outline)
@@ -89,8 +136,9 @@ export function buildHouse(source: Source, variant = 0, surroundings = false) {
   return {
     plan,
     scene,
-    style,
+    style: style.roof === 'Flat' ? style : { ...style, roof: roof.recommended },
     walls,
+    panels,
     site: surroundings && outside.some((spans) => spans.length) ? planSite(plan, walls) : undefined,
     pieces,
     barriers,

@@ -168,7 +168,7 @@ export function Inspector({ session, plan, apply, edit }: Props) {
             </div>
           )}
           {session.simplifiedCurves && !error && (
-            <p>Routes use simplified curves. Doors stay on the original straight walls.</p>
+            <p>Routes approximate bends with short chords. Openings follow the original curves.</p>
           )}
           <Content session={session} plan={plan} />
         </div>
