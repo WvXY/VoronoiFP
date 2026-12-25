@@ -40,6 +40,14 @@ export function furnish({ block, taper }: Mesh, piece: Placement, style: Interio
     const center = offset(piece, x, y)
     taper(center, center, base, cap, z, z + height, color)
   }
+  // Glazed stoneware with a contrasting foot, shoulder and narrow neck.
+  function vase(x: number, y: number, z: number, height: number, color: number) {
+    const r = height * 0.3
+    turned(x, y, z, height * 0.43, r * 0.65, r, color)
+    turned(x, y, z + height * 0.43, height * 0.32, r, r * 0.42, color)
+    turned(x, y, z + height * 0.75, height * 0.25, r * 0.42, r * 0.46, color)
+    turned(x, y, z + height, height * 0.04, r * 0.51, r * 0.51, trim)
+  }
   function legs(height: number) {
     for (const sx of [-1, 1]) {
       const x = sx * (w / 2 - 0.065)
@@ -226,10 +234,22 @@ export function furnish({ block, taper }: Mesh, piece: Placement, style: Interio
       } else legs(height - 0.06)
       const round = loft || item === 'desk' ? 0.018 : mid ? h / 2 : low ? 0.06 : h * 0.22
       box(0, 0, w, h, height - 0.06, 0.06, coffee && loft ? stone : wood, round)
-      if (meeting) box(0, 0, 0.52, 0.14, height, 0.014, steel, 0.04)
+      if (meeting) {
+        box(0, 0, 0.52, 0.14, height, 0.014, steel, 0.04)
+        for (const side of [-1, 1]) {
+          const x = side * 0.63
+          box(x, side * 0.31, 0.29, 0.21, height, 0.021, fabric)
+          box(x, side * 0.31, 0.27, 0.19, height + 0.021, 0.008, linen)
+          box(x + 0.085, side * 0.31, 0.012, 0.15, height + 0.029, 0.012, trim)
+        }
+      }
       if (item === 'desk') {
         computer(-0.19, height)
         plant(-0.5, -0.15, height)
+        // Coffee mug with a visible rim and handle beside the keyboard.
+        turned(0.53, 0.14, height, 0.095, 0.045, 0.052, accent)
+        turned(0.53, 0.14, height + 0.095, 0.002, 0.042, 0.042, 0x53321f)
+        box(0.59, 0.14, 0.04, 0.02, height + 0.026, 0.053, accent, 0.01)
         box(0.46, 0.04, 0.34, h - 0.1, 0.51, 0.18, frame)
         box(0.46, 0.343, 0.32, 0.014, 0.52, 0.16, wood)
       }
@@ -245,14 +265,30 @@ export function furnish({ block, taper }: Mesh, piece: Placement, style: Interio
             turned(x, y, height + 0.007, 0.018, 0.1, 0.133, porcelain)
             box(x + 0.174, y, 0.04, 0.19, height + 0.007, 0.01, linen)
           }
-        turned(0, 0, height, 0.115, 0.08, 0.15, stone)
-        turned(0, 0, height + 0.115, 0.025, 0.12, 0.13, accent)
+        // A linen runner and a pair of ceramic bud vases between the settings.
+        box(0, 0, 0.27, h - 0.045, height, 0.008, accent, 0.015)
+        vase(0, -0.085, height + 0.008, 0.25, stone)
+        vase(0.035, 0.09, height + 0.008, 0.15, fabric)
+        const neck = offset(piece, 0, -0.085)
+        for (const dir of [-1, 0, 1]) {
+          const tip = offset(piece, dir * 0.083, -0.085 + dir * 0.05)
+          const z = height + 0.49 - Math.abs(dir) * 0.065
+          taper(neck, tip, 0.004, 0.003, height + 0.26, z, 0x42654a)
+          taper(tip, tip, 0.017, 0.039, z - 0.01, z + 0.045, dir ? 0xffe2b0 : 0xdc775a)
+        }
       }
       break
     }
     case 'display':
     case 'shelf': {
       const rows = item === 'display' ? 3 : 5
+      if (item === 'shelf') {
+        const top = rows * 0.36 + 0.045
+        vase(-0.38, 0, top, 0.29, accent)
+        vase(-0.19, 0, top, 0.18, stone)
+        for (let i = 0; i < 3; i++)
+          box(0.31 - i * 0.018, 0, 0.3 - i * 0.015, 0.21, top + i * 0.042, 0.042, [fabric, linen, trim][i])
+      }
       if (!loft) box(0, item === 'display' ? 0 : 0.025 - h / 2, w, 0.05, 0, rows * 0.36, frame)
       for (const x of [0.025 - w / 2, w / 2 - 0.025]) box(x, 0, 0.05, h, 0, rows * 0.36, frame)
       for (let i = 0; i <= rows; i++) {
@@ -310,6 +346,23 @@ export function furnish({ block, taper }: Mesh, piece: Placement, style: Interio
         box(x, 0, tub ? w - 0.18 : 0.55, h - 0.18, top, 0.012, 0xacc9cd, 0.14)
         box(x, 0.07 - h / 2, 0.055, 0.055, top, 0.18, trim)
         box(x, 0.12 - h / 2, 0.045, 0.16, top + 0.16, 0.04, trim)
+      }
+      if (item === 'cooking') {
+        // Fruit bowl on the prep side, away from the hob.
+        turned(-0.46, 0, top, 0.09, 0.085, 0.164, fabric)
+        for (let i = 0; i < 5; i++) {
+          const a = i * Math.PI * 0.4
+          const x = -0.46 + Math.cos(a) * 0.087,
+            y = Math.sin(a) * 0.087
+          const fruit = i % 2 ? 0xe8a039 : 0xa9b64b
+          turned(x, y, top + 0.09, 0.04, 0.028, 0.049, fruit)
+          turned(x, y, top + 0.13, 0.04, 0.049, 0.025, fruit)
+        }
+      }
+      if (item === 'sink') {
+        turned(0.35, -0.11, top, 0.128, 0.04, 0.037, fabric)
+        turned(0.35, -0.11, top + 0.128, 0.035, 0.012, 0.012, trim)
+        box(0.33, -0.11, 0.064, 0.016, top + 0.16, 0.014, trim)
       }
       if (item === 'counter' || item === 'cooking') {
         const x = w / 2 - 0.46

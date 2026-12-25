@@ -4,7 +4,8 @@ import { assess, defaultBrief } from '../src/experimental/checks.ts'
 import { finishedLayout } from '../src/experimental/search.ts'
 import { building } from '../src/house/building.ts'
 import { surface } from '../src/house/materials.ts'
-import { offset, overlap } from '../src/layout/walkways.ts'
+import { gallery } from '../src/house/decor.ts'
+import { fits, offset, overlap } from '../src/layout/walkways.ts'
 import { drive, eye, home, look, pan, zoom } from '../src/house/camera.ts'
 import { buildHouse, ceiling, clearance, radius, viewpoint, walk } from '../src/house/model.ts'
 import { rasterize } from '../src/house/software.ts'
@@ -125,6 +126,39 @@ test('room jumps land clear of furniture and the camera supports orbit, pan, zoo
   near(distance(next.point, first.point), 0.245)
   assert.equal(first.distance, 0)
   assert.ok(drive(house, first, new Set(['ArrowRight']), 0.1, true).yaw > first.yaw)
+})
+
+test('framed prints select solid wall space and decorations follow the furniture and site controls', () => {
+  const sample = example(),
+    plan = planAt(sample.plan, sample.frames.at(-1))
+  const source = { plan, scene: evaluate(plan, defaults) }
+  const house = buildHouse(source, 0, true)
+  const art = gallery(house)
+  assert.ok(art.size >= 3)
+  for (const [id, { box }] of art) {
+    assert.ok(fits(house.rooms[id], box))
+    assert.equal(roomAt(plan, house.scene, box.center), id)
+    const wall = house.walls.find((w) => overlap(w, box, 0.01))
+    assert.ok(wall)
+    if (wall.window || wall.door) {
+      const opening = { ...wall, w: wall.window || wall.door, center: offset(wall, wall.shift, 0) }
+      assert.ok(!overlap(opening, box, 0.1))
+    }
+  }
+  const printed = (model) => model.materials.filter((id) => id === surface.prints).length
+  const walls = building(house, 'Walls', true)
+  assert.equal(printed(walls), art.size * 2)
+  assert.equal(printed(building(house, 'Walk', true)), art.size * 2)
+  assert.equal(printed(building(house, 'Cutaway', true)), 0)
+  assert.equal(printed(building(house, 'Walls', false)), 0)
+  const flowers = (model) => model.materials.filter((id) => id === surface.flowers).length
+  assert.ok(flowers(walls) >= 2 && flowers(walls) <= 8)
+  assert.equal(flowers(building(buildHouse(source), 'Roof', true)), 0)
+  const noTextures = building(house, 'Walls', true, 'Clay', 'Nordic', false)
+  assert.equal(printed(noTextures) + flowers(noTextures), 0)
+  const printUVs = (model) =>
+    model.materials.flatMap((id, i) => (id === surface.prints ? model.uv.slice(i * 6, i * 6 + 6) : []))
+  assert.notDeepEqual(printUVs(walls), printUVs(building(house, 'Walls', true, 'Clay', 'Loft')))
 })
 
 test('landscaping follows shifted entry points and leaves a clear route between the street and door', () => {

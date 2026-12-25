@@ -1,5 +1,6 @@
 import { offset, type Box } from '../layout/walkways.ts'
 import { furnish } from './furnish.ts'
+import { hangPrints, windowGardens } from './decor.ts'
 import { defaultInterior, interiors, type Interior } from './interiors.ts'
 import { mesh } from './mesh.ts'
 import { surface } from './materials.ts'
@@ -219,6 +220,10 @@ export function building(
       )
       block(part(host, 0, 0, w + 0.2, 0.18), height + 0.18, height + 0.28, 0x667681)
     }
+  }
+  if (cutouts) {
+    if (furnished && !cut) hangPrints(model, house, interior)
+    windowGardens(model, house)
   }
   if (furnished)
     for (const piece of house.pieces) {

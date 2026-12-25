@@ -1,6 +1,6 @@
 // Four by four prefiltered atlas. Each 512 px cell has a wrapped 8 px gutter
 // for bilinear filtering. Surface colors are relative to neutral gray (0.8);
-// oak flooring and alpha-tested plant cutouts contain their original colors.
+// flooring, prints and alpha-tested plant cutouts keep their original colors.
 export const surface = {
   lawn: 1,
   oak: 2,
@@ -11,10 +11,12 @@ export const surface = {
   timber: 7,
   roof: 8,
   stone: 9,
+  prints: 10,
   tree: 11,
   cypress: 12,
   hedge: 13,
   grass: 14,
+  flowers: 15,
 } as const
 export const cell = 512,
   inset = 8,
