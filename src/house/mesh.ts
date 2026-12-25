@@ -1,8 +1,8 @@
 import { offset, type Box } from '../layout/walkways.ts'
 import type { Point } from '../solver/geometry.ts'
 
-// Both renderers read XYZ followed by shaded sRGB and opacity. Only WebGL
-// converts the packed numbers to Float32, when uploading the vertex buffer.
+// All renderers read XYZ followed by shaded sRGB and opacity. The GPU
+// upload adds four packed bytes for the architectural edge overlay.
 export const positionFloats = 3
 export const tintFloats = 4
 export const vertexFloats = positionFloats + tintFloats
@@ -46,6 +46,7 @@ export function* strips(ring: Point[], cuts: number[] = []) {
 export function mesh() {
   const solid: number[] = [],
     glass: number[] = []
+  const outlines: number[] = []
   function face(points: [Point, number][], color: number, shade: number, opacity = 1) {
     const buffer = isGlass(opacity) ? glass : solid
     function vertex([p, z]: [Point, number]) {
@@ -61,6 +62,13 @@ export function mesh() {
       )
     }
     for (let i = 2; i < points.length; i++) {
+      // One bit per opposite edge. Hide the fan's internal diagonals and
+      // the artificial seams between trapezoids on the textured floor.
+      if (buffer === solid)
+        outlines.push(opacity === 0 ? 0 : 1 | (i === points.length - 1 ? 2 : 0) | (i === 2 ? 4 : 0))
+      // One bit per opposite edge. Hide the fan's internal diagonals and
+      // the artificial seams between trapezoids on the textured floor.
+      if (buffer === solid) outlines.push(opacity === 0 ? 0 : 1 | (i === points.length - 1 ? 2 : 0) | (i === 2 ? 4 : 0))
       vertex(points[0])
       vertex(points[i - 1])
       vertex(points[i])
@@ -130,6 +138,6 @@ export function mesh() {
         0.78,
       )
   }
-  return { solid, glass, face, slab, block }
+  return { solid, glass, outlines, face, slab, block }
 }
 export type Mesh = ReturnType<typeof mesh>

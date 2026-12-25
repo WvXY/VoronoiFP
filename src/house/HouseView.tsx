@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import {
   Box,
   Footprints,
@@ -14,6 +14,7 @@ import {
 } from 'lucide-react'
 import { buildings } from '../presets/buildings.ts'
 import type { Source } from './model.ts'
+import { lighting, looks, type Look } from './lighting.ts'
 import type { RoofStyle } from './roof.ts'
 import { useHouseView } from './useHouseView.ts'
 import { Viewport } from './Viewport.tsx'
@@ -30,6 +31,8 @@ export default function BuildingView({ source, back }: { source: Source; back: (
   useLayoutEffect(() => {
     workspace.current?.querySelector('canvas')?.focus()
   }, [])
+  const [look, chooseLook] = useState<Look>('daylight')
+  const { sky, horizon, ground } = lighting[look]
   const view = useHouseView(source)
   const { house, section, roof, furnished, walk, walking } = view
   return (
@@ -37,6 +40,7 @@ export default function BuildingView({ source, back }: { source: Source; back: (
       ref={workspace}
       className="building-view"
       aria-label="3D building"
+      data-look={look}
       onKeyDown={(e) => {
         if (e.key === 'Escape') {
           if (walking) walk.exit()
@@ -75,14 +79,35 @@ export default function BuildingView({ source, back }: { source: Source; back: (
           </button>
         </div>
         <div className="house-actions">
+          <label className="render-choice" title="Render style">
+            <i
+              aria-hidden="true"
+              style={{ background: `linear-gradient(145deg, ${sky} 30%, ${horizon} 68%, ${ground} 69%)` }}
+            />
+            <select
+              aria-label="Render style"
+              value={look}
+              onChange={(e) => {
+                chooseLook(e.target.value as Look)
+                if (walking) workspace.current?.querySelector('canvas')?.focus()
+              }}
+            >
+              {looks.map((key) => (
+                <option key={key} value={key}>
+                  {lighting[key].label}
+                </option>
+              ))}
+            </select>
+          </label>
           <button onClick={view.reset} title="Reset view (0)" aria-label="Reset view">
             <RotateCcw />
             <span>Reset view</span>
           </button>
         </div>
       </header>
-      <section className="house-stage">
+      <section className="house-stage" style={{ background: `linear-gradient(${sky}, ${horizon} 54%)` }}>
         <Viewport
+          look={look}
           house={house}
           section={walking ? 'Walk' : section}
           roof={roof}
@@ -102,7 +127,7 @@ export default function BuildingView({ source, back }: { source: Source; back: (
           </div>
         )}
       </section>
-      <footer className="house-footer">
+      <footer className="house-footer" style={{ background: ground }}>
         {!walking && (
           <div className="house-tools floating" role="group" aria-label="Building layers">
             {sections.map(([mode, Icon]) => (

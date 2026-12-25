@@ -69,6 +69,8 @@ test('3D is a building workspace with orbit and walk controls, not a modal', asy
   assert.match(html, /<main class="building-view" aria-label="3D building"/)
   assert.match(html, /Hospital.*Optimized.*Orbit.*Walk.*Exterior.*Walls.*Cutaway/s)
   assert.match(html, /<option value="Flat" selected=""/)
+  assert.match(html, /aria-label="Render style".*Daylight.*Golden hour.*Clay model.*Blueprint/s)
+  assert.match(html, /title="Active 3D renderer"/)
 })
 
 test('Doors renders the current openings, routing controls and actionable errors', async () => {

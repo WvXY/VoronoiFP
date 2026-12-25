@@ -69,12 +69,53 @@
   justify-content: flex-end;
   gap: 8px;
 }
+.render-choice {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.render-choice i {
+  position: absolute;
+  left: 9px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px #11182725;
+  pointer-events: none;
+}
+.render-choice select {
+  height: 36px;
+  padding: 0 8px 0 33px;
+  border: 1px solid var(--control-border);
+  border-radius: 9px;
+  background: var(--control);
+  color: var(--toolbar-text);
+  font-size: 13px;
+  font-weight: 530;
+  cursor: pointer;
+}
+.render-device {
+  position: absolute;
+  right: 20px;
+  top: 18px;
+  padding: 6px 10px;
+  color: var(--toolbar-text);
+  font-size: 11px;
+  font-weight: 570;
+  letter-spacing: 0.02em;
+  background: var(--floating);
+  border: var(--line);
+  border-radius: 20px;
+  pointer-events: none;
+}
+.building-view[data-look='blueprint'] #house-hint {
+  color: #c8e5ff;
+}
 .house-stage {
   position: relative;
   flex: 1;
   min-height: 0;
   isolation: isolate;
-  background: linear-gradient(#acd7ec, #f2f6f8 54%);
 }
 .house-canvas {
   position: absolute;
@@ -115,7 +156,6 @@
   flex-direction: column;
   align-items: center;
   gap: 10px;
-  background: #e3e8e4;
   padding: 4px 8px max(14px, env(safe-area-inset-bottom));
 }
 .house-tools {
@@ -200,6 +240,11 @@
   background: var(--active-soft);
   color: var(--active-text);
 }
+@media (max-width: 875px) {
+  .house-actions button span {
+    display: none;
+  }
+}
 @media (max-width: 730px) {
   .house-header {
     grid-template-columns: minmax(0, 1fr) auto auto;
@@ -211,7 +256,6 @@
     gap: 6px;
   }
   .house-title span,
-  .house-actions span,
   #house-hint span {
     display: none;
   }
@@ -225,6 +269,13 @@
   .house-modes {
     gap: 0;
     padding: 3px;
+  }
+  .render-device {
+    top: 10px;
+    right: 10px;
+  }
+  .house-actions {
+    gap: 3px;
   }
   .house-zoom {
     right: 10px;
@@ -240,8 +291,18 @@
     bottom: 12px;
   }
 }
-@media (max-width: 540px) {
-  .house-title > svg,
+@media (max-width: 560px) {
+  .house-header {
+    grid-template-columns: 1fr auto;
+  }
+  .house-modes {
+    justify-self: start;
+  }
+  .render-choice select {
+    font-size: 12px;
+    padding-right: 3px;
+  }
+  .house-title,
   .roof-choice span,
   .house-tools button span {
     display: none;
@@ -275,6 +336,12 @@
   }
 }
 @media (max-width: 360px) {
+  .render-choice i {
+    display: none;
+  }
+  .render-choice select {
+    padding-left: 6px;
+  }
   .house-tools button {
     padding-inline: 5px;
   }
@@ -300,6 +367,11 @@
   }
   #house-hint {
     display: none;
+  }
+  .render-device {
+    top: 8px;
+    left: 10px;
+    right: auto;
   }
   .house-map {
     top: 8px;

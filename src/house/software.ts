@@ -1,5 +1,6 @@
 import { clamp, type Point } from '../solver/geometry.ts'
 import { focal, lift, viewAxes, type Camera } from './camera.ts'
+import type { Look } from './lighting.ts'
 import { isGlass, positionFloats, triangleFloats, vertexFloats, type Mesh } from './mesh.ts'
 
 // A bounded-resolution depth buffer for browsers with GPU rendering disabled.
@@ -29,6 +30,7 @@ export function rasterize(
   camera: Camera,
   frame: ImageData,
   depth: Float32Array,
+  look: Look = 'daylight',
 ) {
   const { width, height, data } = frame
   const { point, distance } = camera
@@ -122,6 +124,38 @@ export function rasterize(
       }
       for (let j = 2; j < clipped.length; j++) triangle(clipped[0], clipped[j - 1], clipped[j], alpha)
     }
+  if (look !== 'daylight') finish(frame, depth, look)
+}
+
+// Keep software views bounded: grade the final visible pixels, not all the
+// triangles behind them. Depth discontinuities give the drawing its contours.
+function finish({ width, height, data }: ImageData, depth: Float32Array, look: Look) {
+  for (let k = 0; k < depth.length; k++) {
+    const i = k * 4
+    if (!data[i + 3]) continue
+    const r = data[i],
+      g = data[i + 1],
+      b = data[i + 2]
+    const value = 0.2126 * r + 0.7152 * g + 0.0722 * b
+    if (look === 'golden') {
+      data[i] = r * 1.08 + 16
+      data[i + 1] = g * 0.87 + 7
+      data[i + 2] = b * 0.73 + 6
+    } else if (look === 'clay') {
+      const clay = 112 + 0.57 * value
+      data[i] = clay
+      data[i + 1] = clay * 0.976
+      data[i + 2] = clay * 0.94
+    } else {
+      const threshold = depth[k] * 0.028
+      const edge =
+        (k % width !== width - 1 && Math.abs(depth[k + 1] - depth[k]) > threshold) ||
+        (k < (height - 1) * width && Math.abs(depth[k + width] - depth[k]) > threshold)
+      data[i] = edge ? 155 : 6 + 0.09 * value
+      data[i + 1] = edge ? 226 : 22 + 0.2 * value
+      data[i + 2] = edge ? 255 : 42 + 0.32 * value
+    }
+  }
 }
 
 export function software(canvas: HTMLCanvasElement) {
@@ -130,13 +164,13 @@ export function software(canvas: HTMLCanvasElement) {
   let model: Mesh, atlas: ImageData, center: Point, size: number
   let frame: ImageData, depth: Float32Array
   return {
-    load(mesh: Mesh, image: HTMLCanvasElement, extent: number, origin: Point) {
+    load(mesh: Mesh, image: HTMLCanvasElement | null, extent: number, origin: Point) {
       model = mesh
       center = origin
       size = extent
-      atlas = image.getContext('2d')!.getImageData(0, 0, image.width, image.height)
+      if (image) atlas = image.getContext('2d')!.getImageData(0, 0, image.width, image.height)
     },
-    draw(camera: Camera) {
+    draw(camera: Camera, look: Look) {
       const w = canvas.clientWidth,
         h = canvas.clientHeight
       if (!w || !h) return
@@ -149,7 +183,7 @@ export function software(canvas: HTMLCanvasElement) {
         frame = ctx.createImageData(width, height)
         depth = new Float32Array(width * height)
       }
-      rasterize(model, atlas, size, center, camera, frame, depth)
+      rasterize(model, atlas, size, center, camera, frame, depth, look)
       ctx.putImageData(frame, 0, 0)
     },
     dispose() {

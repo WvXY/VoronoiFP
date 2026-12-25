@@ -1,67 +1,83 @@
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react'
 import { distance, type Point } from '../solver/geometry.ts'
 import { look, pan, zoom, type Camera } from './camera.ts'
-import type { House, Section } from './model.ts'
-import { renderer } from './render.ts'
-import type { RoofStyle } from './roof.ts'
+import { fallback, preferredBackend, renderer, type Backend, type Scene } from './render.ts'
 
-export type ViewportProps = {
-  camera: Camera
+export type ViewportProps = Scene & {
   change: (camera: Camera) => void
-  house: House
-  section: Section | 'Walk'
-  roof: RoofStyle
-  furnished: boolean
   limit: number
   resize: (aspect: number) => void
 }
 
-function useScene({ camera, house, section, roof, furnished, resize }: ViewportProps) {
+function useScene(props: ViewportProps) {
+  const { resize } = props
   const canvas = useRef<HTMLCanvasElement>(null)
-  const engine = useRef<ReturnType<typeof renderer> | null>(null)
+  const [backend, switchTo] = useState<Backend>(preferredBackend)
+  const [ready, show] = useState(false)
   const [error, warn] = useState('')
-  const [generation, restart] = useState(0)
-  const latestCamera = useRef(camera)
+  const latest = useRef<Scene>(props)
+  const invalidate = useRef<(() => void) | null>(null)
+  const refocus = useRef(false)
+  useLayoutEffect(() => {
+    latest.current = props
+    invalidate.current?.()
+  }, [props.camera, props.house, props.section, props.furnished, props.roof, props.look])
+
   useLayoutEffect(() => {
     const element = canvas.current!
-    function lost(e: Event) {
-      e.preventDefault()
-      engine.current = null
-      warn('The graphics context was lost. Waiting to reconnect…')
+    if (refocus.current) element.focus()
+    const controller = new AbortController()
+    const { signal } = controller
+    let engine: Awaited<ReturnType<typeof renderer>> | undefined
+    let frame = 0
+    let firstFrame = true
+    function fail(e: unknown) {
+      if (signal.aborted) return
+      controller.abort()
+      const next = fallback(backend)
+      if (next) {
+        refocus.current = element === document.activeElement
+        show(false)
+        switchTo(next)
+      } else warn(e instanceof Error ? e.message : '3D rendering is unavailable.')
     }
-    function restored() {
-      restart((n) => n + 1)
+    function draw() {
+      frame = 0
+      if (signal.aborted || !engine) return
+      try {
+        engine.draw(latest.current)
+        if (firstFrame) {
+          firstFrame = false
+          show(true)
+        }
+      } catch (e) {
+        fail(e)
+      }
     }
-    element.addEventListener('webglcontextlost', lost)
-    element.addEventListener('webglcontextrestored', restored)
-    try {
-      engine.current = renderer(element)
-      warn('')
-    } catch (e) {
-      warn(e instanceof Error ? e.message : 'The 3D view is unavailable on this device.')
+    function schedule() {
+      if (!frame && engine && !signal.aborted) frame = requestAnimationFrame(draw)
     }
+    invalidate.current = schedule
     const observer = new ResizeObserver(() => {
       resize(element.clientWidth / Math.max(element.clientHeight, 1))
-      engine.current?.draw(latestCamera.current)
+      schedule()
     })
     observer.observe(element)
+    element.addEventListener('webglcontextlost', fail, { signal })
+    renderer(element, backend, signal, fail).then((created) => {
+      if (signal.aborted) return created.dispose()
+      engine = created
+      schedule()
+    }, fail)
     return () => {
+      controller.abort()
+      invalidate.current = null
       observer.disconnect()
-      element.removeEventListener('webglcontextlost', lost)
-      element.removeEventListener('webglcontextrestored', restored)
-      engine.current?.dispose()
-      engine.current = null
+      cancelAnimationFrame(frame)
+      engine?.dispose()
     }
-  }, [generation, resize])
-  // Camera movement redraws the loaded scene without rebuilding its mesh or texture.
-  useLayoutEffect(() => {
-    engine.current?.load(house, section, furnished, roof)
-  }, [generation, house, section, furnished, roof])
-  useLayoutEffect(() => {
-    latestCamera.current = camera
-    engine.current?.draw(camera)
-  }, [generation, camera, house, section, furnished, roof])
-  return { canvas, latestCamera, error }
+  }, [backend, resize])
+  return { canvas, latest, backend, ready, error }
 }
 
 function point(e: PointerEvent) {
@@ -69,19 +85,20 @@ function point(e: PointerEvent) {
 }
 
 export function useViewport(props: ViewportProps) {
-  const { canvas, latestCamera, error } = useScene(props)
+  const { canvas, latest, backend, ready, error } = useScene(props)
   const { camera, change, limit } = props
   const pointers = useRef(new Map<number, Point>()).current
   useEffect(() => {
     const element = canvas.current!
+    pointers.clear()
     function wheel(e: WheelEvent) {
       e.preventDefault()
       const delta = e.deltaY * (e.deltaMode === 1 ? 16 : 1)
-      change(zoom(latestCamera.current, Math.exp(delta * 0.0014), limit))
+      change(zoom(latest.current.camera, Math.exp(delta * 0.0014), limit))
     }
     element.addEventListener('wheel', wheel, { passive: false })
     return () => element.removeEventListener('wheel', wheel)
-  }, [canvas, latestCamera, change, limit])
+  }, [canvas, latest, backend, change, limit, pointers])
   function start(e: PointerEvent<HTMLCanvasElement>) {
     e.currentTarget.focus()
     e.currentTarget.setPointerCapture(e.pointerId)
@@ -108,6 +125,8 @@ export function useViewport(props: ViewportProps) {
   }
   return {
     canvas,
+    backend,
+    ready,
     error,
     gestures: {
       onPointerDown: start,
