@@ -27,7 +27,8 @@ export function home(
   style: RoofStyle = house.style.roof,
 ): Camera {
   const gable = section === 'Roof' && style !== 'Flat'
-  const pitch = gable ? 0.31 : section === 'Roof' ? 0.38 : section === 'Walls' ? 1.07 : 0.91
+  const exterior = house.site ? (gable ? 0.18 : 0.23) : gable ? 0.31 : 0.38
+  const pitch = section === 'Roof' ? exterior : section === 'Walls' ? 1.07 : 0.91
   const yaw = gable ? -0.76 : -0.46,
     height = section === 'Cutaway' ? 0.67 : house.style.ceiling / 2 + (gable ? house.roof.rise / 2 : 0)
   const camera = { point: house.center, yaw, pitch, height, distance: 4 }

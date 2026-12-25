@@ -2,10 +2,22 @@ import { clamp, type Point } from '../solver/geometry.ts'
 import { focal, lift, viewAxes, type Camera } from './camera.ts'
 import type { Look } from './lighting.ts'
 import { isGlass, positionFloats, triangleFloats, vertexFloats, type Mesh } from './mesh.ts'
+import { cell, inset, span, surface } from './materials.ts'
 
 // A bounded-resolution depth buffer for browsers with GPU rendering disabled.
 // Consume the same triangles, floor texture and camera as the WebGL renderer.
-type Vertex = { x: number; y: number; z: number; r: number; g: number; b: number; u: number; v: number }
+type Vertex = {
+  x: number
+  y: number
+  z: number
+  r: number
+  g: number
+  b: number
+  u: number
+  v: number
+  s: number
+  t: number
+}
 const near = 0.03
 function intersect(a: Vertex, b: Vertex): Vertex {
   const t = (near - a.z) / (b.z - a.z)
@@ -19,6 +31,8 @@ function intersect(a: Vertex, b: Vertex): Vertex {
     b: mix(a.b, b.b),
     u: mix(a.u, b.u),
     v: mix(a.v, b.v),
+    s: mix(a.s, b.s),
+    t: mix(a.t, b.t),
   }
 }
 
@@ -31,6 +45,7 @@ export function rasterize(
   frame: ImageData,
   depth: Float32Array,
   look: Look = 'daylight',
+  materials?: ImageData,
 ) {
   const { width, height, data } = frame
   const { point, distance } = camera
@@ -54,9 +69,11 @@ export function rasterize(
       b: buffer[tint + 2] * 255,
       u: ((buffer[i] - center.x) / size + 0.5) * atlas.width,
       v: ((buffer[i + 1] - center.y) / size + 0.5) * atlas.height,
+      s: model.uv[(i / vertexFloats) * 2] ?? 0,
+      t: model.uv[(i / vertexFloats) * 2 + 1] ?? 0,
     }
   }
-  function triangle(a: Vertex, b: Vertex, c: Vertex, opacity: number) {
+  function triangle(a: Vertex, b: Vertex, c: Vertex, opacity: number, tile: number) {
     const ax = width / 2 + (scale * a.x) / a.z,
       ay = horizon - (scale * a.y) / a.z
     const bx = width / 2 + (scale * b.x) / b.z,
@@ -71,6 +88,10 @@ export function rasterize(
     if (x0 > x1 || y0 > y1 || Math.abs(area) < 1e-7) return
     // Perspective-correct barycentric interpolation using reciprocal depth.
     const glass = isGlass(opacity)
+    const plant = tile >= surface.tree
+    const tileX = (tile % 4) * cell + inset,
+      tileY = Math.floor(tile / 4) * cell + inset
+    if (plant && !materials) return
     for (let y = y0; y <= y1; y++)
       for (let x = x0; x <= x1; x++) {
         const dx = x + 0.5 - cx,
@@ -85,6 +106,15 @@ export function rasterize(
           k = y * width + x
         if (z <= depth[k]) continue
         const i = 4 * k
+        let texel = -1
+        if (tile && materials) {
+          const s = (p * a.s + q * b.s + r * c.s) / z,
+            t = (p * a.t + q * b.t + r * c.t) / z
+          const col = tileX + Math.floor(span * (plant ? s : s - Math.floor(s)))
+          const row = tileY + Math.floor(span * (plant ? t : t - Math.floor(t)))
+          texel = 4 * (row * materials.width + col)
+          if (plant && materials.data[texel + 3] < 107) continue
+        }
         if (!glass) depth[k] = z
         if (opacity === 0) {
           const u = clamp(Math.floor((p * a.u + q * b.u + r * c.u) / z), 0, atlas.width - 1)
@@ -100,6 +130,11 @@ export function rasterize(
           data[i + 1] = (((p * a.g + q * b.g + r * c.g) * opacity) / z + data[i + 1] * back) / alpha
           data[i + 2] = (((p * a.b + q * b.b + r * c.b) * opacity) / z + data[i + 2] * back) / alpha
         }
+        if (materials && texel >= 0) {
+          const base = plant ? 255 : 204
+          for (let channel = 0; channel < 3; channel++)
+            data[i + channel] *= materials.data[texel + channel] / base
+        }
         data[i + 3] = glass ? 255 * opacity + (1 - opacity) * data[i + 3] : 255
       }
   }
@@ -108,9 +143,10 @@ export function rasterize(
       const a = vertex(buffer, i),
         b = vertex(buffer, i + vertexFloats),
         c = vertex(buffer, i + 2 * vertexFloats),
-        alpha = buffer[i + vertexFloats - 1]
+        alpha = buffer[i + vertexFloats - 1],
+        tile = buffer === model.solid ? model.materials[i / triangleFloats] : 0
       if (a.z >= near && b.z >= near && c.z >= near) {
-        triangle(a, b, c, alpha)
+        triangle(a, b, c, alpha, tile)
         continue
       }
       if (a.z < near && b.z < near && c.z < near) continue
@@ -122,7 +158,7 @@ export function rasterize(
         if (p.z >= near) clipped.push(p)
         prev = p
       }
-      for (let j = 2; j < clipped.length; j++) triangle(clipped[0], clipped[j - 1], clipped[j], alpha)
+      for (let j = 2; j < clipped.length; j++) triangle(clipped[0], clipped[j - 1], clipped[j], alpha, tile)
     }
   if (look !== 'daylight') finish(frame, depth, look)
 }
@@ -158,11 +194,30 @@ function finish({ width, height, data }: ImageData, depth: Float32Array, look: L
   }
 }
 
-export function software(canvas: HTMLCanvasElement) {
+export function software(canvas: HTMLCanvasElement, materials: HTMLCanvasElement | null = null) {
+  const finishes = materials?.getContext('2d')!.getImageData(0, 0, materials.width, materials.height)
   const ctx = canvas.getContext('2d')
   if (!ctx) throw new Error('This browser cannot create a canvas for the 3D building.')
   let model: Mesh, atlas: ImageData, center: Point, size: number
   let frame: ImageData, depth: Float32Array
+  let settle: number | undefined,
+    last = -Infinity
+  const paint = (camera: Camera, look: Look, budget: number) => {
+    const w = canvas.clientWidth,
+      h = canvas.clientHeight
+    if (!w || !h) return
+    const scale = Math.min(devicePixelRatio, Math.sqrt(budget / (w * h)))
+    const width = Math.max(1, Math.round(w * scale)),
+      height = Math.max(1, Math.round(h * scale))
+    if (!frame || width !== canvas.width || height !== canvas.height) {
+      canvas.width = width
+      canvas.height = height
+      frame = ctx.createImageData(width, height)
+      depth = new Float32Array(width * height)
+    }
+    rasterize(model, atlas, size, center, camera, frame, depth, look, finishes)
+    ctx.putImageData(frame, 0, 0)
+  }
   return {
     load(mesh: Mesh, image: HTMLCanvasElement | null, extent: number, origin: Point) {
       model = mesh
@@ -171,22 +226,16 @@ export function software(canvas: HTMLCanvasElement) {
       if (image) atlas = image.getContext('2d')!.getImageData(0, 0, image.width, image.height)
     },
     draw(camera: Camera, look: Look) {
-      const w = canvas.clientWidth,
-        h = canvas.clientHeight
-      if (!w || !h) return
-      const scale = Math.min(devicePixelRatio, Math.sqrt(480000 / (w * h)))
-      const width = Math.round(w * scale),
-        height = Math.round(h * scale)
-      if (!frame || width !== canvas.width || height !== canvas.height) {
-        canvas.width = width
-        canvas.height = height
-        frame = ctx.createImageData(width, height)
-        depth = new Float32Array(width * height)
-      }
-      rasterize(model, atlas, size, center, camera, frame, depth, look)
-      ctx.putImageData(frame, 0, 0)
+      // Bound work during a continuous drag. Refine the last view once,
+      // rather than running a second animation loop on CPU-only devices.
+      window.clearTimeout(settle)
+      const moving = performance.now() - last < 150
+      paint(camera, look, moving ? 130000 : 480000)
+      last = performance.now()
+      if (moving) settle = window.setTimeout(() => paint(camera, look, 480000), 180)
     },
     dispose() {
+      window.clearTimeout(settle)
       ctx.clearRect(0, 0, canvas.width, canvas.height)
     },
   }

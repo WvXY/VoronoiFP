@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import { assess, defaultBrief } from '../src/experimental/checks.ts'
 import { finishedLayout } from '../src/experimental/search.ts'
 import { building } from '../src/house/building.ts'
+import { surface } from '../src/house/materials.ts'
+import { offset, overlap } from '../src/layout/walkways.ts'
 import { drive, eye, home, look, pan, zoom } from '../src/house/camera.ts'
 import { buildHouse, ceiling, clearance, radius, viewpoint, walk } from '../src/house/model.ts'
 import { rasterize } from '../src/house/software.ts'
@@ -123,6 +125,58 @@ test('room jumps land clear of furniture and the camera supports orbit, pan, zoo
   near(distance(next.point, first.point), 0.245)
   assert.equal(first.distance, 0)
   assert.ok(drive(house, first, new Set(['ArrowRight']), 0.1, true).yaw > first.yaw)
+})
+
+test('landscaping follows shifted entry points and leaves a clear route between the street and door', () => {
+  const { plan, scene } = pair()
+  const doorLayout = { width: 1.1, entrance: { x: 8, y: 1.5 }, centers: [{ x: 4, y: 2.5 }] }
+  const source = { plan: { ...plan, doorLayout }, scene }
+  const house = buildHouse(source, 0, true),
+    { site } = house
+  assert.equal(buildHouse(source).site, undefined)
+  assert.deepEqual(buildHouse(source, 1, true).site, site)
+  assert.deepEqual(site.front.center, doorLayout.entrance)
+  assert.ok(site.path && site.path.w > doorLayout.width && site.plants.length > 0)
+  assert.ok(!site.blockers.some((b) => overlap(b, site.path)))
+  const at = site.front.center
+  near(walk(house, at, 6, 0, true).x, 14)
+  const lamp = site.lights[0]
+  const begin = offset(lamp, -0.45, 0),
+    end = offset(lamp, 0.45, 0)
+  assert.ok(distance(walk(house, begin, end.x - begin.x, end.y - begin.y, false), end) > 0.4)
+  const model = building(house, 'Roof', true)
+  for (const tile of [
+    surface.lawn,
+    surface.limestone,
+    surface.tree,
+    surface.roof,
+    surface.paving,
+    surface.timber,
+  ])
+    assert.ok(model.materials.includes(tile), `missing material ${tile}`)
+  assert.equal(model.materials.length, model.outlines.length)
+  assert.ok(model.uv.every(Number.isFinite))
+  assert.ok(!building(house, 'Roof', true, 'Clay', 'Nordic', false).materials.some((t) => t >= surface.tree))
+})
+
+test('commercial, concave and rotated landscapes keep outdoor objects clear of the shell', () => {
+  for (const i of [6, 7, 11, 13, 14, 15]) {
+    const plan = preset(i),
+      scene = finishedLayout(plan, defaults)
+    const { site, walls } = buildHouse({ plan, scene }, 0, true)
+    const shell = walls.filter((w) => w.exterior)
+    for (const b of [site.road, site.sidewalk, ...site.blockers, ...(site.path ? [site.path] : [])]) {
+      assert.ok(!inside(b.center, plan.outline))
+      assert.ok(!shell.some((w) => overlap(w, b)))
+    }
+    for (const unit of site.rooftop) {
+      assert.ok(inside(unit.center, plan.outline))
+      assert.ok(!shell.some((w) => overlap(unit, w, 0.95)))
+    }
+    if (site.commercial) assert.ok(site.rooftop.length && site.benches.length)
+    assert.ok(site.plants.length <= 211)
+    assert.ok(site.plants.every((p) => !inside(p.center, plan.outline)))
+  }
 })
 
 test('software rendering draws the model, windows and floor in perspective and clips at eye level', () => {

@@ -8,6 +8,7 @@ import type { Plan } from '../solver/model.ts'
 import type { Layout } from '../solver/straighten.ts'
 import { roofProfile } from './roof.ts'
 import { styles } from './styles.ts'
+import { planSite } from './site.ts'
 
 export type Source = { plan: Plan; scene: Layout; title?: string; brief?: Brief; report?: Report }
 export type Wall = Box & { exterior: boolean; door: number; window: number; shift?: number }
@@ -42,7 +43,7 @@ export function clearance(p: Point, boxes: Box[]) {
   return Math.sqrt(best)
 }
 
-export function buildHouse(source: Source, variant = 0) {
+export function buildHouse(source: Source, variant = 0, surroundings = false) {
   const { plan, scene } = source
   const style = styles[plan.buildingType ?? 'house']
   const placement = !source.brief && !source.report ? displayedOpenings(plan, scene) : undefined
@@ -90,6 +91,7 @@ export function buildHouse(source: Source, variant = 0) {
     scene,
     style,
     walls,
+    site: surroundings && outside.some((spans) => spans.length) ? planSite(plan, walls) : undefined,
     pieces,
     barriers,
     obstacles,
@@ -141,13 +143,16 @@ export function viewpoint(house: House, id: number, furnished: boolean) {
 
 // Substep even on a slow frame and slide along walls instead of tunnelling.
 export function walk(house: House, start: Point, dx: number, dy: number, furnished: boolean) {
-  const { box } = house
+  const { box, site } = house
+  // Keep the same range when the site is hidden mid-walk.
+  const margin = 9
   function clear(p: Point) {
     return (
-      p.x > box.x - 4 &&
-      p.x < box.x + box.width + 4 &&
-      p.y > box.y - 4 &&
-      p.y < box.y + box.height + 4 &&
+      p.x > box.x - margin &&
+      p.x < box.x + box.width + margin &&
+      p.y > box.y - margin &&
+      p.y < box.y + box.height + margin &&
+      (!site || clearance(p, site.blockers) >= radius) &&
       clearance(p, furnished ? house.obstacles : house.barriers) >= radius
     )
   }

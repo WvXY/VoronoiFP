@@ -1,6 +1,6 @@
 import { useMemo, useState, type KeyboardEvent } from 'react'
 import { home, look, zoom, type Camera } from './camera.ts'
-import { buildHouse, type Section, type Source } from './model.ts'
+import { buildHouse, clearance, radius, type Section, type Source } from './model.ts'
 import type { RoofStyle } from './roof.ts'
 import { useWalk } from './useWalk.ts'
 
@@ -8,7 +8,9 @@ const movement = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowLeft', 'ArrowRig
 
 export function useHouseView(source: Source) {
   const [variant, shuffle] = useState(0)
-  const house = useMemo(() => buildHouse(source, variant), [source, variant])
+  const [surroundings, landscape] = useState(true)
+  const model = useMemo(() => buildHouse(source, variant, true), [source, variant])
+  const house = useMemo(() => (surroundings ? model : { ...model, site: undefined }), [model, surroundings])
   const [section, setSection] = useState<Section>('Roof')
   const [roof, setRoof] = useState<RoofStyle>(house.style.roof)
   const [furnished, furnish] = useState(true)
@@ -69,6 +71,15 @@ export function useHouseView(source: Source) {
     },
     zoomIn: () => zoomBy(0.82),
     zoomOut: () => zoomBy(1.22),
+    surroundings,
+    toggleSurroundings: () => {
+      walk.stop()
+      if (!walk.visitor) setOrbit(camera)
+      // Don't strand a visitor inside a newly visible tree or bench.
+      else if (!surroundings && model.site && clearance(walk.visitor.point, model.site.blockers) < radius)
+        walk.enter()
+      landscape(!surroundings)
+    },
     toggleFurniture: () => furnish(!furnished),
     rearrange: () => shuffle((n) => n + 1),
     restoreFurniture: () => shuffle(0),

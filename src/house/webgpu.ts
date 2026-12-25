@@ -1,7 +1,7 @@
 import type { Camera } from './camera.ts'
 import { frameUniforms, lighting, renderSize, type Look } from './lighting.ts'
 import { positionFloats, vertexFloats, type Mesh } from './mesh.ts'
-import { pack, stride } from './upload.ts'
+import { pack, stride, uvOffset } from './upload.ts'
 import { shader } from './shader.ts'
 import type { Point } from '../solver/geometry.ts'
 
@@ -18,6 +18,7 @@ const vertices: GPUVertexBufferLayout = {
     { shaderLocation: 0, format: 'float32x3', offset: 0 },
     { shaderLocation: 1, format: 'float32x4', offset: positionFloats * 4 },
     { shaderLocation: 2, format: 'unorm8x4', offset: vertexFloats * 4 },
+    { shaderLocation: 3, format: 'float32x2', offset: uvOffset },
   ],
 }
 
@@ -31,6 +32,7 @@ async function pipelines(device: GPUDevice, format: GPUTextureFormat) {
       { binding: 2, visibility: fragment, sampler: {} },
       { binding: 3, visibility: fragment, texture: { sampleType: 'depth' } },
       { binding: 4, visibility: fragment, sampler: { type: 'comparison' } },
+      { binding: 5, visibility: fragment, texture: {} },
     ],
   })
   const shared = device.createPipelineLayout({ bindGroupLayouts: [layout] })
@@ -57,6 +59,7 @@ async function pipelines(device: GPUDevice, format: GPUTextureFormat) {
       label: 'Directional shadow',
       layout: 'auto',
       vertex: { module, entryPoint: 'shadowVertex', buffers: [vertices] },
+      fragment: { module, entryPoint: 'shadowMask', targets: [] },
       depthStencil: {
         format: depthFormat,
         depthWriteEnabled: true,
@@ -75,7 +78,12 @@ async function pipelines(device: GPUDevice, format: GPUTextureFormat) {
   return { solid, glass, sun, mip, layout }
 }
 
-export async function webgpu(canvas: HTMLCanvasElement, signal: AbortSignal, fail: (error: unknown) => void) {
+export async function webgpu(
+  canvas: HTMLCanvasElement,
+  signal: AbortSignal,
+  fail: (error: unknown) => void,
+  materials: HTMLCanvasElement | null = null,
+) {
   const gpu = navigator.gpu
   const adapter = await gpu?.requestAdapter({ powerPreference: 'high-performance' })
   if (!adapter) throw new Error('No WebGPU adapter available.')
@@ -107,7 +115,7 @@ export async function webgpu(canvas: HTMLCanvasElement, signal: AbortSignal, fai
     context = canvas.getContext('webgpu') as GPUCanvasContext | null
     if (!context) throw new Error('WebGPU canvas unavailable.')
     context.configure({ device, format, alphaMode: 'premultiplied' })
-    return { ...sceneRenderer(device, context, canvas, format, passes), dispose }
+    return { ...sceneRenderer(device, context, canvas, format, passes, materials), dispose }
   } catch (error) {
     dispose()
     throw error
@@ -120,6 +128,7 @@ function sceneRenderer(
   canvas: HTMLCanvasElement,
   format: GPUTextureFormat,
   passes: Awaited<ReturnType<typeof pipelines>>,
+  materials: HTMLCanvasElement | null,
 ) {
   const cameraData = frameUniforms()
   const uniform = device.createBuffer({
@@ -134,16 +143,24 @@ function sceneRenderer(
       usage: render | GPUTextureUsage.TEXTURE_BINDING,
     })
     .createView()
-  const sunGroup = device.createBindGroup({
-    layout: passes.sun.getBindGroupLayout(0),
-    entries: [{ binding: 0, resource: { buffer: uniform } }],
-  })
+  let sunGroup: GPUBindGroup
   const sunFilter = device.createSampler({ compare: 'less-equal', minFilter: 'linear', magFilter: 'linear' })
   const floorFilter = device.createSampler({
     minFilter: 'linear',
     magFilter: 'linear',
     mipmapFilter: 'linear',
   })
+  function atlas(image: HTMLCanvasElement, levels: number) {
+    return device.createTexture({
+      size: [image.width, image.height],
+      mipLevelCount: levels,
+      format: 'rgba8unorm',
+      usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST | render,
+    })
+  }
+  // Stop at 16 px per material to keep the atlas cells isolated.
+  const finishes = materials ? atlas(materials, 6) : null
+  if (finishes && materials) uploadImage(finishes, materials)
   let buffer: GPUBuffer, floor: GPUTexture, group: GPUBindGroup
   let color: GPUTexture, depth: GPUTexture, colorView: GPUTextureView, depthView: GPUTextureView
   let opaque = 0,
@@ -157,7 +174,7 @@ function sceneRenderer(
     center: Point,
     roofHeight: number,
   ) {
-    const upload = pack(mesh)
+    const upload = pack(mesh, !!finishes)
     opaque = upload.opaque
     panes = upload.panes
     if (!buffer || buffer.size < upload.bytes.byteLength) {
@@ -174,11 +191,15 @@ function sceneRenderer(
     if (!floor || floor.width !== image.width || floor.height !== image.height) {
       floor?.destroy()
       const mipLevelCount = 1 + Math.floor(Math.log2(Math.max(image.width, image.height)))
-      floor = device.createTexture({
-        size: [image.width, image.height],
-        mipLevelCount,
-        format: 'rgba8unorm',
-        usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST | render,
+      floor = atlas(image, mipLevelCount)
+      const surfaces = (finishes ?? floor).createView()
+      sunGroup = device.createBindGroup({
+        layout: passes.sun.getBindGroupLayout(0),
+        entries: [
+          { binding: 0, resource: { buffer: uniform } },
+          { binding: 2, resource: floorFilter },
+          { binding: 5, resource: surfaces },
+        ],
       })
       group = device.createBindGroup({
         layout: passes.layout,
@@ -188,19 +209,21 @@ function sceneRenderer(
           { binding: 2, resource: floorFilter },
           { binding: 3, resource: shadow },
           { binding: 4, resource: sunFilter },
+          { binding: 5, resource: surfaces },
         ],
       })
     }
-    device.queue.copyExternalImageToTexture({ source: image }, { texture: floor }, [
-      image.width,
-      image.height,
-    ])
+    uploadImage(floor, image)
+  }
+
+  function uploadImage(texture: GPUTexture, image: HTMLCanvasElement) {
+    device.queue.copyExternalImageToTexture({ source: image }, { texture }, [image.width, image.height])
     // The atlas is square and power-of-two. Downsample on the GPU once per
     // new texture to avoid shimmering planks and thin tile seams in orbit.
     const commands = device.createCommandEncoder()
-    let source = floor.createView({ baseMipLevel: 0, mipLevelCount: 1 })
-    for (let level = 1; level < floor.mipLevelCount; level++) {
-      const view = floor.createView({ baseMipLevel: level, mipLevelCount: 1 })
+    let source = texture.createView({ baseMipLevel: 0, mipLevelCount: 1 })
+    for (let level = 1; level < texture.mipLevelCount; level++) {
+      const view = texture.createView({ baseMipLevel: level, mipLevelCount: 1 })
       const mip = commands.beginRenderPass({
         colorAttachments: [{ view, loadOp: 'clear', storeOp: 'store' }],
       })

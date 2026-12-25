@@ -8,7 +8,7 @@ export const lighting = {
     label: 'Daylight',
     id: 0,
     sun: [-0.52, 0.45, 0.77],
-    shadow: 0.24,
+    shadow: 0.33,
     sky: '#8fc8ed',
     horizon: '#f1f6f9',
     ground: '#e3e8e4',

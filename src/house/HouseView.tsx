@@ -11,9 +11,11 @@ import {
   Rows2,
   Shuffle,
   Sofa,
+  Trees,
 } from 'lucide-react'
 import { buildings } from '../presets/buildings.ts'
 import type { Source } from './model.ts'
+import { focal, lift } from './camera.ts'
 import { defaultInterior, interiorNames, interiors, type Interior } from './interiors.ts'
 import { lighting, looks, type Look } from './lighting.ts'
 import type { RoofStyle } from './roof.ts'
@@ -59,6 +61,11 @@ export default function BuildingView({ source, back }: { source: Source; back: (
   const { sky, horizon, ground } = lighting[look]
   const view = useHouseView(source)
   const { house, section, roof, furnished, walk, walking } = view
+  const { camera } = view.cameraProps
+  const panorama = view.surroundings && (look === 'daylight' || look === 'golden')
+  const horizonY = (1 - lift(camera) - focal(camera) * Math.tan(camera.pitch)) / 2
+  // Three horizontal repeats per full turn, aligned with the projected horizon.
+  const skyHeight = (Math.PI * focal(camera) * 756) / (3 * 1200)
   const furnitureChoice = furnished && house.pieces.length > 0 && (
     <FurnitureStyle
       value={interior}
@@ -132,6 +139,15 @@ export default function BuildingView({ source, back }: { source: Source; back: (
               ))}
             </select>
           </label>
+          <button
+            className="site-toggle"
+            onClick={view.toggleSurroundings}
+            title="Show surroundings"
+            aria-label="Show surroundings"
+            aria-pressed={view.surroundings}
+          >
+            <Trees />
+          </button>
           <button onClick={view.reset} title="Reset view (0)" aria-label="Reset view">
             <RotateCcw />
             <span>Reset view</span>
@@ -139,6 +155,17 @@ export default function BuildingView({ source, back }: { source: Source; back: (
         </div>
       </header>
       <section className="house-stage" style={{ background: `linear-gradient(${sky}, ${horizon} 54%)` }}>
+        {panorama && (
+          <div
+            className="house-sky"
+            aria-hidden="true"
+            style={{
+              height: `${skyHeight * 100}%`,
+              top: `${(horizonY - skyHeight * 0.935) * 100}%`,
+              backgroundPositionX: `calc(50% - ${camera.yaw * focal(camera) * 50}cqh)`,
+            }}
+          />
+        )}
         <Viewport
           look={look}
           interior={interior}
@@ -161,7 +188,7 @@ export default function BuildingView({ source, back }: { source: Source; back: (
           </div>
         )}
       </section>
-      <footer className="house-footer" style={{ background: ground }}>
+      <footer className="house-footer" style={{ background: panorama ? 'var(--surface)' : ground }}>
         {walking ? (
           furnitureChoice
         ) : (

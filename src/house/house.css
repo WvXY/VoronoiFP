@@ -130,6 +130,9 @@
 .render-device button:focus-visible {
   outline-offset: -3px;
 }
+.building-view:has(.house-sky) #house-hint {
+  color: var(--toolbar-text);
+}
 .building-view[data-look='blueprint'] #house-hint {
   color: #c8e5ff;
 }
@@ -138,6 +141,23 @@
   flex: 1;
   min-height: 0;
   isolation: isolate;
+  overflow: hidden;
+  container-type: size;
+}
+.house-sky {
+  position: absolute;
+  width: 100%;
+  background: url('./horizon.webp') repeat-x center / auto 100%;
+  pointer-events: none;
+  mask-image: linear-gradient(transparent, black 12%);
+}
+.building-view[data-look='golden'] .house-sky {
+  opacity: 0.78;
+  filter: sepia(0.72) saturate(1.35) hue-rotate(-22deg);
+}
+.site-toggle[aria-pressed='true'] {
+  color: var(--active-text);
+  background: var(--active-soft);
 }
 .house-canvas {
   position: absolute;
@@ -394,6 +414,10 @@
   }
   .house-modes button {
     font-size: 12px;
+  }
+  .house-actions button,
+  .house-modes button {
+    padding-inline: 5px;
   }
 }
 @media (max-height: 480px) {

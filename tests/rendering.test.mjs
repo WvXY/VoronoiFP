@@ -7,10 +7,11 @@ import { interiorNames } from '../src/house/interiors.ts'
 import { items } from '../src/layout/catalog.ts'
 import { frameUniforms, lighting, looks, renderSize } from '../src/house/lighting.ts'
 import { mesh, vertexFloats } from '../src/house/mesh.ts'
+import { cell, surface } from '../src/house/materials.ts'
 import { buildHouse } from '../src/house/model.ts'
 import { fallback, preferredBackend, renderer } from '../src/house/render.ts'
-import { rasterize } from '../src/house/software.ts'
-import { pack, stride } from '../src/house/upload.ts'
+import { rasterize, software } from '../src/house/software.ts'
+import { pack, stride, uvOffset } from '../src/house/upload.ts'
 import { building } from '../src/house/building.ts'
 import { rectangle } from '../src/plans.ts'
 import { defaults, evaluate } from '../src/solver/optimize.ts'
@@ -69,6 +70,49 @@ test('GPU upload keeps opaque triangles before glass, dropping fan diagonals fro
   for (let i = 6; i < 18; i++) assert.deepEqual(edges(i), [255, 255, 255])
 })
 
+test('material IDs and local coordinates stay aligned through the packed mesh and software cutouts', () => {
+  const model = mesh()
+  const quad = [
+    [-2, 0],
+    [2, 0],
+    [2, 3],
+    [-2, 3],
+  ].map(([x, z]) => [{ x, y: -1 }, z])
+  const coords = [
+    { x: 0, y: 1 },
+    { x: 1, y: 1 },
+    { x: 1, y: 0 },
+    { x: 0, y: 0 },
+  ]
+  model.face(quad, 0xffffff, 1, 1, surface.hedge, coords)
+  model.face(
+    quad.map(([p, z]) => [{ ...p, y: -2 }, z]),
+    0x442211,
+    1,
+    1,
+    surface.limestone,
+  )
+  assert.equal(model.uv.length, (model.solid.length / vertexFloats) * 2)
+  const packed = new DataView(pack(model).bytes)
+  for (let i = 0; i < 12; i++) {
+    assert.equal(packed.getUint8(i * stride + uvOffset - 1), i < 6 ? surface.hedge : surface.limestone)
+    assert.equal(packed.getFloat32(i * stride + uvOffset, true), Math.fround(model.uv[i * 2]))
+    assert.equal(packed.getFloat32(i * stride + uvOffset + 4, true), Math.fround(model.uv[i * 2 + 1]))
+  }
+  const size = cell * 4
+  const textures = { width: size, height: size, data: new Uint8ClampedArray(size * size * 4).fill(204) }
+  const frame = { width: 5, height: 5, data: new Uint8ClampedArray(100) },
+    depth = new Float32Array(25)
+  const camera = { point: { x: 0, y: 0 }, height: 1.5, pitch: 0, yaw: 0, distance: 0 }
+  const draw = () => rasterize(model, textures, 8, camera.point, camera, frame, depth, 'daylight', textures)
+  draw()
+  assert.equal(depth[12], 1)
+  for (let y = cell * 3; y < cell * 4; y++)
+    textures.data.fill(0, (y * size + cell) * 4, (y * size + cell * 2) * 4)
+  draw()
+  assert.equal(depth[12], 0.5, 'transparent leaves must not write depth')
+})
+
 test('each interior has distinct geometry and stays inside the same rotated collision footprints', () => {
   const silhouettes = new Set()
   for (const style of interiorNames) {
@@ -112,6 +156,37 @@ test('style uniforms preserve camera, floor atlas and projection across aspect c
   const large = renderSize({ clientWidth: 9000, clientHeight: 6000 }, 8192)
   assert.ok(large.width * large.height <= 4002000)
   assert.ok(Math.abs(large.width / large.height - 1.5) < 0.001)
+})
+
+test('software navigation refines once when stationary and cancels refinement on exit', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  globals(t, { window: globalThis, devicePixelRatio: 1, performance: { now: () => 0 } })
+  const widths = []
+  const canvas = {
+    clientWidth: 800,
+    clientHeight: 600,
+    getContext: () => ({
+      createImageData: (width, height) => ({
+        width,
+        height,
+        data: new Uint8ClampedArray(width * height * 4),
+      }),
+      putImageData: ({ width }) => widths.push(width),
+      clearRect() {},
+    }),
+  }
+  const driver = software(canvas)
+  driver.load(mesh(), null, 10, { x: 0, y: 0 })
+  for (let i = 0; i < 3; i++) driver.draw(camera, 'daylight')
+  assert.equal(widths[0], 800)
+  assert.ok(widths[1] < 800 && widths[2] === widths[1])
+  t.mock.timers.tick(200)
+  assert.equal(widths.length, 4)
+  assert.equal(widths[3], 800)
+  driver.draw(camera, 'daylight')
+  driver.dispose()
+  t.mock.timers.tick(200)
+  assert.equal(widths.length, 5)
 })
 
 test('software styles change colors without changing visibility or depth', () => {
@@ -225,7 +300,10 @@ function recordingDevice(t) {
     clientHeight: 400,
     getContext: (kind) => (kind === 'webgpu' ? context : null),
   }
-  const ctx = new Proxy({}, { get: () => () => {} })
+  const ctx = new Proxy(
+    { createRadialGradient: () => ({ addColorStop() {} }) },
+    { get: (target, key) => target[key] ?? (() => {}) },
+  )
   globals(t, {
     navigator: { gpu },
     isSecureContext: true,
@@ -289,6 +367,40 @@ test('moving and changing styles reuse uploaded geometry, floor mipmaps and cach
   engine.dispose()
   assert.equal(log.destroyed, 1)
   assert.equal(log.unconfigured, 1)
+})
+
+test('the landscaped viewer uploads one material atlas and reuses it across camera and geometry changes', async (t) => {
+  const { canvas, log } = recordingDevice(t)
+  globals(t, {
+    Image: class {
+      naturalWidth = 2048
+      naturalHeight = 2048
+      async decode() {}
+    },
+  })
+  const controller = new AbortController()
+  const engine = await renderer(canvas, 'WebGPU', controller.signal, assert.fail)
+  const landscaped = buildHouse({ plan, scene: house.scene }, 0, true)
+  const view = {
+    house: landscaped,
+    camera,
+    section: 'Roof',
+    roof: 'Flat',
+    furnished: true,
+    interior: 'Nordic',
+    look: 'daylight',
+  }
+  engine.draw(view)
+  assert.equal(log.floors, 2, 'floor and surfaces')
+  assert.equal(log.textures.filter((t) => t.mipLevelCount === 6).length, 1)
+  assert.equal(log.passes.filter((p) => p === 'Floor mipmap').length, 16)
+  engine.draw({ ...view, camera: look(camera, 20, 0) })
+  assert.equal(log.uploads, 1)
+  assert.equal(log.floors, 2)
+  engine.draw({ ...view, house })
+  assert.equal(log.floors, 3, 'only the floor changes')
+  assert.equal(log.textures.filter((t) => t.mipLevelCount === 6).length, 1)
+  engine.dispose()
 })
 
 test('unsupported adapters, shader failures and cancellation are recoverable without leaking a device', async (t) => {

@@ -3,6 +3,8 @@ import { roomAt } from '../solver/straighten.ts'
 import { path, roomPath } from '../wallPaths.ts'
 import type { House, Section } from './model.ts'
 import { defaultInterior, interiors, type Interior } from './interiors.ts'
+import { cell, inset, span, surface } from './materials.ts'
+import { paintSite } from './site.ts'
 
 // Bake plan fills and soft contact shadows once per model change, not per frame.
 // The drawing's even-odd room paths also cover split rooms and interior holes.
@@ -11,21 +13,60 @@ export function floorTexture(
   section: Section,
   furnished: boolean,
   interior: Interior = defaultInterior,
+  materials: HTMLCanvasElement | null = null,
 ) {
   const { rug, stripe } = interiors[interior]
   const { plan, scene, box, center, pieces, style } = house
   const wood = style.floor === 'wood'
-  const size = Math.max(box.width, box.height) + 8
+  const size = Math.max(box.width, box.height) + (house.site ? 24 : 8)
   const image = document.createElement('canvas')
   const pixels = (image.width = image.height = 2048)
   const c = image.getContext('2d')!
   const scale = pixels / size
-  c.fillStyle = '#e3e8e4'
+  c.fillStyle = house.site ? '#91a56b' : '#e3e8e4'
   c.fillRect(0, 0, pixels, pixels)
   c.translate(pixels / 2, pixels / 2)
   c.scale(scale, scale)
   c.translate(-center.x, -center.y)
   const outline = new Path2D(path(plan.outline))
+  if (house.site) {
+    // A continuous planting bed follows concave corners without projecting
+    // planters through the building. The raised entry paving covers the bed.
+    c.save()
+    c.lineJoin = 'round'
+    c.strokeStyle = '#c5b699'
+    c.lineWidth = 2.99
+    c.stroke(outline)
+    c.strokeStyle = '#79604a'
+    c.lineWidth = 2.83
+    c.stroke(outline)
+    c.restore()
+    paintSite(c, house.site, scale)
+  }
+  // Crop once per floor, not once per room. Matrix units are real metres.
+  function pattern(id: number, metres: number, fallback: string) {
+    if (!materials) return fallback
+    const tile = document.createElement('canvas')
+    tile.width = tile.height = span
+    tile
+      .getContext('2d')!
+      .drawImage(
+        materials,
+        (id % 4) * cell + inset,
+        Math.floor(id / 4) * cell + inset,
+        span,
+        span,
+        0,
+        0,
+        span,
+        span,
+      )
+    const fill = c.createPattern(tile, 'repeat')
+    const factor = metres / span
+    fill?.setTransform({ a: factor, d: factor })
+    return fill ?? fallback
+  }
+  const tileFill = pattern(surface.paving, wood ? 2.15 : 3.6, '#dde0db')
   c.save()
   c.fillStyle = '#b5bcb4'
   c.shadowColor = '#28343155'
@@ -39,13 +80,17 @@ export function floorTexture(
   c.restore()
   c.save()
   c.clip(outline)
-  c.fillStyle = wood ? '#e4c5a0' : style.floor === 'carpet' ? '#a5b2bc' : '#e1e8e9'
+  c.fillStyle = wood
+    ? pattern(surface.oak, 1.65, '#e4c5a0')
+    : style.floor === 'carpet'
+      ? pattern(surface.linen, 1.25, '#a5b2bc')
+      : tileFill
   c.fill(outline)
   // Scale the pattern down to a bounded number of strokes on large plans.
   const plank = Math.max(0.19, size / 240)
   c.lineWidth = 0.011
   c.strokeStyle = '#8a5d3a33'
-  for (let i = 0; wood && i < box.height / plank; i++) {
+  for (let i = 0; !materials && wood && i < box.height / plank; i++) {
     const y = box.y + i * plank
     c.fillStyle = i % 3 === 0 ? '#ac6a3010' : '#fff8e522'
     c.fillRect(box.x, y, box.width, plank)
@@ -68,9 +113,13 @@ export function floorTexture(
     c.clip(region, 'evenodd')
     const tile =
       style.floor === 'tile' || ['bath', 'restroom', 'laundry', 'cooking', 'exam', 'ward'].includes(room.icon)
-    c.fillStyle = room.color + (wood && tile ? 'dd' : '55')
-    c.fillRect(box.x, box.y, box.width, box.height)
     if (tile) {
+      c.fillStyle = tileFill
+      c.fillRect(box.x, box.y, box.width, box.height)
+    }
+    c.fillStyle = room.color + (materials ? '24' : wood && tile ? 'dd' : '55')
+    c.fillRect(box.x, box.y, box.width, box.height)
+    if (tile && !materials) {
       c.strokeStyle = '#fff9ef91'
       c.lineWidth = 0.018
       const pitch = Math.max(wood ? 0.54 : 0.9, size / 100)

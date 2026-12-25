@@ -2,6 +2,7 @@ import type { Placement } from '../layout/furniture.ts'
 import { offset } from '../layout/walkways.ts'
 import { defaultInterior, interiors, type Interior } from './interiors.ts'
 import type { Mesh } from './mesh.ts'
+import { surface } from './materials.ts'
 import { part } from './model.ts'
 
 const steel = 0x394850,
@@ -25,7 +26,15 @@ export function furnish({ block, taper }: Mesh, piece: Placement, style: Interio
     color: number,
     round = 0,
   ) {
-    block(part(piece, x, y, width, depth), z, z + height, color, round)
+    const finish =
+      color === wood || (color === frame && !loft)
+        ? surface.timber
+        : color === fabric || color === cushion || color === linen || color === accent
+          ? surface.linen
+          : color === stone
+            ? surface.stone
+            : 0
+    block(part(piece, x, y, width, depth), z, z + height, color, round, color, finish)
   }
   function turned(x: number, y: number, z: number, height: number, base: number, cap: number, color: number) {
     const center = offset(piece, x, y)

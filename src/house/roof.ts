@@ -1,5 +1,6 @@
 import { bounds, distance, inside, validOutline, type Point } from '../solver/geometry.ts'
 import { edgeAtY, sideShade, strips, type Mesh } from './mesh.ts'
+import { surface } from './materials.ts'
 
 export type RoofStyle = 'Clay' | 'Slate' | 'Flat'
 export const defaultRoof: RoofStyle = 'Clay'
@@ -142,6 +143,9 @@ export function gable(model: Mesh, roof: ReturnType<typeof roofProfile>, style: 
         piece.map(swap).map((p) => [world(p), height(p.y)]),
         color,
         tone * light,
+        1,
+        surface.roof,
+        piece.map(swap).map(({ x, y }) => ({ x: x / 1.4, y: y / 1.4 })),
       )
     }
   }
@@ -170,8 +174,10 @@ export function gable(model: Mesh, roof: ReturnType<typeof roofProfile>, style: 
             [b, k - thickness],
             [a, h - thickness],
           ],
-          0xfff9eb,
+          0xf1e7d4,
           shade,
+          1,
+          surface.limestone,
         )
       } else {
         model.face(

@@ -5,6 +5,7 @@ import { floorTexture } from './floor.ts'
 import type { Look } from './lighting.ts'
 import type { Interior } from './interiors.ts'
 import type { Mesh } from './mesh.ts'
+import { loadMaterials } from './materials.ts'
 import type { House, Section } from './model.ts'
 import type { RoofStyle } from './roof.ts'
 import { software } from './software.ts'
@@ -42,19 +43,21 @@ export async function renderer(
   fail: (error: unknown) => void,
 ) {
   signal.throwIfAborted()
+  const materials = typeof Image === 'undefined' ? null : await loadMaterials()
+  signal.throwIfAborted()
   const driver: Driver =
     kind === 'WebGPU'
-      ? await webgpu(canvas, signal, fail)
+      ? await webgpu(canvas, signal, fail, materials)
       : kind === 'WebGL 2'
-        ? webgl(canvas)
-        : software(canvas)
-  return sceneRenderer(driver)
+        ? webgl(canvas, materials)
+        : software(canvas, materials)
+  return sceneRenderer(driver, materials)
 }
 
 // Renderer state belongs to the canvas. The React state (room, viewpoint,
 // furnishings) survives even when a different backend must claim a new canvas.
 const covered = (section: Scene['section']) => section === 'Roof' || section === 'Walk'
-export function sceneRenderer(driver: Driver) {
+export function sceneRenderer(driver: Driver, materials: HTMLCanvasElement | null = null) {
   let previous: Scene | undefined
   let size = 0
   return {
@@ -68,7 +71,7 @@ export function sceneRenderer(driver: Driver) {
         previous.roof !== roof ||
         previous.interior !== interior
       ) {
-        const mesh = building(house, section, furnished, roof, interior)
+        const mesh = building(house, section, furnished, roof, interior, !!materials)
         const repaint =
           !previous ||
           previous.house !== house ||
@@ -76,7 +79,7 @@ export function sceneRenderer(driver: Driver) {
           previous.interior !== interior ||
           covered(previous.section) !== covered(section)
         const atlas = repaint
-          ? floorTexture(house, section === 'Walk' ? 'Roof' : section, furnished, interior)
+          ? floorTexture(house, section === 'Walk' ? 'Roof' : section, furnished, interior, materials)
           : null
         if (atlas) size = atlas.size
         driver.load(mesh, atlas?.image ?? null, size, house.center, roof === 'Flat' ? house.roof.flatTop : -1)

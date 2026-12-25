@@ -71,6 +71,8 @@ test('3D is a building workspace with orbit and walk controls, not a modal', asy
   assert.match(html, /<option value="Flat" selected=""/)
   assert.match(html, /aria-label="Render style".*Daylight.*Golden hour.*Clay model.*Blueprint/s)
   assert.match(html, /title="Active 3D renderer"/)
+  assert.match(html, /aria-label="Show surroundings" aria-pressed="true"/)
+  assert.match(html, /class="house-sky" aria-hidden="true"/)
 })
 
 test('the FPS badge can start minimized and the furniture selector reflects the current collection', async (t) => {

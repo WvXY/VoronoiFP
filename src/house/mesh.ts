@@ -1,8 +1,9 @@
 import { offset, type Box } from '../layout/walkways.ts'
 import type { Point } from '../solver/geometry.ts'
+import { repeat, surface } from './materials.ts'
 
 // All renderers read XYZ followed by shaded sRGB and opacity. The GPU
-// upload adds four packed bytes for the architectural edge overlay.
+// upload adds packed edge/material bytes and a pair of texture coordinates.
 export const positionFloats = 3
 export const tintFloats = 4
 export const vertexFloats = positionFloats + tintFloats
@@ -46,10 +47,33 @@ export function* strips(ring: Point[], cuts: number[] = []) {
 export function mesh() {
   const solid: number[] = [],
     glass: number[] = []
-  const outlines: number[] = []
-  function face(points: [Point, number][], color: number, shade: number, opacity = 1) {
+  const outlines: number[] = [],
+    materials: number[] = [],
+    uv: number[] = []
+  function face(
+    points: [Point, number][],
+    color: number,
+    shade: number,
+    opacity = 1,
+    material = 0,
+    coords?: Point[],
+  ) {
     const buffer = isGlass(opacity) ? glass : solid
-    function vertex([p, z]: [Point, number]) {
+    const pitch = repeat[material] ?? 1
+    // Orient courses along each vertical face, even on oblique walls. Use
+    // absolute coordinates so separate panels meet at the same mortar joint.
+    const vertical = material && !coords && points[0][1] !== points[2][1] && points[0][1] === points[1][1]
+    const dx = points[1][0].x - points[0][0].x,
+      dy = points[1][0].y - points[0][0].y
+    const length = vertical ? Math.hypot(dx, dy) : 0
+    function vertex(index: number) {
+      const [p, z] = points[index]
+      if (buffer === solid) {
+        if (coords) uv.push(coords[index].x, coords[index].y)
+        else if (!material) uv.push(0, 0)
+        else if (length) uv.push((p.x * dx + p.y * dy) / (length * pitch), -z / pitch)
+        else uv.push(p.x / pitch, p.y / pitch)
+      }
       const light = shade * (0.84 + 0.16 * Math.min(1, Math.max(0, z / 1.8)))
       buffer.push(
         p.x,
@@ -64,14 +88,28 @@ export function mesh() {
     for (let i = 2; i < points.length; i++) {
       // One bit per opposite edge. Hide the fan's internal diagonals and
       // the artificial seams between trapezoids on the textured floor.
-      if (buffer === solid)
-        outlines.push(opacity === 0 ? 0 : 1 | (i === points.length - 1 ? 2 : 0) | (i === 2 ? 4 : 0))
-      vertex(points[0])
-      vertex(points[i - 1])
-      vertex(points[i])
+      if (buffer === solid) {
+        materials.push(material)
+        outlines.push(
+          opacity === 0 || material >= surface.tree
+            ? 0
+            : 1 | (i === points.length - 1 ? 2 : 0) | (i === 2 ? 4 : 0),
+        )
+      }
+      vertex(0)
+      vertex(i - 1)
+      vertex(i)
     }
   }
-  function sides(ring: Point[], low: number, high: number, color: number, upper = ring) {
+  function sides(
+    ring: Point[],
+    low: number,
+    high: number,
+    color: number,
+    upper = ring,
+    material = 0,
+    outer = material,
+  ) {
     ring.forEach((a, i) => {
       const b = ring[(i + 1) % ring.length]
       const dx = b.x - a.x,
@@ -87,10 +125,12 @@ export function mesh() {
           ],
           color,
           sideShade(dx, dy, length),
+          1,
+          i === 0 ? outer : material,
         )
     })
   }
-  function slab(ring: Point[], low: number, high: number, color: number, floor = false) {
+  function slab(ring: Point[], low: number, high: number, color: number, floor = false, material = 0) {
     sides(ring, low, high, color)
     for (const row of strips(ring)) {
       face(
@@ -98,6 +138,7 @@ export function mesh() {
         color,
         1.08,
         floor ? 0 : 1,
+        material,
       )
       face(
         row.map((p) => [p, low]),
@@ -106,7 +147,16 @@ export function mesh() {
       )
     }
   }
-  function block(box: Box, low: number, high: number, color: number, rounding = 0, top = color) {
+  function block(
+    box: Box,
+    low: number,
+    high: number,
+    color: number,
+    rounding = 0,
+    top = color,
+    material = 0,
+    outer = material,
+  ) {
     if (high <= low || box.w <= 0 || box.h <= 0) return
     const r = Math.min(rounding, box.w / 2, box.h / 2)
     const corners = [
@@ -122,11 +172,13 @@ export function mesh() {
         return offset(box, sx * (box.w / 2 - r) + r * Math.cos(a), sy * (box.h / 2 - r) + r * Math.sin(a))
       })
     })
-    sides(ring, low, high, color)
+    sides(ring, low, high, color, ring, material, outer)
     face(
       ring.map((p) => [p, high]),
       top,
       1.09,
+      1,
+      material,
     )
     if (low > 0)
       face(
@@ -158,6 +210,6 @@ export function mesh() {
         0.78,
       )
   }
-  return { solid, glass, outlines, face, slab, block, taper }
+  return { solid, glass, outlines, materials, uv, face, slab, block, taper }
 }
 export type Mesh = ReturnType<typeof mesh>
