@@ -1,4 +1,5 @@
-import { Activity, lazy, Suspense, useState } from 'react'
+import { Activity, lazy, useState } from 'react'
+import { LazyPanel } from './LazyPanel.tsx'
 import { ArrowUpRight, X } from 'lucide-react'
 import { Canvas } from '../editor/canvas/Canvas.tsx'
 import { Rooms } from '../editor/rooms/Rooms.tsx'
@@ -63,13 +64,7 @@ export function App() {
         // Unlike Activity, hiding these workspaces keeps their search workers
         // and results alive. The 3D tab reads only the snapshot taken on entry.
         <div className="preview-source" hidden={!!tour}>
-          <Suspense
-            fallback={
-              <p className="block" role="status">
-                Opening {page === 'doors' ? 'Doors' : 'Experimental'}…
-              </p>
-            }
-          >
+          <LazyPanel key={page} name={page === 'doors' ? 'Doors' : 'Experimental'} close={navigation.edit}>
             {page === 'doors' ? (
               <Doors
                 {...{ plan, scene, capture }}
@@ -84,19 +79,13 @@ export function App() {
                 apply={workspace.apply}
               />
             )}
-          </Suspense>
+          </LazyPanel>
         </div>
       )}
       {tour && (
-        <Suspense
-          fallback={
-            <p className="block" role="status">
-              Opening 3D…
-            </p>
-          }
-        >
+        <LazyPanel name="3D" close={workspace.returnToPlan}>
           <BuildingView source={tour} back={workspace.returnToPlan} />
-        </Suspense>
+        </LazyPanel>
       )}
       <Learn pause={studio.pause} {...navigation} />
     </>
@@ -159,15 +148,9 @@ function Editor({
       {menu === 'help' && <Help close={close} />}
       {menu === 'random' && <Randomize {...{ studio, seed, setSeed, close, refresh, warn }} />}
       {menu === 'new' && (
-        <Suspense
-          fallback={
-            <div className="toast" role="status">
-              Opening new plan…
-            </div>
-          }
-        >
+        <LazyPanel name="new plan" close={close} overlay>
           <NewPlan studio={studio} close={close} refresh={refresh} />
-        </Suspense>
+        </LazyPanel>
       )}
       {menu === 'rename' && <RenamePlan studio={studio} close={close} />}
     </>

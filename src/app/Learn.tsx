@@ -1,4 +1,5 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, useEffect, useState } from 'react'
+import { LazyPanel } from './LazyPanel.tsx'
 import type { Navigation, Workspace } from '../shared/ui/WorkspaceSwitch.tsx'
 import { guideOpen } from '../guide/chapters.ts'
 
@@ -26,14 +27,8 @@ export function Learn({ pause, edit, doors, view3d, explore }: Navigation & { pa
   }
   if (!open) return null
   return (
-    <Suspense
-      fallback={
-        <div className="toast" role="status">
-          Opening guide…
-        </div>
-      }
-    >
+    <LazyPanel name="guide" close={() => close()} overlay>
       <Guide close={close} />
-    </Suspense>
+    </LazyPanel>
   )
 }

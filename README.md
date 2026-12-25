@@ -34,7 +34,7 @@ The [Vite configuration](vite.config.ts) builds both the studio and the guide. D
 
 ## Cloudflare Pages
 
-For a Git-connected **Pages** project, use the repository root, framework preset **None**, build command `npm run build`, and output directory `dist`. The Node version is pinned in `.node-version`. Alternatively, build locally and use Pages Direct Upload with the contents of `dist/`. Deploy the entire build, including `assets/`, which contains the optimizer worker. The included `_headers` enables immutable caching for content-hashed assets, not the HTML document. Serve over HTTP(S), not `file://`.
+For a Git-connected **Pages** project, use the repository root, framework preset **None**, build command `npm run build`, and output directory `dist`. The Node version is pinned in `.node-version`. Alternatively, build locally and use Pages Direct Upload with the contents of `dist/`. Deploy the entire build, including `assets/`, which contains the optimizer worker. The included `_headers` revalidates both HTML entries and `startup.js`, while allowing immutable caching for hashed assets. Keep `404.html` at the top level so Pages returns a real 404 instead of the editor HTML for missing scripts. On a failed entry download the browser requests fresh HTML once; an open editor prompts before reloading if a lazy workspace is unavailable. Serve over HTTP(S), not `file://`.
 
 ## Start from a new boundary
 
