@@ -35,11 +35,11 @@ test('the solver is self-contained and the layout model only depends on the solv
 })
 
 test('shared controls and feature code do not reach into another workspace or the app shell', () => {
-  const features = ['editor', 'experimental', 'guide', 'newPlan', 'house']
+  const features = ['editor', 'doors', 'experimental', 'guide', 'newPlan', 'house']
   for (const folder of ['shared', ...features]) {
     for (const { layer, path } of dependencies(folder)) {
-      // The editor and Experimental intentionally share the lazy 3D viewer.
-      if (layer === 'house' && ['editor', 'experimental'].includes(folder)) continue
+      // Workspaces intentionally share the lazy 3D viewer.
+      if (layer === 'house' && ['editor', 'doors', 'experimental'].includes(folder)) continue
       assert.notEqual(layer, 'app', path)
       if (features.includes(layer)) assert.equal(layer, folder, path)
     }

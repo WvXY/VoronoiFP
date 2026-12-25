@@ -122,6 +122,20 @@ button.focus-toggle {
   font-weight: 540;
   pointer-events: none;
 }
+.next-doors {
+  position: absolute;
+  bottom: 110px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 10px 13px;
+  color: var(--active-text);
+  font-weight: 600;
+}
+@container stage (width < 605px) or (height < 450px) {
+  .next-doors {
+    display: none;
+  }
+}
 .ruler div {
   height: 7px;
   border: 1.5px solid var(--subtle);

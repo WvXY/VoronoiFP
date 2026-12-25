@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState } from 'react'
-import { X } from 'lucide-react'
+import { ArrowUpRight, X } from 'lucide-react'
 import { Canvas } from '../editor/canvas/Canvas.tsx'
 import { Rooms } from '../editor/rooms/Rooms.tsx'
 import { Parameters } from '../editor/parameters/Parameters.tsx'
@@ -13,18 +13,53 @@ import { RenamePlan } from './ProjectDialogs.tsx'
 import { Randomize } from './Randomize.tsx'
 import { useWorkspace } from './useWorkspace.ts'
 
+const Doors = lazy(() => import('../doors/index.ts'))
 const Experimental = lazy(() => import('../experimental/Experimental.tsx'))
 const NewPlan = lazy(() => import('../newPlan/NewPlan.tsx'))
 
 export function App() {
   const studio = useStudio()
   const workspace = useWorkspace(studio)
-  const { experimental, navigation, actions, refresh, selected, select, panel, error } = workspace
+  const { active, navigation, actions, refresh, selected, select, panel, error } = workspace
   const { menu, close, warn } = actions
   const [seed, setSeed] = useState(42)
   const { focusMode, toggleFocus } = workspace
   const learn = <Learn pause={studio.pause} {...navigation} />
-  if (experimental)
+  if (active === 'doors')
+    return (
+      <>
+        <WorkspaceHeader
+          active="doors"
+          {...navigation}
+          context={<span className="workspace-caption">{studio.plan.name}</span>}
+        >
+          <a
+            className="flow-link"
+            href="https://github.com/WvXY/FlowPortals"
+            target="_blank"
+            rel="noreferrer"
+          >
+            FlowPortals <ArrowUpRight size={15} />
+          </a>
+        </WorkspaceHeader>
+        <Suspense
+          fallback={
+            <p className="block" role="status">
+              Opening Doors…
+            </p>
+          }
+        >
+          <Doors
+            plan={studio.plan}
+            scene={studio.scene}
+            apply={workspace.applyDoors}
+            edit={navigation.edit}
+          />
+        </Suspense>
+        {learn}
+      </>
+    )
+  if (active === 'experimental')
     return (
       <>
         <WorkspaceHeader
@@ -86,6 +121,7 @@ export function App() {
           fitKey={workspace.fitKey}
           focusMode={focusMode}
           toggleFocus={toggleFocus}
+          doors={navigation.doors}
         />
         <aside
           id="parameters-panel"

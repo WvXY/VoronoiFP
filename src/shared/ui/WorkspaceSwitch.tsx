@@ -1,14 +1,16 @@
 import type { ReactNode } from 'react'
-import { BookOpen, DraftingCompass, FlaskConical } from 'lucide-react'
+import { BookOpen, DoorOpen, DraftingCompass, FlaskConical } from 'lucide-react'
 import { ThemeSwitch } from '../ThemeSwitch.tsx'
 
+export type Workspace = 'editor' | 'doors' | 'experimental'
 type WorkspaceProps = {
-  active: 'editor' | 'experimental' | 'learn'
+  active: Workspace | 'learn'
   edit: () => void
+  doors: () => void
   explore: () => void
 }
 
-export function WorkspaceSwitch({ active, edit, explore }: WorkspaceProps) {
+export function WorkspaceSwitch({ active, edit, doors, explore }: WorkspaceProps) {
   const learn = (
     <>
       <BookOpen /> Learn
@@ -17,7 +19,14 @@ export function WorkspaceSwitch({ active, edit, explore }: WorkspaceProps) {
   return (
     <nav className="workspace-switch" aria-label="Workspace">
       <button aria-current={active === 'editor' ? 'page' : undefined} onClick={edit}>
-        <DraftingCompass /> Editor
+        <DraftingCompass /> Floor plan
+      </button>
+      <button
+        aria-current={active === 'doors' ? 'page' : undefined}
+        onClick={doors}
+        title="Optimize doors with FlowPortals"
+      >
+        <DoorOpen /> Doors
       </button>
       <button aria-current={active === 'experimental' ? 'page' : undefined} onClick={explore}>
         <FlaskConical /> Experimental

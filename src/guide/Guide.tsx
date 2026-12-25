@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { ArrowLeft, ArrowRight, BookOpen, ChevronRight } from 'lucide-react'
-import { WorkspaceHeader } from '../shared/ui/WorkspaceSwitch.tsx'
+import { WorkspaceHeader, type Workspace } from '../shared/ui/WorkspaceSwitch.tsx'
 import { guidePlan } from './examples.ts'
 import { Gradient } from './Gradient.tsx'
 import { Optimization } from './Optimization.tsx'
@@ -12,7 +12,7 @@ import { Methods } from './Methods.tsx'
 import { Loss } from './Loss.tsx'
 import { initialWeights } from './solver.ts'
 
-export type CloseGuide = (destination?: 'editor' | 'experimental') => void
+export type CloseGuide = (destination?: Workspace) => void
 
 export function Guide({ close }: { close?: CloseGuide } = {}) {
   const embedded = !!close
@@ -45,9 +45,9 @@ export function Guide({ close }: { close?: CloseGuide } = {}) {
     history.replaceState(history.state, '', e.currentTarget.hash)
     navigate()
   }
-  function switchTo(destination: 'editor' | 'experimental') {
+  function switchTo(destination: Workspace) {
     if (close) close(destination)
-    else location.assign(destination === 'editor' ? '../' : '../#experimental')
+    else location.assign(destination === 'editor' ? '../' : `../#${destination}`)
   }
   useEffect(() => {
     nav.current?.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
@@ -61,6 +61,7 @@ export function Guide({ close }: { close?: CloseGuide } = {}) {
       <WorkspaceHeader
         active="learn"
         edit={() => switchTo('editor')}
+        doors={() => switchTo('doors')}
         explore={() => switchTo('experimental')}
         context={<span className="workspace-caption">From points to floor plans</span>}
       >

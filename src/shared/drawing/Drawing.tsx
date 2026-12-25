@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { useId, type ReactNode } from 'react'
 import { LockKeyhole } from 'lucide-react'
 import { RoomIcon } from '../ui/RoomIcon.tsx'
 import { line, path, wallPath, roomPath } from '../../wallPaths.ts'
@@ -57,7 +57,9 @@ export function Drawing({
   view,
   highlight = -1,
   selected = -1,
+  children,
 }: {
+  children?: ReactNode
   plan: Plan
   scene: Layout
   scale: number
@@ -111,6 +113,7 @@ export function Drawing({
           ) : null,
         )}
       </g>
+      {children}
       {view.cells && (
         <path
           d={scene.edges.map(line).join('')}

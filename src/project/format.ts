@@ -74,6 +74,18 @@ export function validPlan(value: unknown): value is Plan {
     )
   )
     return false
+  const layout = value.doorLayout
+  if (
+    layout !== undefined &&
+    (!record(layout) ||
+      !validPoint(layout.entrance) ||
+      typeof layout.width !== 'number' ||
+      !(layout.width >= 0.5 && layout.width <= 2) ||
+      !Array.isArray(layout.centers) ||
+      layout.centers.length !== links.length ||
+      !layout.centers.every(validPoint))
+  )
+    return false
   if (Math.abs(rooms.reduce((total, r) => total + r.target, 0) - area(outline)) > 0.01) return false
   return validSites(outline, xy)
 }

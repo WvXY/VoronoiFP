@@ -34,7 +34,7 @@ Editor hit tests use screen-pixel tolerances and the first matching site. Experi
 
 ## Interactive paper guide
 
-[Learn](src/app/Learn.tsx) watches `#learn` fragments and lazy-loads the [in-place guide](src/guide/EmbeddedGuide.tsx). A modal dialog keeps the rest of the document inert, and a shadow root isolates the lessons without loading a second page. Both guide entries reuse the [workspace switch](src/shared/ui/WorkspaceSwitch.tsx), studio header, theme and controls. [Guide styles](src/guide/guide.css) arrange the chapter list, drawing and inspector. The standalone Experimental button uses the `#experimental` startup fragment. The [standalone entry](guide/index.html) still mounts the same [Guide](src/guide/Guide.tsx) for existing `/guide/` links. [Chapter IDs](src/guide/chapters.ts) are shared by both routes.
+[Learn](src/app/Learn.tsx) watches `#learn` fragments and lazy-loads the [in-place guide](src/guide/EmbeddedGuide.tsx). A modal dialog keeps the rest of the document inert, and a shadow root isolates the lessons without loading a second page. Both guide entries reuse the [workspace switch](src/shared/ui/WorkspaceSwitch.tsx), studio header, theme and controls. [Guide styles](src/guide/guide.css) arrange the chapter list, drawing and inspector. The standalone Doors and Experimental buttons use the `#doors` and `#experimental` startup fragments. The [standalone entry](guide/index.html) still mounts the same [Guide](src/guide/Guide.tsx) for existing `/guide/` links. [Chapter IDs](src/guide/chapters.ts) are shared by both routes.
 
 [Formula](src/guide/Formula.tsx) renders numbered native MathML from the [equation definitions](src/guide/equations/). [Examples](src/guide/examples.ts) supplies teaching plans. The [method comparison](src/guide/comparison.ts) uses explicit polygons and a fresh Voronoi partition of the same footprint. [Loss analysis](src/guide/lossAnalysis.ts) derives diagrams from the [actual solver terms](src/guide/solver.ts).
 
@@ -66,6 +66,12 @@ The [optimization chapter](src/guide/Optimization.tsx) separates the [figure](sr
 [Optimization](src/solver/optimize.ts) remains the public solver entry point. `optimizer` advances constrained Adam and optionally merges sites. `recordTrajectory` includes frame zero and the final checkpoint. The opening example records only a prefix of the normal schedule; the guide and each Experimental refinement record their own full schedules. The editor worker streams batches rather than recording a second timeline.
 
 [straighten.ts](src/solver/straighten.ts) chooses a wall style and fallback order. [Finishing](src/solver/finishing/) separates graph tracing, orthogonal routing, a [search over wall directions](src/solver/finishing/search.ts) for Nearest wall and Mixed, area fitting, assembly, validation and selection. A shared wall has one geometry referenced by both faces. Finishing must preserve the outer boundary, satisfied links and area tolerances. Keep changes to finish styles independent of the loss computation.
+
+## Door optimization
+
+[Doors](src/doors/Doors.tsx) pauses on the visible scene. Its [adapter](src/doors/adapter.ts) passes only footprint edges, displayed partitions, requested links as door centers, and one fixed entrance to a dedicated [worker](src/doors/worker.ts). The [FlowPortals modules](src/doors/flowportals/) and matching [CDT WebAssembly](public/flowportals/) run locally. [Search](src/doors/search.ts) compares the baseline and best result on identical trips and streams only best-so-far previews. Changing inputs, cancelling or leaving terminates the worker.
+
+On Apply, [project state](src/editor/state/project.ts) keeps `doorLayout` on the current frame, not the solver base plan or checkpoint. `currentFrame` includes the layout in the visible plan, so existing autosave and project exports capture it. [Openings](src/layout/openings.ts) matches each center to its link's actual straight span and checks the entrance against the facade before drawing or building the house. The 3D model offsets the gaps, collision runs and furniture landings together. Experimental previews retain their independent design brief.
 
 ## Interactive 3D preview
 

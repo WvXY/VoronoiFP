@@ -1,14 +1,17 @@
 import { useEffect, useState } from 'react'
-import type { Plan } from '../solver/optimize.ts'
+import type { Workspace } from '../shared/ui/WorkspaceSwitch.tsx'
+import type { DoorLayout, Plan } from '../solver/optimize.ts'
 import type { Studio } from '../useStudio.ts'
 import type { Panel } from './Navigation.tsx'
 import type { Menu } from './useProjectCommands.ts'
 
 export function useWorkspace(studio: Studio) {
-  // The standalone guide can open either workspace without loading the studio itself.
-  const [experimental, setExperimental] = useState(() => globalThis.location?.hash === '#experimental')
+  const [active, setActive] = useState<Workspace>(() => {
+    const hash = globalThis.location?.hash
+    return hash === '#experimental' ? 'experimental' : hash === '#doors' ? 'doors' : 'editor'
+  })
   useEffect(() => {
-    if (location.hash === '#experimental')
+    if (location.hash === '#experimental' || location.hash === '#doors')
       window.history.replaceState(window.history.state, '', location.pathname + location.search)
   }, [])
   const [menu, open] = useState<Menu>(null)
@@ -48,7 +51,7 @@ export function useWorkspace(studio: Studio) {
   }
 
   useEffect(() => {
-    if (experimental) return
+    if (active !== 'editor') return
     function key(e: KeyboardEvent) {
       if (e.target instanceof HTMLInputElement || document.querySelector('dialog[open]')) return
       if (e.key === 'Escape') {
@@ -66,13 +69,17 @@ export function useWorkspace(studio: Studio) {
   })
 
   function edit() {
-    setExperimental(false)
+    setActive('editor')
   }
-  function explore() {
+  function visit(target: Workspace) {
     studio.pause()
     close()
     select(-1)
-    setExperimental(true)
+    setActive(target)
+  }
+  function applyDoors(layout: DoorLayout) {
+    studio.applyDoors(layout)
+    edit()
   }
   function apply(choice: Plan) {
     studio.load(choice, studio.doc.settings, studio.wallMode !== 'off')
@@ -81,8 +88,9 @@ export function useWorkspace(studio: Studio) {
   }
 
   return {
-    experimental,
-    navigation: { edit, explore },
+    active,
+    navigation: { edit, doors: () => visit('doors'), explore: () => visit('experimental') },
+    applyDoors,
     apply,
     actions: { studio, menu, open, close, warn },
     refresh,

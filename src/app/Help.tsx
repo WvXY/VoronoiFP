@@ -40,6 +40,10 @@ export function Help({ close }: { close: () => void }) {
           the influence of each constraint.
         </p>
         <p>
+          <b>Optimize doors.</b> Open Doors on the frame you want to keep. Choose an entrance, run FlowPortals
+          and compare the routes. Apply doors saves the positions on that frame without moving rooms.
+        </p>
+        <p>
           <b>Optimize.</b> Space plays or pauses. Use the timeline or arrow keys to inspect iterations. Drag
           across the loss chart to revisit recorded steps without losing the rest of the curve. The Modern
           House example opens partway through a run. Editing a layout or weight starts a new history from that

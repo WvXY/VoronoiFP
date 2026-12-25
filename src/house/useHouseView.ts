@@ -1,5 +1,4 @@
 import { useMemo, useState, type KeyboardEvent } from 'react'
-import { defaultBrief } from '../layout/brief.ts'
 import { home, look, zoom, type Camera } from './camera.ts'
 import { buildHouse, type Section, type Source } from './model.ts'
 import { defaultRoof, type RoofStyle } from './roof.ts'
@@ -11,13 +10,7 @@ export function useHouseView(source: Source) {
   // Freeze the chosen preview, even if a background layout search completes.
   const [initial] = useState(source)
   const [variant, shuffle] = useState(0)
-  const house = useMemo(() => {
-    if (!variant) return buildHouse(initial)
-    const { plan, scene } = initial
-    const brief = initial.brief ?? defaultBrief(plan)
-    const rules = brief.rules.map((r) => ({ ...r, variant: r.variant + variant }))
-    return buildHouse({ plan, scene, brief: { ...brief, rules } })
-  }, [initial, variant])
+  const house = useMemo(() => buildHouse(initial, variant), [initial, variant])
   const [section, setSection] = useState<Section>('Roof')
   const [roof, setRoof] = useState<RoofStyle>(defaultRoof)
   const [furnished, furnish] = useState(true)

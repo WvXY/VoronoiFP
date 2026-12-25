@@ -85,6 +85,19 @@
   justify-self: end;
   gap: 10px;
 }
+.flow-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--toolbar-text);
+  text-decoration: none;
+  font-weight: 550;
+  font-size: 13px;
+  padding: 8px 4px;
+}
+.flow-link:hover {
+  color: var(--accent-text);
+}
 .actions .divider {
   margin-right: 4px;
 }
