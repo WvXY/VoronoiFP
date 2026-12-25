@@ -1,17 +1,26 @@
-import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react'
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type MouseEvent,
+  type PointerEvent,
+  type RefObject,
+} from 'react'
 import { distance, type Point } from '../solver/geometry.ts'
 import { look, pan, zoom, type Camera } from './camera.ts'
-import { fallback, preferredBackend, renderer, type Backend, type Scene } from './render.ts'
+import { fallback, preferredBackend, renderer, type Backend, type Capture, type Scene } from './render.ts'
 import { frameRate } from './frameRate.ts'
 
 export type ViewportProps = Scene & {
+  capture: RefObject<Capture | null>
   change: (camera: Camera) => void
   limit: number
   resize: (aspect: number) => void
 }
 
 function useScene(props: ViewportProps) {
-  const { resize } = props
+  const { resize, capture } = props
   const canvas = useRef<HTMLCanvasElement>(null)
   const [backend, switchTo] = useState<Backend>(preferredBackend)
   const [ready, show] = useState(false)
@@ -23,7 +32,16 @@ function useScene(props: ViewportProps) {
   useLayoutEffect(() => {
     latest.current = props
     invalidate.current?.()
-  }, [props.camera, props.house, props.section, props.furnished, props.interior, props.roof, props.look])
+  }, [
+    props.camera,
+    props.house,
+    props.section,
+    props.furnished,
+    props.interior,
+    props.roof,
+    props.look,
+    props.lights,
+  ])
 
   useLayoutEffect(() => {
     const element = canvas.current!
@@ -72,17 +90,30 @@ function useScene(props: ViewportProps) {
     renderer(element, backend, signal, fail).then((created) => {
       if (signal.aborted) return created.dispose()
       engine = created
+      capture.current = (scene, output) => {
+        signal.throwIfAborted()
+        try {
+          // GPU drawing buffers may be discarded on presentation. Copy the
+          // new frame synchronously, before yielding to the PNG encoder.
+          created.draw(scene, output.canvas)
+          output.drawImage(element, 0, 0)
+        } finally {
+          // Restore the live size and look, even if copying the frame failed.
+          schedule()
+        }
+      }
       schedule()
     }, fail)
     return () => {
       controller.abort()
       invalidate.current = null
+      capture.current = null
       observer.disconnect()
       cancelAnimationFrame(frame)
       meter.dispose()
       engine?.dispose()
     }
-  }, [backend, resize])
+  }, [backend, resize, capture])
   return { canvas, latest, backend, ready, error, fps }
 }
 

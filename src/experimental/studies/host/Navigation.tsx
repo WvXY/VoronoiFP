@@ -12,6 +12,13 @@ import {
 import { moveStudy, standard, type MenuStyle } from './customization.ts'
 import { Modal } from '../../../shared/ui/overlays.tsx'
 import type { StudyEntry } from '../catalog.ts'
+import {
+  enabled,
+  isExperiment,
+  isSolverExperiment,
+  type ExperimentId,
+  type ExperimentSettings,
+} from '../../../solver/experiments.ts'
 
 type TabsProps = {
   source: string
@@ -42,14 +49,18 @@ export function WorkspaceTabs({ source, studying, busy, count, onLayouts, onStud
   )
 }
 
+export type FloorPlanLink = { options?: ExperimentSettings; toggle: (id: ExperimentId) => void }
+
 type NavigationProps = {
+  floorPlan?: FloorPlanLink
   visible: StudyEntry[]
   active: StudyEntry
   choose: (id: string) => void
   clear: () => void
   edit: () => void
 }
-export function StudyNavigation({ visible, active, choose, clear, edit }: NavigationProps) {
+export function StudyNavigation({ visible, active, choose, clear, edit, floorPlan }: NavigationProps) {
+  const id = active.id
   return (
     <>
       <nav className="study-menu" aria-label="Choose a study">
@@ -73,6 +84,25 @@ export function StudyNavigation({ visible, active, choose, clear, edit }: Naviga
           ))}
         </select>
         <span>{active.description}</span>
+        {floorPlan && isExperiment(id) && (
+          <label
+            className="site-merge floor-switch"
+            title={
+              isSolverExperiment(id)
+                ? 'Enable this mode in Floor plan. Configure it in Parameters → Experiments.'
+                : 'Measure the current Floor plan in Parameters → Experiments. Does not change the solve.'
+            }
+          >
+            <input
+              type="checkbox"
+              role="switch"
+              aria-label={`Use ${active.title} in Floor plan`}
+              checked={enabled(floorPlan.options, id)}
+              onChange={() => floorPlan.toggle(id)}
+            />
+            Floor plan
+          </label>
+        )}
         <button className="study-edit" title="Edit the source and optimize it in Layouts" onClick={edit}>
           <PencilLine />
           Edit layout

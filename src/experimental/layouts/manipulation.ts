@@ -10,7 +10,7 @@ import {
 } from '../../layout/siteEdits.ts'
 import { roomAt, type Wall } from '../../solver/straighten.ts'
 import type { Brief, Report } from '../../layout/checks.ts'
-import type { Placement } from '../../layout/furniture.ts'
+import { snapBack, type Placement } from '../../layout/furniture.ts'
 import { openingSpan } from '../../layout/openings.ts'
 import { facades, midpoint, roomSpace } from '../../layout/space.ts'
 import type { View } from '../view.ts'
@@ -123,8 +123,8 @@ export function movePiece(
   const layout = report.furniture[room]
   const original = layout?.pieces[index]
   if (!original) return 'Select a placed piece first.'
-  const next = pose(original, change)
   const space = roomSpace(plan, scene, room, facades(plan, scene)[room])
+  const next = snapBack(space, pose(original, change))
   if (!fits(space, next, brief.clearance)) return 'Keep the piece and its gap inside the room.'
   if (layout.pieces.some((p, i) => p && index !== i && overlap(next, p, brief.clearance)))
     return 'Leave the furniture gap between pieces.'

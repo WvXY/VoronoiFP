@@ -1,6 +1,7 @@
 import type { Point } from '../solver/geometry.ts'
 import type { Camera } from './camera.ts'
-import { frameUniforms, lighting, renderSize, type Look } from './lighting.ts'
+import { lightSize, type LightField } from './lamps.ts'
+import { frameUniforms, lighting, renderSize, type FrameSize, type Look } from './lighting.ts'
 import { positionFloats, tintFloats, vertexFloats, type Mesh } from './mesh.ts'
 import { pack, stride, uvOffset } from './upload.ts'
 
@@ -48,6 +49,7 @@ in vec3 edges;
 in float depth;
 uniform sampler2D floorMap;
 uniform sampler2D finishes;
+uniform sampler2D lightMap;
 uniform highp sampler2D sunMap;
 uniform bool shadowPass;
 in vec3 sunSpace;
@@ -70,7 +72,7 @@ void main() {
   vec3 dx = dFdx(world), dy = dFdy(world);
   vec3 footprint = abs(dx) + abs(dy);
   vec3 edge = edges / max(fwidth(edges), vec3(.0001));
-  pixel = opacity == 0. ? textureGrad(floorMap,uv,dx.xy/atlas.z,dy.xy/atlas.z) : vec4(color.rgb,opacity);
+  pixel = opacity == 0. ? textureGrad(floorMap,uv,dx.xy/atlas.z,dy.xy/atlas.z) : vec4(color.rgb,min(1.,opacity));
   vec2 gx = dFdx(coord) * (496./2048.), gy = dFdy(coord) * (496./2048.);
   if (tile == 1.) {
     float fade = smoothstep(.43,.5,max(abs(uv.x-.5),abs(uv.y-.5)));
@@ -84,6 +86,7 @@ void main() {
     if (plant && detail.a < .42) discard;
     pixel.rgb *= detail.rgb * (plant ? 1. : 1.25);
   }
+  vec3 albedo = pixel.rgb;
   float luma = dot(pixel.rgb, vec3(.2126,.7152,.0722));
   vec3 normal = normalize(cross(dy,dx));
   float facing = max(0., dot(normal, normalize(sun.xyz)));
@@ -105,6 +108,7 @@ void main() {
       lit += step(z,textureLod(sunMap,uvSun+vec2(float(x),float(y))/2048.,0.).r)/9.;
   }
   if (sun.w == 1.) pixel.rgb = pixel.rgb*mix(vec3(.85,.71,.78),vec3(1.34,1.01,.67),facing*lit)+vec3(.065,.025,.008);
+  else if (sun.w == 4.) pixel.rgb *= vec3(.24,.315,.48)*(.84+.28*facing);
   else if (sun.w == 2.) pixel.rgb = vec3(1.,.976,.94)*(.52+.28*luma+.22*facing);
   else pixel.rgb *= .91+.16*facing;
   if (tile == 1.) {
@@ -127,6 +131,18 @@ void main() {
     pixel.rgb *= 1.-.17*(1.-smoothstep(0.,.026+footprint.x,seam));
   }
   pixel.rgb *= 1.-frame[5].w*(1.-lit);
+  float ceiling = frame[6].w;
+  if (ceiling > 0. && world.z <= ceiling+.001 && all(greaterThanEqual(uv,vec2(0.))) && all(lessThan(uv,vec2(1.)))) {
+    vec4 bands = textureLod(lightMap,uv,0.);
+    float level = clamp(3.*world.z/ceiling,0.,3.);
+    int i = min(2,int(level));
+    float gain = sun.w == 4. ? 1. : sun.w == 1. ? .46 : .16;
+    float lamp = 1.5 * mix(bands[i],bands[i+1],level-float(i));
+    if (opacity > 1.) pixel.rgb = vec3(1.,.91,.68);
+    else if (opacity > 0. && opacity < 1. && sun.w == 4.)
+      pixel.rgb = mix(pixel.rgb,vec3(1.,.69,.32),clamp(.28+lamp,0.,.88));
+    else pixel.rgb += lamp*gain*(albedo*vec3(.88,.61,.30)+vec3(.10,.059,.024));
+  }
 }`
 
 export function webgl(canvas: HTMLCanvasElement, materials: HTMLCanvasElement | null = null) {
@@ -161,6 +177,15 @@ export function webgl(canvas: HTMLCanvasElement, materials: HTMLCanvasElement | 
   gl.vertexAttribPointer(1, tintFloats, gl.FLOAT, false, stride, positionFloats * 4)
   gl.vertexAttribPointer(2, 4, gl.UNSIGNED_BYTE, true, stride, vertexFloats * 4)
   gl.vertexAttribPointer(3, 2, gl.FLOAT, false, stride, uvOffset)
+  const lightMap = gl.createTexture()
+  let ceiling = 0
+  gl.activeTexture(gl.TEXTURE3)
+  gl.bindTexture(gl.TEXTURE_2D, lightMap)
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+  gl.uniform1i(gl.getUniformLocation(program, 'lightMap'), 3)
+  gl.activeTexture(gl.TEXTURE0)
   const finishes = materials ? gl.createTexture() : null
   if (materials && finishes) {
     gl.activeTexture(gl.TEXTURE1)
@@ -211,7 +236,30 @@ export function webgl(canvas: HTMLCanvasElement, materials: HTMLCanvasElement | 
   let opaque = 0,
     panes = 0
   return {
-    load(mesh: Mesh, image: HTMLCanvasElement | null, size: number, center: Point, roofHeight: number) {
+    load(
+      mesh: Mesh,
+      image: HTMLCanvasElement | null,
+      size: number,
+      center: Point,
+      roofHeight: number,
+      field: LightField | null,
+    ) {
+      if (field) {
+        ceiling = field.ceiling
+        gl.activeTexture(gl.TEXTURE3)
+        gl.texImage2D(
+          gl.TEXTURE_2D,
+          0,
+          gl.RGBA,
+          lightSize,
+          lightSize,
+          0,
+          gl.RGBA,
+          gl.UNSIGNED_BYTE,
+          field.pixels,
+        )
+        gl.activeTexture(gl.TEXTURE0)
+      }
       const upload = pack(mesh, !!finishes)
       opaque = upload.opaque
       panes = upload.panes
@@ -223,13 +271,13 @@ export function webgl(canvas: HTMLCanvasElement, materials: HTMLCanvasElement | 
       shadowLook = undefined
       cameraData.atlas(center, size, roofHeight)
     },
-    draw(camera: Camera, look: Look) {
-      const { width: w, height: h } = renderSize(canvas, maxSize)
+    draw(camera: Camera, look: Look, frameSize?: FrameSize, lights = true) {
+      const { width: w, height: h } = renderSize(canvas, maxSize, frameSize)
       if (canvas.width !== w || canvas.height !== h) {
         canvas.width = w
         canvas.height = h
       }
-      gl.uniform4fv(frame, cameraData.frame(camera, w / h, look))
+      gl.uniform4fv(frame, cameraData.frame(camera, w / h, look, lights ? ceiling : 0))
       if (lighting[look].shadow && shadowLook !== look) {
         gl.uniform1i(sunMap, 0)
         gl.bindFramebuffer(gl.FRAMEBUFFER, target)
@@ -258,6 +306,7 @@ export function webgl(canvas: HTMLCanvasElement, materials: HTMLCanvasElement | 
       gl.deleteBuffer(buffer)
       gl.deleteTexture(texture)
       gl.deleteTexture(finishes)
+      gl.deleteTexture(lightMap)
       gl.deleteFramebuffer(target)
       gl.deleteTexture(sun)
       gl.deleteProgram(program)

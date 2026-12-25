@@ -1,6 +1,16 @@
 import { items, type Placement } from '../../layout/furniture.ts'
 
-export function Footprint({ piece, gap, room }: { piece: Placement; gap: number; room: string }) {
+export function Footprint({
+  piece,
+  gap,
+  rear = gap,
+  room,
+}: {
+  piece: Placement
+  gap: number
+  rear?: number
+  room: string
+}) {
   const { item, center, w, h, cos, sin } = piece
   return (
     <g
@@ -14,9 +24,9 @@ export function Footprint({ piece, gap, room }: { piece: Placement; gap: number;
       {gap > 0 && (
         <rect
           x={-gap}
-          y={-gap}
+          y={-rear}
           width={w + 2 * gap}
-          height={h + 2 * gap}
+          height={h + gap + rear}
           rx=".04"
           strokeDasharray=".07 .07"
           strokeOpacity=".55"

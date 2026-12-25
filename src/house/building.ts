@@ -5,6 +5,7 @@ import { defaultInterior, interiors, type Interior } from './interiors.ts'
 import { mesh } from './mesh.ts'
 import { surface } from './materials.ts'
 import { drawSite } from './site.ts'
+import { ceilingLights } from './lamps.ts'
 import { pitchedRoof, type RoofStyle } from './roof.ts'
 import { part, type House, type Section } from './model.ts'
 import { curvedFrame } from './curvedFrame.ts'
@@ -18,6 +19,7 @@ export function building(
   roof: RoofStyle = house.style.roof,
   interior: Interior = defaultInterior,
   cutouts = true,
+  backdrop = true,
 ) {
   const model = mesh()
   const { block, face, slab } = model
@@ -29,13 +31,6 @@ export function building(
   const cut = section === 'Cutaway'
   const covered = section === 'Roof' || section === 'Walk'
   const height = cut ? 0.97 : style.ceiling
-  const radius = Math.max(box.width, box.height, 10) * 12
-  const ground = [
-    [-1, -1],
-    [1, -1],
-    [1, 1],
-    [-1, 1],
-  ].map(([x, y]) => ({ x: center.x + x * radius, y: center.y + y * radius }))
   slab(plan.outline, -0.2, 0, 0x8e897d, true)
   if (covered) {
     slab(
@@ -149,6 +144,10 @@ export function building(
         }
         if (covered) {
           block(part(wall, 0, -0.66, gap + 1.15, 1.42), lintel + 0.08, lintel + 0.24, style.accent)
+          const at = offset(wall, 0, -0.72)
+          model.lamp({ kind: 'Entrance', at, z: lintel, range: lintel * 1.7, power: 2.9 }, () =>
+            block(part(wall, 0, -0.72, gap * 0.78, 0.16), lintel + 0.046, lintel + 0.08, 0xffefc4),
+          )
           if (plan.buildingType === 'hospital') {
             // Raised wayfinding mark above the entrance canopy.
             block(part(wall, 0, -0.12, 0.19, 0.07), 2.74, 3.38, style.accent)
@@ -177,7 +176,10 @@ export function building(
             for (const side of [-1, 1]) {
               const x = side * (gap / 2 + 0.31)
               block(part(wall, x, -0.14, 0.14, 0.11), 1.51, 1.88, 0x384e56)
-              block(part(wall, x, -0.19, 0.1, 0.04), 1.57, 1.82, 0xffe2a1)
+              model.lamp(
+                { kind: 'Entrance', at: offset(wall, x, -0.24), z: 1.7, range: 2.7, power: 1.55 },
+                () => block(part(wall, x, -0.19, 0.1, 0.04), 1.57, 1.82, 0xffe2a1),
+              )
             }
         }
         for (let i = 0; i < 3; i++)
@@ -220,11 +222,23 @@ export function building(
         model.taper(p, p, 0.085, 0.085, height - 0.05, height, finish.frame)
         model.taper(p, p, 0.009, 0.009, z + 0.18, height - 0.05, finish.frame)
         model.taper(p, p, 0.2, 0.05, z, z + 0.21, finish.trim)
-        model.taper(p, p, 0.174, 0.174, z - 0.015, z, 0xffedb0)
+        model.lamp({ kind: 'Pendant', at: p, z: z - 0.04, range: 3.6, power: 1.9 }, () =>
+          model.taper(p, p, 0.174, 0.174, z - 0.015, z, 0xffedb0),
+        )
       }
     }
+  ceilingLights(model, house, covered)
   if (house.site)
     drawSite(model, house.site, cutouts, covered && roof === 'Flat' ? house.roof.flatTop : undefined)
+  // The camera's horizon plane would dwarf a model in a 3D editor.
+  if (!backdrop) return model
+  const radius = Math.max(box.width, box.height, 10) * 12
+  const ground = [
+    [-1, -1],
+    [1, -1],
+    [1, 1],
+    [-1, 1],
+  ].map(([x, y]) => ({ x: center.x + x * radius, y: center.y + y * radius }))
   // Leave the largest, texture-heavy triangles until the building is already
   // in the depth buffer. Glass is always composited after all opaque surfaces.
   face(

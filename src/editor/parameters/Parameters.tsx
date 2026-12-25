@@ -1,5 +1,6 @@
 import { CircleHelp, RotateCcw } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
+import { enabled } from '../../solver/experiments.ts'
 import { limits, weightMax } from '../../solver/limits.ts'
 import { NumberBox, percent } from '../../shared/ui/numbers.tsx'
 import { defaults, defaultMergeDistance } from '../../solver/optimize.ts'
@@ -66,8 +67,9 @@ function WeightControl({ param, s }: { param: (typeof params)[number]; s: Studio
   )
 }
 
-export function Parameters({ studio: s }: { studio: Studio }) {
+export function Parameters({ studio: s, children }: { studio: Studio; children?: ReactNode }) {
   const { settings } = s.doc
+  const weighted = enabled(settings.experiments, 'power')
   return (
     <>
       <section className="block parameters">
@@ -127,11 +129,13 @@ export function Parameters({ studio: s }: { studio: Studio }) {
                 type="checkbox"
                 role="switch"
                 aria-label="Merge nearby sites"
-                checked={!!settings.mergeSites}
+                disabled={weighted}
+                checked={!weighted && !!settings.mergeSites}
                 onChange={(e) => s.edit(s.plan, { ...settings, mergeSites: e.target.checked })}
               />
             </label>
-            {settings.mergeSites && (
+            {weighted && <small className="site-count">Power diagrams keep the site count fixed.</small>}
+            {!weighted && settings.mergeSites && (
               <>
                 <label>
                   Merge distance (m)
@@ -153,6 +157,7 @@ export function Parameters({ studio: s }: { studio: Studio }) {
           </div>
           <WallFinish studio={s} />
         </div>
+        {children}
       </section>
       <Loss s={s} />
     </>

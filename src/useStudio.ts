@@ -5,11 +5,13 @@ import {
   createProject,
   currentFrame,
   updateWallFinish,
+  updateExperiments,
   type Project,
   type WallFinishChange,
 } from './editor/state/project.ts'
 import { initialProject, useAutosave } from './editor/state/useAutosave.ts'
 import { usePlayback } from './editor/state/usePlayback.ts'
+import type { ExperimentSettings } from './solver/experiments.ts'
 import { defaults, evaluate, type DoorLayout, type Plan, type Settings } from './solver/optimize.ts'
 import { straighten, type Layout } from './solver/straighten.ts'
 
@@ -62,6 +64,7 @@ export function useStudio() {
     finished,
     wallMode,
     setWallFinish,
+    setExperiments: (options: ExperimentSettings) => push(updateExperiments(doc, options)),
     fitSkipped: showFit && !scene.faces,
     doc,
     edit: (change: Plan, options = settings) => push(createProject(change, options)),

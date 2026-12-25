@@ -35,6 +35,15 @@ function drawingFile() {
   return new Blob([new XMLSerializer().serializeToString(svg)], { type: 'image/svg+xml;charset=utf-8' })
 }
 
+export function png(canvas: HTMLCanvasElement) {
+  return new Promise<Blob>((resolve, reject) => {
+    canvas.toBlob((result) => {
+      if (result) resolve(result)
+      else reject(new Error('PNG encoding failed.'))
+    }, 'image/png')
+  })
+}
+
 export async function rasterize(svg: Blob): Promise<Blob> {
   const url = URL.createObjectURL(svg)
   try {
@@ -49,12 +58,7 @@ export async function rasterize(svg: Blob): Promise<Blob> {
     ctx.fillStyle = 'white'
     ctx.fillRect(0, 0, image.width, image.height)
     ctx.drawImage(image, 0, 0)
-    return await new Promise<Blob>((resolve, reject) => {
-      canvas.toBlob((result) => {
-        if (result) resolve(result)
-        else reject(new Error('PNG encoding failed.'))
-      }, 'image/png')
-    })
+    return await png(canvas)
   } finally {
     URL.revokeObjectURL(url)
   }

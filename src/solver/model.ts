@@ -1,4 +1,5 @@
 import type { Point } from './geometry.ts'
+import type { ExperimentSettings } from './experiments.ts'
 import type { Finish } from './finishing/types.ts'
 
 export type BuildingType = 'house' | 'apartment' | 'office' | 'shop' | 'hospital' | 'departmentStore'
@@ -11,6 +12,7 @@ export type Link = [number, number]
 // They describe a drawing, not constraints on the floor plan optimizer.
 export type DoorLayout = { width: number; entrance: Point; centers: Point[] }
 export type Plan = {
+  powerWeights?: number[]
   // Files created before building programs were introduced are residential.
   buildingType?: BuildingType
   doorLayout?: DoorLayout
@@ -27,18 +29,28 @@ export const defaultMergeDistance = 0.75
 export type WallStyle = 'orthogonal' | 'nearest' | 'mixed' | 'angled' | 'curved'
 export const defaultSmoothness = 75
 export type Settings = typeof defaults & {
+  experiments?: ExperimentSettings
   wallMode?: WallMode
   wallStyle?: WallStyle
   wallSmoothness?: number
   mergeSites?: boolean
   mergeDistance?: number
 }
-export type Frame = { xy: number[]; owner: number[]; loss: number; finish?: Finish | null }
+export type Frame = {
+  xy: number[]
+  owner: number[]
+  loss: number
+  finish?: Finish | null
+  powerWeights?: number[]
+  mutationAccepted?: boolean
+}
 // Site indices can change during a run. Coordinates and ownership must always
 // be restored from the same frame for replay, editing, and worker restarts.
 export function planAt(plan: Plan, frame: Frame): Plan {
-  return { ...plan, xy: frame.xy, owner: frame.owner }
+  const visible = { ...plan, xy: frame.xy, owner: frame.owner }
+  if (frame.powerWeights) visible.powerWeights = frame.powerWeights
+  return visible
 }
 
-export type Moments = { first: number[]; second: number[] }
+export type Moments = { first: number[]; second: number[]; power?: { first: number[]; second: number[] } }
 export type Batch = { frames: Frame[]; moments: Moments }

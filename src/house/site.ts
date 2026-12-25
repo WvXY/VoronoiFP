@@ -237,7 +237,9 @@ export function drawSite(model: Mesh, site: Site, cutouts: boolean, roof?: numbe
   }
   for (const post of site.lights) {
     block(post, ground, 0.36, 0x364041, 0.025)
-    block(post, 0.36, 0.49, 0xffe5ab, 0.025)
+    model.lamp({ kind: 'Path', at: post.center, z: 0.425, range: 1.9, power: 1.25 }, () =>
+      block(post, 0.36, 0.49, 0xffe5ab, 0.025),
+    )
     block(post, 0.49, 0.53, 0x394248, 0.025)
   }
   for (const bench of site.benches) {

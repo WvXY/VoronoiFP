@@ -1,5 +1,6 @@
 import { area, diagram } from './geometry.ts'
 import { addEdgeFlux, pullback } from './derivatives.ts'
+import { enabled } from './experiments.ts'
 import { contactThreshold } from './metrics.ts'
 import type { Plan, Settings } from './model.ts'
 
@@ -14,7 +15,49 @@ export function evaluate(
   xy = plan.xy,
   onAttract?: (i: number, j: number) => void,
 ) {
+  if (enabled(settings.experiments, 'power') && plan.powerWeights) {
+    const result = powerCandidate(plan, settings, xy, plan.powerWeights, onAttract)
+    if (result) return result.state
+  }
   return scorePartition(plan, settings, xy, diagram(plan.outline, xy), undefined, onAttract).state
+}
+
+// A project stores one shift per room. Expand it for clipping, then sum the
+// site derivatives back into the same room variables for joint Adam.
+export function powerCandidate(
+  plan: Plan,
+  settings: Settings,
+  xy: number[],
+  powerWeights: number[],
+  onAttract?: (i: number, j: number) => void,
+) {
+  const { rooms, owner, outline } = plan
+  if (
+    !Array.isArray(powerWeights) ||
+    powerWeights.length !== rooms.length ||
+    !powerWeights.every(Number.isFinite) ||
+    !owner.length ||
+    xy.length !== owner.length * 2 ||
+    !xy.every(Number.isFinite)
+  )
+    return
+  const weights = owner.map((id) => powerWeights[id])
+  if (!weights.every(Number.isFinite)) return
+  const geometry = diagram(outline, xy, weights)
+  const minimum = area(outline) * 1e-12
+  // A hidden site has no local weight derivative, even if the other sites
+  // in its room survive. Reject it before scoring a trial or a stale plan.
+  if (geometry.cells.some((c) => !(c.area > minimum))) return
+  const { state, dw } = scorePartition(plan, settings, xy, geometry, weights, onAttract)
+  const weightGrad = rooms.map(() => 0)
+  owner.forEach((id, i) => (weightGrad[id] += dw![i]))
+  if (
+    !Number.isFinite(state.loss) ||
+    !state.grad.every(Number.isFinite) ||
+    !weightGrad.every(Number.isFinite)
+  )
+    return
+  return { xy, powerWeights, state, weightGrad }
 }
 
 // The editor and weighted studies share one definition of all four losses.

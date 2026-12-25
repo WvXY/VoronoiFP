@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { studies } from './registry.ts'
-import { StudyManager, StudyNavigation, WorkspaceTabs } from './host/Navigation.tsx'
+import { StudyManager, StudyNavigation, WorkspaceTabs, type FloorPlanLink } from './host/Navigation.tsx'
 import { readHidden, writeHidden } from './host/preferences.ts'
 import { readMenu, writeMenu, customizeMenu, type MenuStyle } from './host/customization.ts'
 import { StudySlot } from './host/StudySlot.tsx'
@@ -12,6 +12,7 @@ type Props = Pick<StudyProps, 'brief' | 'settings' | 'room' | 'selectRoom' | 'al
   view: StudyView
   editLayout: NonNullable<StudyProps['editLayout']>
   busy: boolean
+  floorPlan?: FloorPlanLink
   children: ReactNode
 }
 
@@ -20,7 +21,7 @@ export function Studies(props: Props) {
   return studies.length ? <StudyWorkspace {...props} /> : props.children
 }
 
-function StudyWorkspace({ children, view, busy, editLayout, ...source }: Props) {
+function StudyWorkspace({ children, view, busy, editLayout, floorPlan, ...source }: Props) {
   const [manage, open] = useState(false)
   const [studying, enter] = useState(false)
   const [id, choose] = useState('')
@@ -68,7 +69,7 @@ function StudyWorkspace({ children, view, busy, editLayout, ...source }: Props) 
       />
       {active && (
         <main className="studies" hidden={!studying}>
-          <StudyNavigation {...{ visible, active, choose, clear }} edit={() => enter(false)} />
+          <StudyNavigation {...{ visible, active, choose, clear, floorPlan }} edit={() => enter(false)} />
           {visible.map((entry) => (
             <StudySlot
               key={`${entry.id}:${revision}`}

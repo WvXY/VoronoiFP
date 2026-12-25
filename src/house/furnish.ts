@@ -10,7 +10,7 @@ const steel = 0x394850,
   porcelain = 0xfafbf6
 
 // Local x runs across the piece, with the back at -y, just like the plan symbols.
-export function furnish({ block, taper }: Mesh, piece: Placement, style: Interior = defaultInterior) {
+export function furnish({ block, taper, lamp }: Mesh, piece: Placement, style: Interior = defaultInterior) {
   const { item, w, h } = piece
   const { wood, frame, fabric, cushion, accent, trim, stone } = interiors[style]
   const loft = style === 'Loft',
@@ -206,7 +206,9 @@ export function furnish({ block, taper }: Mesh, piece: Placement, style: Interio
       box(0, 0, w, h, top, 0.03, wood, 0.02)
       turned(0, 0, top + 0.03, 0.045, 0.105, 0.075, trim)
       turned(0, 0, top + 0.075, 0.2, 0.024, 0.018, frame)
-      turned(0, 0, top + 0.25, 0.19, 0.145, mid ? 0.07 : 0.129, 0xffdfa0)
+      lamp({ kind: 'Bedside', at: piece.center, z: top + 0.34, range: 2.1, power: 0.96 }, () =>
+        turned(0, 0, top + 0.25, 0.19, 0.145, mid ? 0.07 : 0.129, 0xffdfa0),
+      )
       break
     }
     case 'chair': {

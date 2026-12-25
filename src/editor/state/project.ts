@@ -1,6 +1,12 @@
 import { resolveDoors } from '../../layout/openings.ts'
 import { example } from '../../plans.ts'
 import {
+  changesTrajectory,
+  enabled,
+  toggleExperiment,
+  type ExperimentSettings,
+} from '../../solver/experiments.ts'
+import {
   defaults,
   evaluate,
   planAt,
@@ -11,6 +17,7 @@ import {
   type Settings,
 } from '../../solver/optimize.ts'
 import { straighten } from '../../solver/straighten.ts'
+import { powerCandidate } from '../../solver/objective.ts'
 
 type DrawingFrame = Frame & { doorLayout?: DoorLayout }
 export type Project = {
@@ -58,17 +65,50 @@ export function createProject(plan?: Plan, settings: Settings = defaults, finish
     return { ...sample, settings: defaults, cursor: sample.frames.length - 1 }
   }
   const { doorLayout, ...base } = plan
-  const raw = evaluate(base, settings)
+  // Weights belong to one room indexing and partition. An edit may have
+  // inserted a generator into a cell that would vanish under old weights.
+  const weighted =
+    enabled(settings.experiments, 'power') && base.powerWeights
+      ? powerCandidate(base, settings, base.xy, base.powerWeights)
+      : undefined
+  if (!weighted) delete base.powerWeights
+  const raw = weighted?.state ?? evaluate(base, settings)
   const frame: DrawingFrame = { xy: base.xy, owner: base.owner, loss: raw.loss }
+  if (base.powerWeights) frame.powerWeights = base.powerWeights
   if (finished) frame.finish = straighten(base, raw, settings)
   if (doorLayout && matchesDoors(base, settings, raw, { ...frame, doorLayout })) frame.doorLayout = doorLayout
   return { plan: base, settings, frames: [frame], cursor: 0 }
 }
 
+export function updateExperiments(doc: Project, experiments: ExperimentSettings): Project {
+  const settings = { ...doc.settings, experiments }
+  if (enabled(experiments, 'curvature')) {
+    settings.wallStyle = 'curved'
+    if (settings.wallMode === 'off') settings.wallMode = 'auto'
+  }
+  if (changesTrajectory(doc.settings.experiments, experiments))
+    return createProject(currentFrame(doc).plan, settings)
+  return refitProject(doc, settings)
+}
+
 export function updateWallFinish(doc: Project, change: WallFinishChange): Project {
   const settings = { ...doc.settings, ...change }
+  if (
+    enabled(settings.experiments, 'curvature') &&
+    (settings.wallStyle !== 'curved' || settings.wallMode === 'off')
+  )
+    settings.experiments = toggleExperiment(settings.experiments, 'curvature')
+  return refitProject(doc, settings)
+}
+
+function refitProject(doc: Project, settings: Settings): Project {
+  const a = doc.settings.experiments,
+    b = settings.experiments
   const refit =
-    settings.wallStyle !== doc.settings.wallStyle || settings.wallSmoothness !== doc.settings.wallSmoothness
+    settings.wallStyle !== doc.settings.wallStyle ||
+    settings.wallSmoothness !== doc.settings.wallSmoothness ||
+    enabled(a, 'curvature') !== enabled(b, 'curvature') ||
+    (enabled(b, 'curvature') && (a?.curveSteps !== b?.curveSteps || a?.curveBudget !== b?.curveBudget))
   const modeChanged = settings.wallMode !== doc.settings.wallMode
   if (!refit && (!modeChanged || !doc.frames.some((f) => f.doorLayout))) return { ...doc, settings }
 

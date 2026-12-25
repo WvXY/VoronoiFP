@@ -1,19 +1,14 @@
 import { useEffect, useRef } from 'react'
-import { focal, lift, type Camera } from './camera.ts'
+import type { Camera } from './camera.ts'
+import { goldenFilter, skyLayout } from './backdrop.ts'
 import { environment } from './environment.ts'
-import { skyHeight, skyWidth, horizon } from './materials.ts'
+import { skyHeight, skyWidth } from './materials.ts'
 
 // A full turn spans three repeats. Paint the required copies on resize;
 // panning and tilting only translate the existing canvas in the compositor.
-export function Sky({ camera, aspect }: { camera: Camera; aspect: number }) {
+export function Sky({ camera, aspect, golden }: { camera: Camera; aspect: number; golden: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null)
-  const f = focal(camera),
-    period = (Math.PI * f) / 3
-  const height = (period * skyHeight) / skyWidth
-  const y = (1 - lift(camera) - f * Math.tan(camera.pitch)) / 2
-  const yaw = (camera.yaw * f) / 2
-  const offset = yaw - Math.round(yaw / period) * period
-  const copies = 1 + 2 * Math.ceil(aspect / (2 * period))
+  const { period, height, top, offset, copies } = skyLayout(camera, aspect)
   useEffect(() => {
     const canvas = ref.current!
     let live = true
@@ -36,7 +31,8 @@ export function Sky({ camera, aspect }: { camera: Camera; aspect: number }) {
       style={{
         width: `${period * copies * 100}cqh`,
         height: `${height * 100}%`,
-        top: `${(y - height * horizon) * 100}%`,
+        top: `${top * 100}%`,
+        filter: golden ? goldenFilter : undefined,
         transform: `translateX(calc(-50% - ${offset * 100}cqh))`,
       }}
     />

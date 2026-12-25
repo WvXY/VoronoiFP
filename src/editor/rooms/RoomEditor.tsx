@@ -5,7 +5,7 @@ import { RoomIcon } from '../../shared/ui/RoomIcon.tsx'
 import { colors, roomTypes } from '../../presets/rooms.ts'
 import { nextRoom } from '../../presets/buildings.ts'
 import type { Room } from '../../solver/optimize.ts'
-import { saveRoom, removeRoom } from '../edits.ts'
+import { saveRoom, removeRoom, withoutRoomSettings } from '../edits.ts'
 import type { Studio } from '../../useStudio.ts'
 
 export function RoomEditor({ s, id, close }: { s: Studio; id: number; close: () => void }) {
@@ -23,7 +23,7 @@ export function RoomEditor({ s, id, close }: { s: Studio; id: number; close: () 
     close()
   }
   function remove() {
-    s.edit(removeRoom(plan, id, scene.total))
+    s.edit(removeRoom(plan, id, scene.total), withoutRoomSettings(s.doc.settings, id))
     close()
   }
   return (

@@ -103,6 +103,23 @@ test('moving and rotating a placed piece preserves other rooms, updates paths an
   assert.deepEqual(view, before)
 })
 
+test('manual moves snap the sofa back to the wall face and check the final position', () => {
+  const view = suite(5, ['sofa'])
+  view.brief.clearance = 0.35
+  const sofa = view.report.furniture[0].pieces[0]
+  // Face the room from the south wall, opposite the entrance.
+  Object.assign(sofa, { cos: -1, sin: 0, center: { x: 3, y: 3 } })
+  for (const y of [4.43, 4.45, 4.55]) {
+    const result = moveTo(view, 3, y)
+    assert.deepEqual(result.furniture[0].pieces[0].center, { x: 3, y: 4.45 })
+    assert.ok(result.furniture[0].paths)
+  }
+  assert.deepEqual(moveTo(view, 3, 4.35).furniture[0].pieces[0].center, { x: 3, y: 4.35 })
+  assert.match(moveTo(view, 1.2, 4.55), /inside/)
+  assert.match(moveTo(view, 3, 4.7), /inside/)
+  assert.deepEqual(sofa.center, { x: 3, y: 3 })
+})
+
 test('a newly found route clears the weighted walkway failure without changing unrelated costs', () => {
   const view = suite()
   const previous = view.report

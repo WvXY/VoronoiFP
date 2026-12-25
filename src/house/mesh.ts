@@ -1,6 +1,7 @@
 import { offset, type Box } from '../layout/walkways.ts'
 import type { Point } from '../solver/geometry.ts'
 import { repeat, surface } from './materials.ts'
+import type { Lamp } from './lamps.ts'
 
 // All renderers read XYZ followed by shaded sRGB and opacity. The GPU
 // upload adds packed edge/material bytes and a pair of texture coordinates.
@@ -9,7 +10,8 @@ export const tintFloats = 4
 export const vertexFloats = positionFloats + tintFloats
 export const triangleFloats = 3 * vertexFloats
 
-// Zero selects the floor atlas, so it belongs in the opaque pass.
+// Zero selects the floor atlas and 2 marks a lamp diffuser. Both are opaque.
+export const diffuser = 2
 export const isGlass = (opacity: number) => opacity > 0 && opacity < 1
 
 export function edgeAtY(a: Point, b: Point, y: number) {
@@ -47,6 +49,14 @@ export function* strips(ring: Point[], cuts: number[] = []) {
 export function mesh() {
   const solid: number[] = [],
     glass: number[] = []
+  const lights: Lamp[] = []
+  function lamp(light: Lamp, shade: () => void) {
+    lights.push(light)
+    const start = solid.length
+    shade()
+    // Tag only the luminous part, not the frame, trim or wiring.
+    for (let i = start + vertexFloats - 1; i < solid.length; i += vertexFloats) solid[i] = diffuser
+  }
   const outlines: number[] = [],
     materials: number[] = [],
     uv: number[] = []
@@ -216,6 +226,6 @@ export function mesh() {
         0.78,
       )
   }
-  return { solid, glass, outlines, materials, uv, face, slab, block, taper }
+  return { solid, glass, outlines, materials, uv, face, slab, block, taper, lights, lamp }
 }
 export type Mesh = ReturnType<typeof mesh>

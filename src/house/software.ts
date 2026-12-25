@@ -1,6 +1,7 @@
 import { clamp, type Point } from '../solver/geometry.ts'
 import { focal, lift, viewAxes, type Camera } from './camera.ts'
-import type { Look } from './lighting.ts'
+import { lampGain, type FrameSize, type Look } from './lighting.ts'
+import { illumination, type LightField } from './lamps.ts'
 import { isGlass, positionFloats, triangleFloats, vertexFloats, type Mesh } from './mesh.ts'
 import { cell, inset, span, surface } from './materials.ts'
 
@@ -46,7 +47,10 @@ export function rasterize(
   depth: Float32Array,
   look: Look = 'daylight',
   materials?: ImageData,
+  field?: LightField,
 ) {
+  const gain = field ? lampGain(look) : 0
+  const night = look === 'night'
   const { width, height, data } = frame
   const { point, distance } = camera
   const { cosYaw, sinYaw, cosPitch, sinPitch } = viewAxes(camera)
@@ -87,6 +91,8 @@ export function rasterize(
     const area = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy)
     if (x0 > x1 || y0 > y1 || Math.abs(area) < 1e-7) return
     // Perspective-correct barycentric interpolation using reciprocal depth.
+    const emitting = opacity > 1
+    if (emitting) opacity = 1
     const glass = isGlass(opacity)
     const plant = tile >= surface.tree
     const tileX = (tile % 4) * cell + inset,
@@ -116,9 +122,17 @@ export function rasterize(
           if (plant && materials.data[texel + 3] < 107) continue
         }
         if (!glass) depth[k] = z
+        let light = 0
+        const col = (p * a.u + q * b.u + r * c.u) / z
+        const row = (p * a.v + q * b.v + r * c.v) / z
+        if (field && gain) {
+          const elevation =
+            camera.height + (distance - 1 / z) * sinPitch + ((horizon - y - 0.5) * cosPitch) / (scale * z)
+          light = gain * illumination(field, col / atlas.width, row / atlas.height, elevation)
+        }
         if (opacity === 0) {
-          const u = clamp(Math.floor((p * a.u + q * b.u + r * c.u) / z), 0, atlas.width - 1)
-          const v = clamp(Math.floor((p * a.v + q * b.v + r * c.v) / z), 0, atlas.height - 1)
+          const u = clamp(Math.floor(col), 0, atlas.width - 1)
+          const v = clamp(Math.floor(row), 0, atlas.height - 1)
           const j = (v * atlas.width + u) * 4
           data[i] = atlas.data[j]
           data[i + 1] = atlas.data[j + 1]
@@ -126,14 +140,30 @@ export function rasterize(
         } else {
           const back = glass ? ((1 - opacity) * data[i + 3]) / 255 : 0
           const alpha = opacity + back
-          data[i] = (((p * a.r + q * b.r + r * c.r) * opacity) / z + data[i] * back) / alpha
-          data[i + 1] = (((p * a.g + q * b.g + r * c.g) * opacity) / z + data[i + 1] * back) / alpha
-          data[i + 2] = (((p * a.b + q * b.b + r * c.b) * opacity) / z + data[i + 2] * back) / alpha
+          if (night && glass) {
+            const glow = gain ? Math.min(0.88, 0.28 + light) : 0
+            data[i] = ((29 + 226 * glow) * opacity + data[i] * back) / alpha
+            data[i + 1] = ((48 + 128 * glow) * opacity + data[i + 1] * back) / alpha
+            data[i + 2] = ((78 + 4 * glow) * opacity + data[i + 2] * back) / alpha
+          } else {
+            data[i] = (((p * a.r + q * b.r + r * c.r) * opacity) / z + data[i] * back) / alpha
+            data[i + 1] = (((p * a.g + q * b.g + r * c.g) * opacity) / z + data[i + 1] * back) / alpha
+            data[i + 2] = (((p * a.b + q * b.b + r * c.b) * opacity) / z + data[i + 2] * back) / alpha
+          }
         }
         if (materials && texel >= 0) {
           const base = plant ? 255 : 204
           for (let channel = 0; channel < 3; channel++)
             data[i + channel] *= materials.data[texel + channel] / base
+        }
+        if (emitting && gain) {
+          data[i] = 255
+          data[i + 1] = 232
+          data[i + 2] = 173
+        } else if (!glass && (night || light)) {
+          data[i] = data[i] * ((night ? 0.24 : 1) + 0.88 * light) + 25.5 * light
+          data[i + 1] = data[i + 1] * ((night ? 0.315 : 1) + 0.61 * light) + 15 * light
+          data[i + 2] = data[i + 2] * ((night ? 0.48 : 1) + 0.3 * light) + 6 * light
         }
         data[i + 3] = glass ? 255 * opacity + (1 - opacity) * data[i + 3] : 255
       }
@@ -160,7 +190,7 @@ export function rasterize(
       }
       for (let j = 2; j < clipped.length; j++) triangle(clipped[0], clipped[j - 1], clipped[j], alpha, tile)
     }
-  if (look !== 'daylight') finish(frame, depth, look)
+  if (look !== 'daylight' && !night) finish(frame, depth, look)
 }
 
 // Keep software views bounded: grade the final visible pixels, not all the
@@ -199,14 +229,16 @@ export function software(canvas: HTMLCanvasElement, materials: HTMLCanvasElement
   const ctx = canvas.getContext('2d')
   if (!ctx) throw new Error('This browser cannot create a canvas for the 3D building.')
   let model: Mesh, atlas: ImageData, center: Point, size: number
+  let lamps: LightField | undefined,
+    lights = true
   let frame: ImageData, depth: Float32Array
   let settle: number | undefined,
     last = -Infinity
-  const paint = (camera: Camera, look: Look, budget: number) => {
-    const w = canvas.clientWidth,
-      h = canvas.clientHeight
+  const paint = (camera: Camera, look: Look, budget: number, target?: FrameSize) => {
+    const w = target?.width ?? canvas.clientWidth,
+      h = target?.height ?? canvas.clientHeight
     if (!w || !h) return
-    const scale = Math.min(devicePixelRatio, Math.sqrt(budget / (w * h)))
+    const scale = target ? 1 : Math.min(devicePixelRatio, Math.sqrt(budget / (w * h)))
     const width = Math.max(1, Math.round(w * scale)),
       height = Math.max(1, Math.round(h * scale))
     if (!frame || width !== canvas.width || height !== canvas.height) {
@@ -215,20 +247,30 @@ export function software(canvas: HTMLCanvasElement, materials: HTMLCanvasElement
       frame = ctx.createImageData(width, height)
       depth = new Float32Array(width * height)
     }
-    rasterize(model, atlas, size, center, camera, frame, depth, look, finishes)
+    rasterize(model, atlas, size, center, camera, frame, depth, look, finishes, lights ? lamps : undefined)
     ctx.putImageData(frame, 0, 0)
   }
   return {
-    load(mesh: Mesh, image: HTMLCanvasElement | null, extent: number, origin: Point) {
+    load(
+      mesh: Mesh,
+      image: HTMLCanvasElement | null,
+      extent: number,
+      origin: Point,
+      _roofHeight: number,
+      field: LightField | null,
+    ) {
+      if (field) lamps = field
       model = mesh
       center = origin
       size = extent
       if (image) atlas = image.getContext('2d')!.getImageData(0, 0, image.width, image.height)
     },
-    draw(camera: Camera, look: Look) {
+    draw(camera: Camera, look: Look, target?: FrameSize, enabled = true) {
+      lights = enabled
       // Bound work during a continuous drag. Refine the last view once,
       // rather than running a second animation loop on CPU-only devices.
       window.clearTimeout(settle)
+      if (target) return paint(camera, look, 0, target)
       const moving = performance.now() - last < 150
       paint(camera, look, moving ? 130000 : 480000)
       last = performance.now()

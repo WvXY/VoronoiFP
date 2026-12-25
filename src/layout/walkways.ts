@@ -1,5 +1,6 @@
 import { distance, type Point } from '../solver/geometry.ts'
-import { midpoint, type Space, type Span } from './space.ts'
+import { backsToWall, type Item } from './catalog.ts'
+import { midpoint, wallThickness, type Space, type Span } from './space.ts'
 
 // Local +x follows the back edge; +y points into the room.
 export type Box = { center: Point; w: number; h: number; cos: number; sin: number }
@@ -37,19 +38,51 @@ export function overlap(a: Box, b: Box, gap = 0) {
   )
 }
 
+// Only an edge parallel to the back can waive the gap. A diagonal return,
+// even at a rear corner, still has to clear the whole padded footprint.
+function parallel(box: Box, { a, b, length }: Span) {
+  return Math.abs((b.y - a.y) * box.cos - (b.x - a.x) * box.sin) <= 1e-7 * length
+}
+
+// Signed air gap from the rear to the closest aligned wall face. A drag
+// onto the plan line can land inside the wall's inner half, but not beyond it.
+export function backGap(space: Space, box: Box & { item: Item }) {
+  if (!backsToWall(box.item)) return Infinity
+  const back = offset(box, 0, -box.h / 2)
+  let gap = Infinity
+  for (const edge of space.borders) {
+    if (!parallel(box, edge)) continue
+    const { a, b } = edge
+    const depth = (back.y - a.y) * box.cos - (back.x - a.x) * box.sin
+    if (depth < -1e-7) continue
+    const x = (a.x - back.x) * box.cos + (a.y - back.y) * box.sin
+    const u = (b.x - back.x) * box.cos + (b.y - back.y) * box.sin
+    if (Math.min(x, u) >= box.w / 2 || Math.max(x, u) <= -box.w / 2) continue
+    gap = Math.min(gap, depth - wallThickness(space.outside.includes(edge)) / 2)
+  }
+  return gap
+}
+
 // A center inside plus no boundary segment through the open padded rectangle
 // rules out corners cutting through notches, curved partitions and islands.
-export function fits(space: Space, box: Box, gap = 0) {
+export function fits(space: Space, box: Box & { item?: Item }, gap = 0) {
   const { center, cos, sin } = box
+  const backed = box.item && backsToWall(box.item)
   if (!space.within(center)) return false
   const w = box.w / 2 + gap - 1e-7,
     h = box.h / 2 + gap - 1e-7
-  for (const { a, b } of space.borders) {
+  for (const edge of space.borders) {
+    const { a, b } = edge
     const x = (a.x - center.x) * cos + (a.y - center.y) * sin,
       u = (b.x - center.x) * cos + (b.y - center.y) * sin
     if (Math.min(x, u) >= w || Math.max(x, u) <= -w) continue
     const y = (a.y - center.y) * cos - (a.x - center.x) * sin,
       v = (b.y - center.y) * cos - (b.x - center.x) * sin
+    if (backed && y < 0 && parallel(box, edge)) {
+      const face = wallThickness(space.outside.includes(edge)) / 2
+      if (Math.max(y, v) > -box.h / 2 - face + 1e-7) return false
+      continue
+    }
     if (Math.min(y, v) >= h || Math.max(y, v) <= -h) continue
     if (Math.abs(x * v - y * u) < w * Math.abs(v - y) + h * Math.abs(u - x)) return false
   }

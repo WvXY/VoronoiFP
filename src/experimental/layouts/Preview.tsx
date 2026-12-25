@@ -7,8 +7,9 @@ import { bounds } from '../../solver/geometry.ts'
 import { defaults, evaluate } from '../../solver/optimize.ts'
 import type { Brief } from '../../layout/checks.ts'
 import { Footprint, viewBox } from '../drawing.tsx'
-import { items, type Placement } from '../../layout/furniture.ts'
-import { midpoint } from '../../layout/space.ts'
+import { items, snapBack, type Placement } from '../../layout/furniture.ts'
+import { facades, midpoint, roomSpace } from '../../layout/space.ts'
+import { backGap } from '../../layout/walkways.ts'
 import type { View } from '../view.ts'
 import type { Hit, Layer } from './manipulation.ts'
 import { useManipulation, type PreviewProps } from './useManipulation.ts'
@@ -26,7 +27,11 @@ function FitOverlay({
   previewPiece?: Placement
   paths: boolean
 }) {
-  const { report, plan } = view
+  const { report, plan, scene } = view
+  const space = useMemo(
+    () => roomSpace(plan, scene, active.room, facades(plan, scene)[active.room]),
+    [plan, scene, active.room],
+  )
   return (
     <g>
       {report.furniture.map((room, id) => (
@@ -45,12 +50,15 @@ function FitOverlay({
           {room.pieces.map((piece, i) => {
             if (!piece) return null
             const selected = id === active.room && i === active.index
+            const shown = selected && previewPiece ? snapBack(space, previewPiece) : piece
+            const gap = id === active.room ? brief.clearance : 0
             return (
               <g key={i} className={selected ? 'lab-piece-selected' : undefined}>
                 <Footprint
-                  piece={selected && previewPiece ? previewPiece : piece}
+                  piece={shown}
                   room={plan.rooms[id].name}
-                  gap={id === active.room ? brief.clearance : 0}
+                  gap={gap}
+                  rear={gap && Math.max(0, Math.min(gap, backGap(space, shown)))}
                 />
               </g>
             )

@@ -185,9 +185,15 @@ test('software navigation refines once when stationary and cancels refinement on
   assert.equal(widths.length, 4)
   assert.equal(widths[3], 800)
   driver.draw(camera, 'daylight')
+  driver.draw(camera, 'golden', { width: 1280, height: 720 })
+  t.mock.timers.tick(200)
+  assert.equal(widths.length, 6, 'export cancels any pending low-resolution refinement')
+  assert.equal(widths[5], 1280)
+  assert.equal(canvas.height, 720)
+  driver.draw(camera, 'daylight')
   driver.dispose()
   t.mock.timers.tick(200)
-  assert.equal(widths.length, 5)
+  assert.equal(widths.length, 7)
 })
 
 test('software styles change colors without changing visibility or depth', () => {
@@ -216,6 +222,7 @@ function recordingDevice(t) {
     uploads: 0,
     frames: 0,
     floors: 0,
+    lights: 0,
     destroyed: 0,
     unconfigured: 0,
     textures: [],
@@ -258,6 +265,12 @@ function recordingDevice(t) {
           log.frames++
           assert.equal(data.byteLength, 112)
         } else log.uploads++
+      },
+      writeTexture({ texture }, data, { bytesPerRow }, [width, height]) {
+        assert.equal(texture.width, width)
+        assert.equal(data.length, width * height * 4)
+        assert.equal(bytesPerRow, width * 4)
+        log.lights++
       },
       copyExternalImageToTexture() {
         log.floors++
@@ -342,6 +355,9 @@ test('moving and changing styles reuse uploaded geometry, floor mipmaps and cach
   for (let i = 1; i <= 40; i++) engine.draw({ ...scene, camera: look(camera, i, 0) })
   assert.equal(log.textures.length, count)
   assert.equal(log.frames, 41)
+  engine.draw({ ...scene, lights: false })
+  engine.draw({ ...scene, lights: true })
+  assert.equal(log.lights, 1, 'navigation and lighting toggles reuse the light field')
   assert.equal(log.passes.filter((x) => x === 'Directional shadow').length, 1)
   canvas.clientHeight = 350
   engine.draw({ ...scene, look: 'blueprint' })
@@ -352,6 +368,7 @@ test('moving and changing styles reuse uploaded geometry, floor mipmaps and cach
   assert.equal(log.uploads, 1)
   assert.equal(log.floors, 1)
   engine.draw({ ...scene, section: 'Walls' })
+  assert.equal(log.lights, 1, 'open-section changes keep the same lighting')
   assert.equal(log.uploads, 2)
   assert.equal(log.floors, 1)
   engine.draw({ ...scene, section: 'Walk' })
@@ -368,6 +385,30 @@ test('moving and changing styles reuse uploaded geometry, floor mipmaps and cach
   engine.dispose()
   assert.equal(log.destroyed, 1)
   assert.equal(log.unconfigured, 1)
+})
+
+test('WebGPU renders at an explicit output resolution and then restores the live view without reloading geometry', async (t) => {
+  const { canvas, log } = recordingDevice(t)
+  const engine = await renderer(canvas, 'WebGPU', new AbortController().signal, assert.fail)
+  const scene = {
+    house,
+    camera,
+    section: 'Walls',
+    roof: 'Flat',
+    furnished: false,
+    interior: 'Nordic',
+    look: 'daylight',
+  }
+  engine.draw(scene)
+  const live = [canvas.width, canvas.height]
+  engine.draw({ ...scene, look: 'golden' }, { width: 3840, height: 2160 })
+  assert.deepEqual([canvas.width, canvas.height], [3840, 2160])
+  assert.throws(() => engine.draw(scene, { width: 9000, height: 3000 }), /smaller size/)
+  engine.draw(scene)
+  assert.deepEqual([canvas.width, canvas.height], live)
+  assert.equal(log.uploads, 1)
+  assert.equal(log.floors, 1)
+  engine.dispose()
 })
 
 test('the landscaped viewer uploads one material atlas and reuses it across camera and geometry changes', async (t) => {

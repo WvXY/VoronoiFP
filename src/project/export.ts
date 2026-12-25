@@ -4,7 +4,7 @@ import type { SavedPlan } from './format.ts'
 type DataFormat = 'json' | 'boundary.json' | 'boundary.csv' | 'rooms.csv'
 export type ExportFormat = DataFormat | 'svg' | 'png'
 
-export function filename(name: string, format: ExportFormat) {
+export function filename(name: string, format: ExportFormat | 'glb') {
   const base = name
     .toLowerCase()
     .replace(/[^\p{L}\p{N}\p{M}-]+/gu, '-')

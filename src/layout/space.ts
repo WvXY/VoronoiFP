@@ -5,6 +5,11 @@ import { contains, roomAt, type Layout } from '../solver/straighten.ts'
 
 type Edge = { a: Point; b: Point; path?: Point[] }
 export type Span = Edge & { length: number }
+
+// Room boundaries run along wall centerlines. Furniture and the 3D shell
+// must agree on the location of the wall's inner face.
+export const wallThickness = (exterior: boolean) => (exterior ? 0.2 : 0.13)
+
 export function midpoint(edge: Edge) {
   const { a, b } = edge
   if (edge.path) {

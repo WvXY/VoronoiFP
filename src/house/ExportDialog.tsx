@@ -1,0 +1,140 @@
+import { useLayoutEffect, useRef, useState, type RefObject } from 'react'
+import { Box, Camera, Download, Image } from 'lucide-react'
+import { download } from '../project/download.ts'
+import { filename } from '../project/export.ts'
+import { Modal } from '../shared/ui/overlays.tsx'
+import { lighting, looks, type Look } from './lighting.ts'
+import type { Capture, Scene } from './render.ts'
+import { imageFile, imageSize } from './export/image.ts'
+
+type Props = {
+  scene: Scene
+  aspect: number
+  capture: RefObject<Capture | null>
+  close: () => void
+}
+
+export function ExportDialog({ scene, aspect, capture, close }: Props) {
+  const [image, setImage] = useState(false)
+  const [surroundings, include] = useState(false)
+  const [edge, setEdge] = useState(1920)
+  const [look, setLook] = useState(scene.look)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const job = useRef<AbortController | null>(null)
+  useLayoutEffect(() => () => job.current?.abort(), [])
+  const layer = scene.section === 'Roof' ? 'Exterior' : scene.section
+  function choose(isImage: boolean) {
+    setError('')
+    setImage(isImage)
+  }
+  async function save() {
+    if (job.current) return
+    const controller = new AbortController()
+    const { signal } = controller
+    job.current = controller
+    setError('')
+    setBusy(true)
+    try {
+      const name = `${scene.house.plan.name} ${layer}`
+      if (image) {
+        if (!capture.current) throw new Error('The 3D view is not ready yet. Try again in a moment.')
+        const file = await imageFile({ ...scene, look }, imageSize(aspect, edge), capture.current, signal)
+        signal.throwIfAborted()
+        download(file, filename(`${name} ${lighting[look].label}`, 'png'))
+      } else {
+        const { modelFile } = await import('./export/model.ts')
+        signal.throwIfAborted()
+        const file = await modelFile(scene, surroundings, signal)
+        signal.throwIfAborted()
+        download(file, filename(name, 'glb'))
+      }
+      close()
+    } catch (e) {
+      if (signal.aborted) return
+      setError(e instanceof Error ? e.message : 'Could not create the file. Please try again.')
+      setBusy(false)
+    } finally {
+      job.current = null
+    }
+  }
+  return (
+    <Modal title="Export & render" close={close}>
+      <div className="modal-form house-export" aria-busy={busy}>
+        <div className="house-modes" role="group" aria-label="Output type">
+          <button aria-pressed={!image} disabled={busy} onClick={() => choose(false)}>
+            <Box /> 3D model
+          </button>
+          <button aria-pressed={image} disabled={busy} onClick={() => choose(true)}>
+            <Image /> Render image
+          </button>
+        </div>
+        {image ? (
+          <>
+            <p>Render the current camera view without the toolbar, map or FPS badge.</p>
+            <div className="render-settings">
+              <label>
+                Image style
+                <select
+                  className="field"
+                  disabled={busy}
+                  value={look}
+                  onChange={(e) => setLook(e.target.value as Look)}
+                >
+                  {looks.map((key) => (
+                    <option key={key} value={key}>
+                      {lighting[key].label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Resolution
+                <select
+                  className="field"
+                  disabled={busy}
+                  value={edge}
+                  onChange={(e) => setEdge(+e.target.value)}
+                >
+                  {[1280, 1920, 2560, 3840].map((size) => {
+                    const { width, height } = imageSize(aspect, size)
+                    return (
+                      <option key={size} value={size}>
+                        {width} × {height} px
+                      </option>
+                    )
+                  })}
+                </select>
+              </label>
+            </div>
+          </>
+        ) : (
+          <>
+            <p>
+              Save the <strong>{layer}</strong> model in metres with the current furniture settings and
+              generated materials embedded in one GLB file.
+            </p>
+            {scene.house.site && (
+              <label className="include-site">
+                <input
+                  type="checkbox"
+                  disabled={busy}
+                  checked={surroundings}
+                  onChange={(e) => include(e.target.checked)}
+                />
+                Include surroundings
+              </label>
+            )}
+          </>
+        )}
+        {error && <p role="alert">{error}</p>}
+        <button className="primary" onClick={save} disabled={busy}>
+          {image ? <Camera /> : <Download />}
+          <span aria-live="polite">
+            {image ? (busy ? 'Rendering…' : 'Render PNG') : busy ? 'Preparing model…' : 'Download GLB'}
+          </span>
+        </button>
+      </div>
+    </Modal>
+  )
+}

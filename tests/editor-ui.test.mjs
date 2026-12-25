@@ -69,10 +69,26 @@ test('3D is a building workspace with orbit and walk controls, not a modal', asy
   assert.match(html, /<main class="building-view" aria-label="3D building"/)
   assert.match(html, /Hospital.*Optimized.*Orbit.*Walk.*Exterior.*Walls.*Cutaway/s)
   assert.match(html, /<option value="Flat" selected=""/)
-  assert.match(html, /aria-label="Render style".*Daylight.*Golden hour.*Clay model.*Blueprint/s)
+  assert.match(html, /aria-label="Render style".*Daylight.*Golden hour.*Night.*Clay model.*Blueprint/s)
+  assert.match(html, /aria-label="Building lights".*aria-pressed="true"/s)
   assert.match(html, /title="Active 3D renderer"/)
   assert.match(html, /aria-label="Show surroundings" aria-pressed="true"/)
   assert.match(html, /class="house-sky" aria-hidden="true"/)
+  assert.match(html, /aria-label="Export 3D model or render image"/)
+})
+
+test('the 3D export dialog offers model and image output for the active layer', async () => {
+  const { ExportDialog } = await load('house/ExportDialog')
+  for (const site of [undefined, {}]) {
+    const html = render(ExportDialog, {
+      scene: { section: 'Cutaway', house: { site }, look: 'golden' },
+      aspect: 1.5,
+      capture: { current: null },
+      close() {},
+    })
+    assert.match(html, /<dialog.*3D model.*Render image.*Cutaway.*Download GLB/s)
+    assert.equal(html.includes('Include surroundings'), !!site)
+  }
 })
 
 test('exterior shows a footprint recommendation, shape overrides and pitch on raised roofs', async () => {

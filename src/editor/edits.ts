@@ -1,6 +1,6 @@
 import { area, validOutline, type Point } from '../solver/geometry.ts'
 import { constrain } from '../solver/sites.ts'
-import type { Plan, Room } from '../solver/model.ts'
+import type { Plan, Room, Settings } from '../solver/model.ts'
 import { fitRooms, withoutRoom, setRoom } from '../layout/rooms.ts'
 import { roomAt, type Layout } from '../solver/straighten.ts'
 import { samplePoint } from '../solver/seeding.ts'
@@ -29,6 +29,22 @@ export function saveRoom(plan: Plan, scene: Layout, id: number, room: Room): Pla
   }
   return change
 }
+// Drop the field rather than silently aiming it at a different room. An
+// unspecified analysis room returns to the automatic (largest room) choice.
+export function withoutRoomSettings(settings: Settings, id: number): Settings {
+  const exp = settings.experiments
+  if (!exp) return settings
+  const next = { ...exp }
+  for (const key of ['fieldRoom', 'checkRoom'] as const) {
+    const room = exp[key] ?? (key === 'fieldRoom' ? 0 : -1)
+    if (room === id) {
+      delete next[key]
+      if (key === 'fieldRoom') next.enabled = next.enabled.filter((key) => key !== 'fields')
+    } else if (room > id) next[key] = room - 1
+  }
+  return { ...settings, experiments: next }
+}
+
 // Compact site ownership and adjacency indices at the same time as the rooms.
 export function removeRoom(plan: Plan, id: number, total: number): Plan {
   const { rooms, links, reindex } = withoutRoom(plan.rooms, plan.links, id)

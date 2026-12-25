@@ -1,14 +1,21 @@
 import { random } from '../solver/seeding.ts'
 import { distance } from '../solver/geometry.ts'
-import { items, type Item } from './catalog.ts'
-import { midpoint, type Space, type Span } from './space.ts'
-import { along, fits, landing, offset, overlap, routes, type Box } from './walkways.ts'
+import { backsToWall, items, type Item } from './catalog.ts'
+import { midpoint, wallThickness, type Space, type Span } from './space.ts'
+import { along, backGap, fits, landing, offset, overlap, routes, type Box } from './walkways.ts'
 
 export { items, maxItems, suggested, type Item } from './catalog.ts'
 
 export type Placement = Box & { item: Item }
 type Candidate = Placement & { quality: number }
 type Layout = { pieces: (Placement | null)[]; score: number }
+
+// Catch the last few centimetres of a drag or keyboard nudge. All placement
+// checks run on the snapped footprint, not on the pointer's original position.
+export function snapBack(space: Space, piece: Placement): Placement {
+  const gap = backGap(space, piece)
+  return gap <= 0.035 ? { ...piece, center: offset(piece, 0, -gap) } : piece
+}
 
 // Prefer room for an occupant, an open cabinet or a pulled-out chair. These
 // zones can share floor space; unlike a footprint they are not hard obstacles.
@@ -28,7 +35,8 @@ const workingDepth: Partial<Record<Item, number>> = {
 function workZone(p: Placement): Box | undefined {
   const depth = workingDepth[p.item]
   if (!depth) return
-  return { ...p, center: offset(p, 0, (Math.sign(depth) * p.h + depth) / 2), h: Math.abs(depth) }
+  const { w, cos, sin } = p
+  return { w, cos, sin, center: offset(p, 0, (Math.sign(depth) * p.h + depth) / 2), h: Math.abs(depth) }
 }
 
 // Generate useful relative positions rather than relying on a grid to happen
@@ -152,9 +160,10 @@ export function furnish(
       // Favor daylight for desks and solid walls for tall storage.
       const tall = item === 'wardrobe' || item === 'shelf' || item === 'fridge'
       const bonus = exterior && frame.w > 1.9 ? (item === 'desk' ? 0.8 : tall ? -0.7 : 0) : 0
+      const back = backsToWall(item) ? wallThickness(exterior) / 2 : gap
       for (const t of [0, -1, 1, -0.5, 0.5]) {
         add(
-          { ...frame, center: offset(frame, t * end, h / 2 + gap) },
+          { ...frame, center: offset(frame, t * end, h / 2 + back) },
           (central ? 0.15 : 1.3) + bonus - 0.1 * Math.abs(t),
         )
       }

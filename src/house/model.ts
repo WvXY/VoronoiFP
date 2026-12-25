@@ -3,7 +3,7 @@ import type { Placement } from '../layout/furniture.ts'
 import { alongBay, bayPath, facadeBays, partitionBays } from '../layout/bays.ts'
 import { curvedWindow } from '../layout/windows.ts'
 import { displayedOpenings } from '../layout/doorSeed.ts'
-import { facades, midpoint, roomSpace, type Span } from '../layout/space.ts'
+import { facades, midpoint, roomSpace, wallThickness, type Span } from '../layout/space.ts'
 import { offset, type Box } from '../layout/walkways.ts'
 import { bounds, distance, inside, type Point } from '../solver/geometry.ts'
 import type { Plan } from '../solver/model.ts'
@@ -79,7 +79,7 @@ export function buildHouse(source: Source, variant = 0, surroundings = false) {
       glazing?.width ??
       (exterior && !pass && !span.path && w > 1.9 ? Math.min(style.maxWindow, w * style.glazing) : 0)
     const at = saved?.at ?? glazing?.at ?? midpoint(span)
-    const h = exterior ? 0.2 : 0.13
+    const h = wallThickness(exterior)
     const cos = (b.x - a.x) / w,
       sin = (b.y - a.y) / w
     const shift = alongBay(span, at) - w / 2

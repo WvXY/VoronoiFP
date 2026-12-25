@@ -1,9 +1,12 @@
-import { defaultSmoothness, type Diagram, type Plan, type Settings } from './optimize.ts'
+import { enabled } from './experiments.ts'
+import { clamp } from './geometry.ts'
+import { defaultSmoothness, departmentDoorWidth, type Diagram, type Plan, type Settings } from './optimize.ts'
 import { fit } from './finishing/fit.ts'
 import { simplify, trace, type Graph } from './finishing/graph.ts'
 import { fitMixed } from './finishing/mixed.ts'
 import { fitNearest, fitSquare } from './finishing/nearest.ts'
 import { fitOrthogonal } from './finishing/orthogonal.ts'
+import { refine } from './finishing/refine.ts'
 import type { Finish } from './finishing/types.ts'
 
 export { contains, roomAt } from './finishing/selection.ts'
@@ -12,7 +15,7 @@ export type { Edge, Finish, Layout, Wall } from './finishing/types.ts'
 export function straighten(
   plan: Plan,
   raw: Diagram,
-  settings: Pick<Settings, 'wallStyle' | 'wallSmoothness'> = {},
+  settings: Pick<Settings, 'wallStyle' | 'wallSmoothness' | 'experiments'> = {},
 ): Finish | null {
   const graph = trace(plan, raw)
   if (settings.wallStyle === 'angled' || settings.wallStyle === 'curved') {
@@ -25,7 +28,12 @@ export function straighten(
       const strength = level / 100
       const walls = simplify(graph, tolerance * strength)
       const result = fit(graph, walls, plan, raw, -1, curved ? strength : 0)
-      if (result) return result
+      if (!result) continue
+      if (!curved || !enabled(settings.experiments, 'curvature')) return result
+      const door = plan.buildingType === 'departmentStore' ? departmentDoorWidth : 1
+      const steps = clamp(Math.round(settings.experiments?.curveSteps ?? 20), 1, 60)
+      const budget = clamp(settings.experiments?.curveBudget ?? 80, 5, 100) / 100
+      return refine(plan, raw, result, door, budget, steps).after.fit
     }
     return null
   }

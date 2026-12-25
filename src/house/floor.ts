@@ -6,6 +6,19 @@ import { defaultInterior, interiors, type Interior } from './interiors.ts'
 import { cell, inset, repeat, span, surface } from './materials.ts'
 import { paintSite } from './site.ts'
 
+// The floor painter and GLB exporter both need the interior of the cell,
+// without the filtering gutters used by the viewer's atlas sampler.
+export function materialTile(materials: HTMLCanvasElement, id: number) {
+  const tile = document.createElement('canvas')
+  tile.width = tile.height = span
+  const ctx = tile.getContext('2d')
+  if (!ctx) throw new Error('Cannot create a material canvas.')
+  const x = (id % 4) * cell + inset,
+    y = Math.floor(id / 4) * cell + inset
+  ctx.drawImage(materials, x, y, span, span, 0, 0, span, span)
+  return tile
+}
+
 // Bake plan fills and soft contact shadows once per model change, not per frame.
 // The drawing's even-odd room paths also cover split rooms and interior holes.
 export function floorTexture(
@@ -46,24 +59,9 @@ export function floorTexture(
   // Crop once per floor, not once per room. Matrix units are real metres.
   function pattern(id: number, metres: number, fallback: string) {
     if (!materials) return fallback
-    const tile = document.createElement('canvas')
-    tile.width = tile.height = span
-    tile
-      .getContext('2d')!
-      .drawImage(
-        materials,
-        (id % 4) * cell + inset,
-        Math.floor(id / 4) * cell + inset,
-        span,
-        span,
-        0,
-        0,
-        span,
-        span,
-      )
-    const fill = c.createPattern(tile, 'repeat')
+    const fill = c.createPattern(materialTile(materials, id), 'repeat')
     const factor = metres / span
-    fill?.setTransform({ a: factor, d: factor })
+    fill?.setTransform({ a: factor, b: 0, c: 0, d: factor, e: 0, f: 0 })
     return fill ?? fallback
   }
   const tileFill = pattern(surface.paving, wood ? 2.15 : 3.6, '#dde0db')

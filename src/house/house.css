@@ -133,7 +133,7 @@
 .building-view:has(.house-sky) #house-hint {
   color: var(--toolbar-text);
 }
-.building-view[data-look='blueprint'] #house-hint {
+.building-view:is([data-look='blueprint'], [data-look='night']) #house-hint {
   color: #c8e5ff;
 }
 .house-stage {
@@ -154,7 +154,13 @@
 }
 .building-view[data-look='golden'] .house-sky {
   opacity: 0.78;
-  filter: sepia(0.72) saturate(1.35) hue-rotate(-22deg);
+}
+.lamp-toggle[aria-pressed='true']:enabled {
+  color: var(--accent-text);
+  background: var(--accent-soft);
+}
+.lamp-toggle[aria-pressed='true']:enabled svg {
+  fill: #ffc45580;
 }
 .site-toggle[aria-pressed='true'] {
   color: var(--active-text);
@@ -288,6 +294,49 @@
   background: var(--active-soft);
   color: var(--active-text);
 }
+.house-actions .house-export-open {
+  border: var(--line);
+  background: var(--control);
+}
+.house-actions .house-export-open:hover {
+  background: var(--hover);
+}
+.house-export .house-modes button {
+  flex: 1;
+  padding-inline: 6px;
+}
+.house-export .include-site {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  cursor: pointer;
+}
+.house-export .render-settings {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 14px;
+}
+.house-export select {
+  border: var(--line);
+  border-radius: 7px;
+  color: var(--toolbar-text);
+  cursor: pointer;
+}
+.house-export .primary {
+  height: 40px;
+  color: var(--on-accent, white);
+}
+.house-export [role='alert'] {
+  color: var(--danger, #bf4231);
+}
+@media (max-width: 1250px) {
+  .house-header {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+  .house-actions button:not(.house-export-open) span {
+    display: none;
+  }
+}
 @media (max-width: 875px) {
   .house-actions button span {
     display: none;
@@ -347,7 +396,7 @@
     padding-inline: 7px;
   }
 }
-@media (max-width: 560px) {
+@media (max-width: 600px) {
   .house-header {
     grid-template-columns: 1fr auto;
   }
@@ -415,8 +464,8 @@
     max-width: 142px;
   }
 }
-@media (max-width: 410px) {
-  .house-modes svg {
+@media (max-width: 480px) {
+  .house-header .house-modes svg {
     display: none;
   }
   .house-modes button {
@@ -425,6 +474,18 @@
   .house-actions button,
   .house-modes button {
     padding-inline: 5px;
+  }
+  .house-actions .render-choice select {
+    max-width: 110px;
+  }
+}
+@media (max-width: 380px) {
+  .house-actions .render-choice i {
+    display: none;
+  }
+  .house-actions .render-choice select {
+    padding-left: 4px;
+    max-width: 85px;
   }
 }
 @media (max-height: 480px) {

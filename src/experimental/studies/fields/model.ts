@@ -1,16 +1,13 @@
 import { siteAt } from '../../../solver/sites.ts'
 import { areaError, contactThreshold } from '../../../solver/metrics.ts'
-import { distance, type Point } from '../../../solver/geometry.ts'
+import { distance } from '../../../solver/geometry.ts'
 import { constrain, type Plan, type Settings } from '../../../solver/optimize.ts'
 import type { Layout } from '../../../solver/straighten.ts'
 import { finishedLayout } from '../../search.ts'
 import { facades, midpoint, type Span } from '../../../layout/space.ts'
+import { force, type Mark } from '../../../solver/steering.ts'
 
-export type Mark = { room: number; at: Point; strength: number; site?: number } & (
-  | { kind: 'Attract' | 'Repel' }
-  | { kind: 'Arrow'; tip: Point }
-)
-export { siteAt }
+export { siteAt, type Mark }
 
 // Department Hall has no separate service room. Use the entrance-facing café
 // site as a service proxy, keeping its original index throughout relaxation.
@@ -26,18 +23,6 @@ export function cafeTest(plan: Plan, scene: Layout, entrance?: Span): Mark[] {
     { room, at: midpoint(facade), kind: 'Attract', strength: 0.7 },
     { room, at, site, kind: 'Repel', strength: 1.3 },
   ]
-}
-
-function force(p: Point, mark: Mark, span: number) {
-  const { kind, at, strength } = mark
-  const end = kind === 'Arrow' ? mark.tip : at
-  const start = kind === 'Arrow' ? at : p
-  const d = distance(p, at)
-  // Smooth radial falloff with a half-strength radius of half the plan scale.
-  const gain = strength / (1 + ((2 * d) / span) ** 2)
-  if (kind === 'Repel' && !d) return { x: gain, y: 0 }
-  const k = (kind === 'Repel' ? -gain : gain) / Math.max(distance(start, end), span * 0.12)
-  return { x: (end.x - start.x) * k, y: (end.y - start.y) * k }
 }
 
 // Record the projected sites, not entire finished layouts. Scrubbing only

@@ -13,6 +13,8 @@ import { ProjectActions, ProjectMenu } from './ProjectActions.tsx'
 import { RenamePlan } from './ProjectDialogs.tsx'
 import { Randomize } from './Randomize.tsx'
 import { useWorkspace } from './useWorkspace.ts'
+import { Experiments } from './Experiments.tsx'
+import { toggleExperiment } from '../solver/experiments.ts'
 
 const Doors = lazy(() => import('../doors/index.ts'))
 const Experimental = lazy(() => import('../experimental/Experimental.tsx'))
@@ -76,6 +78,11 @@ export function App() {
               <Experimental
                 {...{ plan, scene, capture }}
                 settings={studio.doc.settings}
+                floorPlan={{
+                  options: studio.doc.settings.experiments,
+                  toggle: (id) =>
+                    studio.setExperiments(toggleExperiment(studio.doc.settings.experiments, id)),
+                }}
                 apply={workspace.apply}
               />
             )}
@@ -133,7 +140,9 @@ function Editor({
           aria-label="Parameters"
           className={'right ' + (panel === 'right' ? 'expanded' : '')}
         >
-          <Parameters studio={studio} />
+          <Parameters studio={studio}>
+            <Experiments studio={studio} />
+          </Parameters>
         </aside>
       </main>
       <MobileBar panel={panel} setPanel={workspace.setPanel} />

@@ -16,6 +16,7 @@ struct Frame {
 @group(0) @binding(3) var sunMap: texture_depth_2d;
 @group(0) @binding(4) var sunFilter: sampler_comparison;
 @group(0) @binding(5) var finishes: texture_2d<f32>;
+@group(0) @binding(6) var lightMap: texture_2d<f32>;
 
 fn tileUV(tile: f32, coord: vec2f) -> vec2f {
   let row = floor(tile * 0.25);
@@ -89,7 +90,7 @@ struct Surface {
   let gx = dpdx(s.uv) * (496.0 / 2048.0);
   let gy = dpdy(s.uv) * (496.0 / 2048.0);
   let glazing = s.opacity > 0.0 && s.opacity < 1.0;
-  var color = vec4f(s.tint.rgb, s.opacity);
+  var color = vec4f(s.tint.rgb, min(1.0, s.opacity));
   if (s.opacity == 0.0) {
     color = textureSampleGrad(floorMap, floorFilter, uv, dx.xy / scene.atlas.z, dy.xy / scene.atlas.z);
   }
@@ -130,6 +131,8 @@ struct Surface {
   var rgb = color.rgb * (0.91 + 0.16 * facing);
   if (mode == 1.0) {
     rgb = color.rgb * mix(vec3f(0.85, 0.71, 0.78), vec3f(1.34, 1.01, 0.67), facing * lit) + vec3f(0.065, 0.025, 0.008);
+  } else if (mode == 4.0) {
+    rgb = color.rgb * vec3f(0.24,0.315,0.48) * (0.84 + 0.28 * facing);
   } else if (mode == 2.0) {
     let plaster = 0.52 + 0.28 * luma + 0.22 * facing;
     rgb = vec3f(1.0, 0.976, 0.94) * plaster;
@@ -155,5 +158,23 @@ struct Surface {
     let seam = abs(fract(s.world.x * 1.65) - 0.5);
     rgb *= 1.0 - 0.17 * (1.0 - smoothstep(0.0, 0.026 + pixel.x, seam));
   }
-  return vec4f(rgb * ambient, color.a);
+  rgb *= ambient;
+  // The four channels sample the same lamp field at successive heights.
+  // Sun shadows do not dim artificial light or the luminous diffusers.
+  let ceiling = scene.horizon.w;
+  if (ceiling > 0.0 && s.world.z <= ceiling + 0.001 && all(uv >= vec2f(0.0)) && all(uv < vec2f(1.0))) {
+    let bands = textureSampleLevel(lightMap, floorFilter, uv, 0.0);
+    let level = clamp(3.0 * s.world.z / ceiling, 0.0, 3.0);
+    let i = min(2u, u32(level));
+    let gain = select(select(0.16, 0.46, mode == 1.0), 1.0, mode == 4.0);
+    let lamp = 1.5 * mix(bands[i], bands[i+1u], level - f32(i));
+    if (s.opacity > 1.0) {
+      rgb = vec3f(1.0, 0.91, 0.68);
+    } else if (glazing && mode == 4.0) {
+      rgb = mix(rgb, vec3f(1.0, 0.69, 0.32), clamp(0.28 + lamp, 0.0, 0.88));
+    } else {
+      rgb += lamp * gain * (color.rgb * vec3f(0.88, 0.61, 0.30) + vec3f(0.10, 0.059, 0.024));
+    }
+  }
+  return vec4f(rgb, color.a);
 }`

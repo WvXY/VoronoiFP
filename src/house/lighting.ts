@@ -22,6 +22,15 @@ export const lighting = {
     horizon: '#ffdbad',
     ground: '#e6c9a9',
   },
+  night: {
+    label: 'Night',
+    id: 4,
+    sun: [0.62, -0.35, 0.68],
+    shadow: 0.22,
+    sky: '#08142c',
+    horizon: '#354666',
+    ground: '#263550',
+  },
   clay: {
     label: 'Clay model',
     id: 2,
@@ -43,6 +52,8 @@ export const lighting = {
 }
 export type Look = keyof typeof lighting
 export const looks = Object.keys(lighting) as Look[]
+export const lampGain = (look: Look) =>
+  look === 'night' ? 1 : look === 'golden' ? 0.46 : look === 'daylight' ? 0.16 : 0
 
 export function rgb(hex: string) {
   const n = parseInt(hex.slice(1), 16)
@@ -57,7 +68,7 @@ export function frameUniforms() {
   function atlas(center: Point, size: number, flatTop: number) {
     data.set([center.x, center.y, size, flatTop], 12)
   }
-  function frame(camera: Camera, aspect: number, look: Look) {
+  function frame(camera: Camera, aspect: number, look: Look, litHeight = 0) {
     const { cosYaw, sinYaw, cosPitch, sinPitch } = viewAxes(camera)
     const f = focal(camera)
     data.set([camera.point.x, camera.point.y, camera.height, lift(camera)])
@@ -70,6 +81,7 @@ export function frameUniforms() {
       data.set([...rgb(env.horizon), 0], 24)
       current = look
     }
+    data[27] = lampGain(look) ? litHeight : 0
     return data
   }
   return { data, atlas, frame }
@@ -77,7 +89,13 @@ export function frameUniforms() {
 
 // Bound the backing store on high-DPI and ultrawide displays, especially
 // with four multisample color/depth samples per pixel.
-export function renderSize(canvas: HTMLCanvasElement, limit: number) {
+export type FrameSize = { width: number; height: number }
+export function renderSize(canvas: HTMLCanvasElement, limit: number, target?: FrameSize) {
+  if (target) {
+    if (Math.max(target.width, target.height) > limit)
+      throw new Error('This device cannot render at that resolution. Choose a smaller size.')
+    return target
+  }
   const w = Math.max(1, canvas.clientWidth),
     h = Math.max(1, canvas.clientHeight)
   const scale = Math.min(

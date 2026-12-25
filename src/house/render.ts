@@ -2,7 +2,8 @@ import type { Point } from '../solver/geometry.ts'
 import { building } from './building.ts'
 import type { Camera } from './camera.ts'
 import { floorTexture } from './floor.ts'
-import type { Look } from './lighting.ts'
+import type { FrameSize, Look } from './lighting.ts'
+import { bakeLights, type LightField } from './lamps.ts'
 import type { Interior } from './interiors.ts'
 import type { Mesh } from './mesh.ts'
 import { environment } from './environment.ts'
@@ -14,9 +15,17 @@ import { webgpu } from './webgpu.ts'
 
 export type Backend = 'WebGPU' | 'WebGL 2' | 'CPU'
 export type Driver = {
-  // A null image means the previous floor atlas is still valid.
-  load: (mesh: Mesh, image: HTMLCanvasElement | null, size: number, center: Point, roofHeight: number) => void
-  draw: (camera: Camera, look: Look) => void
+  // The floor and local illumination depend on the same scene layers.
+  // Null keeps both uploads on camera, pitch and roof-style changes.
+  load: (
+    mesh: Mesh,
+    image: HTMLCanvasElement | null,
+    size: number,
+    center: Point,
+    roofHeight: number,
+    field: LightField | null,
+  ) => void
+  draw: (camera: Camera, look: Look, target?: FrameSize, lights?: boolean) => void
   dispose: () => void
 }
 export type Scene = {
@@ -27,7 +36,10 @@ export type Scene = {
   interior: Interior
   camera: Camera
   look: Look
+  lights?: boolean
 }
+
+export type Capture = (scene: Scene, output: CanvasRenderingContext2D) => void
 
 export function preferredBackend(): Backend {
   return globalThis.isSecureContext !== false && globalThis.navigator?.gpu ? 'WebGPU' : 'WebGL 2'
@@ -62,7 +74,7 @@ export function sceneRenderer(driver: Driver, materials: HTMLCanvasElement | nul
   let previous: Scene | undefined
   let size = 0
   return {
-    draw(scene: Scene) {
+    draw(scene: Scene, target?: FrameSize) {
       const { house, section, furnished, interior, roof, camera, look } = scene
       if (
         !previous ||
@@ -86,10 +98,18 @@ export function sceneRenderer(driver: Driver, materials: HTMLCanvasElement | nul
           ? floorTexture(house, section === 'Walk' ? 'Roof' : section, furnished, interior, materials)
           : null
         if (atlas) size = atlas.size
-        driver.load(mesh, atlas?.image ?? null, size, house.center, roof === 'Flat' ? house.roof.flatTop : -1)
+        const field = repaint ? bakeLights(mesh.lights, house, size) : null
+        driver.load(
+          mesh,
+          atlas?.image ?? null,
+          size,
+          house.center,
+          roof === 'Flat' ? house.roof.flatTop : -1,
+          field,
+        )
         previous = scene
       }
-      driver.draw(camera, look)
+      driver.draw(camera, look, target, scene.lights)
     },
     dispose: driver.dispose,
   }

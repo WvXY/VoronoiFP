@@ -9,21 +9,31 @@ import { Preview } from './layouts/Preview.tsx'
 import { useLayoutSearch } from './layouts/useLayoutSearch.ts'
 import { useLayoutViews } from './layouts/useLayoutViews.ts'
 import { Studies } from './studies/Studies.tsx'
+import type { FloorPlanLink } from './studies/host/Navigation.tsx'
 import './experimental.css'
 
 export default function Experimental({
-  plan,
-  scene,
-  settings,
+  plan: initialPlan,
+  scene: initialScene,
+  settings: initialSettings,
+  floorPlan,
   capture,
   apply,
 }: {
   plan: Plan
   scene: Layout
   settings: Settings
+  floorPlan?: FloorPlanLink
   capture: Ref<() => Source>
   apply: (p: Plan) => void
 }) {
+  // Changing a project switch must not replace the temporary study preview
+  // or apply the production solver a second time inside a comparison.
+  const [{ plan, scene, settings }] = useState(() => ({
+    plan: initialPlan,
+    scene: initialScene,
+    settings: { ...initialSettings, experiments: undefined },
+  }))
   const [room, select] = useState(0)
   const layouts = useLayoutViews(plan, scene, settings)
   const { view, views, brief, setBrief } = layouts
@@ -32,6 +42,7 @@ export default function Experimental({
 
   return (
     <Studies
+      floorPlan={floorPlan}
       view={view}
       editLayout={layouts.edit}
       alternatives={views}

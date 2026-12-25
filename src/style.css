@@ -9,4 +9,5 @@
 @import './styles/dialogs.css';
 @import './styles/responsive.css';
 @import './app/saved-plans.css';
+@import './app/experiments.css';
 @import './newPlan/setup.css';

@@ -1,5 +1,6 @@
 import { area, distance, project, validOutline, type Point } from '../solver/geometry.ts'
 import { limits, settingsIssue } from '../solver/limits.ts'
+import { experimentRanges, isExperiment, type NumericExperimentKey } from '../solver/experiments.ts'
 import { maxDoorWidth, type Plan, type Room, type Settings } from '../solver/model.ts'
 import { siteAt } from '../solver/sites.ts'
 import { icons } from '../presets/rooms.ts'
@@ -80,6 +81,14 @@ export function validPlan(value: unknown): value is Plan {
     )
   )
     return false
+  const weights = value.powerWeights
+  if (
+    weights !== undefined &&
+    (!Array.isArray(weights) ||
+      weights.length !== rooms.length ||
+      !weights.every((w) => Number.isFinite(w) && Math.abs(w) <= 8 * limits.maxCoordinate ** 2))
+  )
+    return false
   const layout = value.doorLayout
   if (
     layout !== undefined &&
@@ -96,8 +105,28 @@ export function validPlan(value: unknown): value is Plan {
   return validSites(outline, xy)
 }
 
-function validSettings(value: unknown): value is Settings {
+function validExperiments(value: unknown, rooms: number) {
+  if (
+    !record(value) ||
+    !Array.isArray(value.enabled) ||
+    !value.enabled.every((id) => typeof id === 'string' && isExperiment(id)) ||
+    new Set(value.enabled).size !== value.enabled.length
+  )
+    return false
+  return Object.entries(value).every(([key, n]) => {
+    if (key === 'enabled') return true
+    if (key === 'fieldMode') return n === 'Attract' || n === 'Repel'
+    if (typeof n !== 'number' || !Number.isFinite(n)) return false
+    if (key === 'fieldRoom' || key === 'checkRoom') return Number.isInteger(n) && n >= 0 && n < rooms
+    if (!Object.hasOwn(experimentRanges, key)) return false
+    const [min, max, step] = experimentRanges[key as NumericExperimentKey]
+    return n >= min && n <= max && (step < 1 || Number.isInteger(n))
+  })
+}
+
+function validSettings(value: unknown, rooms: number): value is Settings {
   if (!record(value) || settingsIssue(value)) return false
+  if (value.experiments !== undefined && !validExperiments(value.experiments, rooms)) return false
   const { mergeSites, mergeDistance, wallMode, wallStyle, wallSmoothness } = value
   if (mergeSites !== undefined && typeof mergeSites !== 'boolean') return false
   if (
@@ -134,7 +163,7 @@ export function readPlan(text: string): SavedPlan {
   if (
     !record(data) ||
     !validPlan(data.plan) ||
-    !validSettings(data.settings) ||
+    !validSettings(data.settings, data.plan.rooms.length) ||
     (data.finished !== undefined && typeof data.finished !== 'boolean')
   ) {
     throw new Error('Invalid VoronoiFP project. Choose a project JSON exported from this editor.')

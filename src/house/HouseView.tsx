@@ -1,9 +1,12 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import {
   Box,
+  Download,
   Footprints,
   House as Roof,
   Layers,
+  Lightbulb,
+  LightbulbOff,
   Minus,
   Orbit,
   Plus,
@@ -16,8 +19,11 @@ import {
 import { buildings } from '../presets/buildings.ts'
 import type { Source } from './model.ts'
 import { Sky } from './Sky.tsx'
+import { hasPanorama } from './backdrop.ts'
+import { ExportDialog } from './ExportDialog.tsx'
+import type { Capture, Scene } from './render.ts'
 import { defaultInterior, interiorNames, interiors, type Interior } from './interiors.ts'
-import { lighting, looks, type Look } from './lighting.ts'
+import { lampGain, lighting, looks, type Look } from './lighting.ts'
 import { pitches, roofLabels, type Pitch, type RoofChoice } from './roof.ts'
 import { useHouseView } from './useHouseView.ts'
 import { Viewport } from './Viewport.tsx'
@@ -56,13 +62,26 @@ export default function BuildingView({ source, back }: { source: Source; back: (
   useLayoutEffect(() => {
     workspace.current?.querySelector<HTMLCanvasElement>('canvas.house-canvas')?.focus()
   }, [])
+  const capture = useRef<Capture | null>(null)
+  const [exporting, setExporting] = useState(false)
   const [look, chooseLook] = useState<Look>('daylight')
+  const [lights, switchLights] = useState(true)
   const [interior, chooseInterior] = useState<Interior>(defaultInterior)
   const { sky, horizon, ground } = lighting[look]
   const view = useHouseView(source)
   const { house, section, roof, furnished, walk, walking } = view
   const { camera } = view.cameraProps
-  const panorama = view.surroundings && (look === 'daylight' || look === 'golden')
+  const scene: Scene = {
+    house,
+    section: walking ? 'Walk' : section,
+    roof,
+    furnished,
+    interior,
+    camera,
+    look,
+    lights,
+  }
+  const panorama = view.surroundings && hasPanorama(look)
   const furnitureChoice = furnished && house.pieces.length > 0 && (
     <FurnitureStyle
       value={interior}
@@ -79,6 +98,7 @@ export default function BuildingView({ source, back }: { source: Source; back: (
       aria-label="3D building"
       data-look={look}
       onKeyDown={(e) => {
+        if (exporting) return
         if (e.key === 'Escape') {
           if (walking) walk.exit()
           else back()
@@ -138,6 +158,22 @@ export default function BuildingView({ source, back }: { source: Source; back: (
             </select>
           </label>
           <button
+            className="lamp-toggle"
+            aria-label="Building lights"
+            title={
+              lampGain(look)
+                ? lights
+                  ? 'Turn off building lights'
+                  : 'Turn on building lights'
+                : 'Lighting is visible in Daylight, Golden hour and Night'
+            }
+            aria-pressed={lights}
+            disabled={!lampGain(look)}
+            onClick={() => switchLights((on) => !on)}
+          >
+            {lights ? <Lightbulb /> : <LightbulbOff />}
+          </button>
+          <button
             className="site-toggle"
             onClick={view.toggleSurroundings}
             title="Show surroundings"
@@ -150,19 +186,24 @@ export default function BuildingView({ source, back }: { source: Source; back: (
             <RotateCcw />
             <span>Reset view</span>
           </button>
+          <button
+            className="house-export-open"
+            aria-haspopup="dialog"
+            aria-label="Export 3D model or render image"
+            title="Export 3D model or render image"
+            onClick={() => {
+              walk.stop()
+              setExporting(true)
+            }}
+          >
+            <Download />
+            <span>Export &amp; render</span>
+          </button>
         </div>
       </header>
       <section className="house-stage" style={{ background: `linear-gradient(${sky}, ${horizon} 54%)` }}>
-        <Viewport
-          look={look}
-          interior={interior}
-          house={house}
-          section={walking ? 'Walk' : section}
-          roof={roof}
-          furnished={furnished}
-          {...view.cameraProps}
-        />
-        {panorama && <Sky camera={camera} aspect={view.aspect} />}
+        <Viewport {...scene} {...view.cameraProps} capture={capture} />
+        {panorama && <Sky camera={camera} aspect={view.aspect} golden={look === 'golden'} />}
         {walking ? (
           <WalkControls house={house} walk={walk} />
         ) : (
@@ -267,6 +308,14 @@ export default function BuildingView({ source, back }: { source: Source; back: (
           )}
         </p>
       </footer>
+      {exporting && (
+        <ExportDialog
+          scene={scene}
+          aspect={view.aspect}
+          capture={capture}
+          close={() => setExporting(false)}
+        />
+      )}
     </main>
   )
 }

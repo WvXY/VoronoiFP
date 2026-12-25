@@ -1,4 +1,5 @@
 import { bounds, distance, type Point } from '../../../solver/geometry.ts'
+import { snapBack } from '../../../layout/furniture.ts'
 import { facades, midpoint, roomSpace } from '../../../layout/space.ts'
 import { fits, landing, overlap, routes, type Box } from '../../../layout/walkways.ts'
 import type { Fixture, Network, StudyProps } from '../types.ts'
@@ -39,9 +40,9 @@ export function samples(network: Network, count = 24) {
 
 export function place(s: StudyProps, fixture: Fixture, center: Point, eye?: Point): Box | string {
   const { plan, scene, brief, env, fixtures, report } = s
-  const { cos, sin, w, h, room, id } = fixture
-  const box = { cos, sin, w, h, center }
+  const { cos, sin, w, h, room, id, item } = fixture
   const space = roomSpace(plan, scene, room, facades(plan, scene)[room])
+  const box = snapBack(space, { cos, sin, w, h, center, item })
   if (!fits(space, box, brief.clearance))
     return `Stay inside ${plan.rooms[room].name} with ${brief.clearance} m clearance.`
   const others = fixtures.filter((f) => f.id !== id)

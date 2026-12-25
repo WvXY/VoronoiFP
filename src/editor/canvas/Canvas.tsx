@@ -1,5 +1,6 @@
 import { ArrowRight, Box, DoorOpen } from 'lucide-react'
 import { Drawing } from '../../shared/drawing/Drawing.tsx'
+import { projectMark } from '../../solver/steering.ts'
 import type { Studio } from '../../useStudio.ts'
 import { Toolbar, ViewportControls } from './Controls.tsx'
 import { Transport } from './Transport.tsx'
@@ -29,6 +30,7 @@ export function Canvas({
   fitKey: number
 }) {
   const { plan, scene } = s
+  const mark = projectMark(plan, s.doc.settings)
   const { camera, corner, tool, view, showLayers, cursor, toolbar, handlers } = useCanvasInput(
     s,
     select,
@@ -73,6 +75,22 @@ export function Canvas({
             highlight={highlight}
             selected={selected}
           />
+          {mark && (
+            <g
+              data-editor-only=""
+              transform={`translate(${mark.at.x} ${mark.at.y}) scale(${1 / scale})`}
+              fill={mark.kind === 'Attract' ? '#007464' : '#b13929'}
+              stroke="white"
+              strokeWidth="1.7"
+            >
+              <title>
+                {mark.kind} · {plan.rooms[mark.room].name}
+              </title>
+              <circle r="14" opacity=".23" stroke="none" />
+              <circle r="8" />
+              <path d={mark.kind === 'Attract' ? 'M-4 0H4M0 -4V4' : 'M-4 0H4'} />
+            </g>
+          )}
           {tool === 'outline' &&
             plan.outline.map((p, i) => (
               <g key={i} transform={`translate(${p.x} ${p.y}) scale(${1 / scale})`}>

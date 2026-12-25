@@ -25,6 +25,27 @@ export const items = {
   bench: { name: 'Waiting bench', w: 1.8, h: 0.62 },
 }
 export type Item = keyof typeof items
+
+// These pieces are used from the front. Loose chairs need pull-out space;
+// islands, tables, service counters and display racks need access behind.
+const wallBacks = new Set<Item>([
+  'shelf',
+  'wardrobe',
+  'sofa',
+  'armchair',
+  'bench',
+  'bed',
+  'nightstand',
+  'desk',
+  'counter',
+  'fridge',
+  'washer',
+  'bath',
+  'sink',
+  'toilet',
+])
+export const backsToWall = (item: Item) => wallBacks.has(item)
+
 export const maxItems = 8
 const sets: Record<string, Item[]> = {
   bed: ['bed', 'nightstand', 'nightstand', 'wardrobe'],

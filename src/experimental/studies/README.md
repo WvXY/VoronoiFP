@@ -1,6 +1,6 @@
 # Editing Experimental → Studies
 
-Each study owns its metadata, panel, calculations and tests. The editor and project format do not depend on any study. See the [roadmap](../../../ROADMAP.md) for examples and the [architecture guide](../../../ARCHITECTURE.md) for the wider application.
+Each study owns its metadata, panel, calculations and tests. Study panels remain optional. The built-in **Floor plan** switches are separate from these browser visibility settings. They are saved per project. The numerical solver never imports a study panel. For a new project integration, declare the ID in the [experiment settings](../../solver/experiments.ts) and add its explanation and controls at the [app boundary](../../app/Experiments.tsx). For analysis-only features, put the measurement in the study’s own `live.ts` using the [worker contract](../live/checks.ts). A panel without a project integration remains available in Studies. See the [roadmap](../../../ROADMAP.md) for examples and the [architecture guide](../../../ARCHITECTURE.md) for the wider application.
 
 ## Hide, edit or remove
 

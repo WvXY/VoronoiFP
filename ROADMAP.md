@@ -6,6 +6,8 @@ The original 11 **first experiments** and a whole-plan power diagram study are a
 
 ## Try, edit or remove
 
+- To try a feature on the actual solver, turn on **Floor plan** in a study or open [Floor plan → Parameters → Experiments](README.md#try-experiments-in-floor-plan). These per-project switches are off by default. Analysis checks measure sampled frames; only controls labeled **Optimization & finish** affect the run or the fitted walls.
+
 - Start in [Layouts](README.md#experimental-workspace-not-part-of-the-2024-paper). Drag rooms, partitions, sites or furniture. Use **Customize → Use settings → Optimize** for an animated run. Scrub to an intermediate frame and choose **Use frame as draft** to branch from it.
 - Choose a preview and open **Studies**. Click the study map to interact, drag to pan, and use **Edit layout** to change its input. Spatial fields, Curve optimization and Design evolution have step controls. Analysis overlays are not additional optimizer terms.
 - Choose the **3D** tab from Floor plan, Doors or a Layouts preview to [walk through the model](README.md#explore-in-3d). Try changing the furniture or entrance in Layouts and reopening the walkthrough. Study-only overlays are not part of the model.

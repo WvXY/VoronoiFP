@@ -1,5 +1,6 @@
 import type { Camera } from './camera.ts'
-import { frameUniforms, lighting, renderSize, type Look } from './lighting.ts'
+import { lightSize, type LightField } from './lamps.ts'
+import { frameUniforms, lighting, renderSize, type FrameSize, type Look } from './lighting.ts'
 import { positionFloats, vertexFloats, type Mesh } from './mesh.ts'
 import { pack, stride, uvOffset } from './upload.ts'
 import { shader } from './shader.ts'
@@ -33,6 +34,7 @@ async function pipelines(device: GPUDevice, format: GPUTextureFormat) {
       { binding: 3, visibility: fragment, texture: { sampleType: 'depth' } },
       { binding: 4, visibility: fragment, sampler: { type: 'comparison' } },
       { binding: 5, visibility: fragment, texture: {} },
+      { binding: 6, visibility: fragment, texture: {} },
     ],
   })
   const shared = device.createPipelineLayout({ bindGroupLayouts: [layout] })
@@ -135,6 +137,12 @@ function sceneRenderer(
     size: cameraData.data.byteLength,
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
   })
+  const lightMap = device.createTexture({
+    size: [lightSize, lightSize],
+    format: 'rgba8unorm',
+    usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
+  })
+  let ceiling = 0
   const render = GPUTextureUsage.RENDER_ATTACHMENT
   const shadow = device
     .createTexture({
@@ -173,7 +181,15 @@ function sceneRenderer(
     size: number,
     center: Point,
     roofHeight: number,
+    field: LightField | null,
   ) {
+    if (field) {
+      ceiling = field.ceiling
+      device.queue.writeTexture({ texture: lightMap }, field.pixels, { bytesPerRow: 4 * lightSize }, [
+        lightSize,
+        lightSize,
+      ])
+    }
     const upload = pack(mesh, !!finishes)
     opaque = upload.opaque
     panes = upload.panes
@@ -210,6 +226,7 @@ function sceneRenderer(
           { binding: 3, resource: shadow },
           { binding: 4, resource: sunFilter },
           { binding: 5, resource: surfaces },
+          { binding: 6, resource: lightMap.createView() },
         ],
       })
     }
@@ -245,8 +262,8 @@ function sceneRenderer(
     device.queue.submit([commands.finish()])
   }
 
-  function draw(camera: Camera, look: Look) {
-    const { width, height } = renderSize(canvas, device.limits.maxTextureDimension2D)
+  function draw(camera: Camera, look: Look, target?: FrameSize, lights = true) {
+    const { width, height } = renderSize(canvas, device.limits.maxTextureDimension2D, target)
     if (!color || color.width !== width || color.height !== height) {
       color?.destroy()
       depth?.destroy()
@@ -258,7 +275,7 @@ function sceneRenderer(
       colorView = color.createView()
       depthView = depth.createView()
     }
-    device.queue.writeBuffer(uniform, 0, cameraData.frame(camera, width / height, look))
+    device.queue.writeBuffer(uniform, 0, cameraData.frame(camera, width / height, look, lights ? ceiling : 0))
     const commands = device.createCommandEncoder()
     // Navigation does not change the light-space depth map. Never redraw it
     // for movement, camera reset, zoom, or canvas resizing.

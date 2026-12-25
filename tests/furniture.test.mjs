@@ -6,7 +6,7 @@ import { defaults, evaluate, planAt } from '../src/solver/optimize.ts'
 import { readPlan } from '../src/files.ts'
 import { facades, roomSpace } from '../src/experimental/space.ts'
 import { furnish, suggested, maxItems } from '../src/experimental/furniture.ts'
-import { fits, offset, overlap, landing, routes } from '../src/experimental/walkways.ts'
+import { backGap, fits, offset, overlap, landing, routes } from '../src/experimental/walkways.ts'
 import { assess, defaultBrief } from '../src/experimental/checks.ts'
 import { finishedLayout } from '../src/experimental/search.ts'
 
@@ -37,6 +37,37 @@ test('suggestions reflect room name, available area and type, without sharing mu
   assert.equal(suggested({ ...room, target: 18 }).length, 4)
   assert.deepEqual(suggested({ ...room, name: 'Entry' }), [])
   assert.deepEqual(suggested({ ...room, name: 'Retail', target: 220 }), Array(maxItems).fill('display'))
+})
+
+test('wall-backed furniture sits against interior and exterior faces, including rotated rooms', () => {
+  for (const angle of [0, Math.PI / 7]) {
+    const { space } = suite(5, angle)
+    for (const item of ['shelf', 'sofa', 'wardrobe', 'desk', 'bench', 'counter']) {
+      const [piece] = furnish(space, [item], [], 1, 0.35, 0.75).pieces
+      assert.ok(Math.abs(backGap(space, piece)) < 1e-7, item)
+      assert.ok(fits(space, piece, 0.35))
+      assert.ok(!fits(space, { ...piece, center: offset(piece, 0, -0.001) }, 0.35), 'inside wall')
+      if (!angle && item === 'shelf')
+        assert.ok(Math.abs(offset(piece, 0, -piece.h / 2).x - (6 - 0.065)) < 1e-7)
+      if (!angle && item === 'sofa') assert.ok(Math.abs(offset(piece, 0, -piece.h / 2).y - 0.1) < 1e-7)
+    }
+  }
+})
+
+test('only an aligned back receives the wall exception, never a side, front, freestanding item or another piece', () => {
+  const { space } = suite()
+  const sofa = { item: 'sofa', center: { x: 3, y: 0.55 }, cos: 1, sin: 0, w: 2.1, h: 0.9 }
+  assert.ok(fits(space, sofa, 0.35))
+  assert.ok(!fits(space, { ...sofa, cos: -1 }, 0.35))
+  assert.ok(!fits(space, { ...sofa, center: { x: 1.39, y: 0.55 } }, 0.35))
+  assert.ok(!fits(space, { ...sofa, cos: Math.cos(0.03), sin: Math.sin(0.03) }, 0.35))
+  for (const item of ['chair', 'coffee', 'utensils', 'cooking', 'display'])
+    assert.ok(!fits(space, { ...sofa, item }, 0.35), item)
+  const other = { ...sofa, center: offset(sofa, 0, sofa.h + 0.1) }
+  assert.ok(overlap(sofa, other, 0.35))
+  const { space: shallow } = suite(1.35)
+  assert.ok(fits(shallow, sofa, 0.35))
+  assert.ok(!fits(shallow, sofa, 0.36))
 })
 
 test('the bed follows an oblique wall with nightstands at both sides of its headboard', () => {
