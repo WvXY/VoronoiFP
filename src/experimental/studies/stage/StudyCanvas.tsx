@@ -43,7 +43,8 @@ export function StudyCanvas(props: CanvasProps) {
     const { x, y } = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse())
     if (onPoint) onPoint({ x, y }, reference)
     else if (roomPicker) {
-      const id = roomAt(plan, reference && comparison ? comparison.scene : scene, { x, y })
+      const other = reference ? comparison : undefined
+      const id = roomAt(other?.plan ?? plan, other?.scene ?? scene, { x, y })
       if (id >= 0 && data.plan.rooms[id]) data.selectRoom(id)
     }
   }
@@ -66,6 +67,7 @@ export function StudyCanvas(props: CanvasProps) {
       >
         <Layers
           {...props}
+          plan={other?.plan ?? plan}
           scene={other?.scene ?? scene}
           overlay={other ? other.overlay : props.overlay}
           labels={labels}

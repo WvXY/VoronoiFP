@@ -59,6 +59,8 @@ The last two measures answer different questions. Visitor simulation counts time
 - [x] **P10 · Hierarchical Voronoi layouts** — Solve the building, departments and individual display zones at different scales, passing area and doorway constraints between levels. **First test:** subdivide one department while preserving its entrances and neighboring zones. Compare solve time and constraint violations with a flat layout. [Open Nested layouts source](src/experimental/studies/hierarchy/index.tsx)
 - [x] **P11 · Transformable layouts** — Optimize several uses of the same space with movable furniture and partitions. **First test:** switch a classroom into an event venue while keeping fixed infrastructure and access routes. Count moved items and total movement distance. [Open Change of use source](src/experimental/studies/transform/index.tsx)
 
+- [x] **Multi-floor stair alignment** — Compare two to six layout previews in one coordinate system. A shared U-stair reserves both flights and the half-landing; every upper slab has the same cutout. **First test:** add a third floor, choose another partition layout, and place a wall through the stair on only one level. Find a new position that works for all three. [Open Multi-floor stairs source](src/experimental/studies/floors/index.tsx)
+
 ### Weighted partitions
 
 - [x] **P12 · Power diagrams** — Compare raw Voronoi and power cells at fixed site positions. Adjust room or site weights and use a damped Newton solve to fit target areas. **First test:** on a 10 × 6 m rectangle with sites (2, 3) and (8, 3), a weight difference of 24 m² moves the wall from x = 5 to x = 7, changing 30/30 m² to 42/18 m². [Open Power diagrams source](src/experimental/studies/power/index.tsx)

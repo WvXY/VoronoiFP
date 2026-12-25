@@ -66,7 +66,13 @@ export type StageProps = {
   underlay?: ReactNode
   roomPicker?: boolean
   onPoint?: (point: Point, reference: boolean) => void
-  comparison?: { scene: StudyGeometry; overlay?: ReactNode; referenceTitle: string; currentTitle: string }
+  comparison?: {
+    plan?: Plan
+    scene: StudyGeometry
+    overlay?: ReactNode
+    referenceTitle: string
+    currentTitle: string
+  }
   // Optionally show an experiment's proposed geometry instead of the source.
   plan?: Plan
   scene?: StudyGeometry
