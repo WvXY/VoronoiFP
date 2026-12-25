@@ -35,8 +35,9 @@ export function building(
     slab(plan.outline, height, height + (roof === 'Flat' ? 0.19 : 0.09), 0x485965)
     if (roof !== 'Flat') gable(model, house.roof, roof)
   }
-  for (const wall of walls) {
-    const { exterior, door, window, w, h } = wall
+  for (const host of walls) {
+    const { exterior, door, window, w, h } = host
+    const wall = host.shift ? part(host, host.shift, 0, w, h) : host
     const plaster = exterior ? 0xfff9eb : 0xfffdf5
     const trim = door ? 0xa66c43 : 0x384e56
     const cap = cut ? 0x596367 : 0xe2dbcc
@@ -46,7 +47,7 @@ export function building(
     }
     // Extend only the ends that meet other walls, not the edges of openings.
     const gap = door || window
-    const extended = { ...wall, w: w + h * 0.86 }
+    const extended = { ...host, w: w + h * 0.86 }
     for (const b of runs(extended, gap)) panel(b, 0, height)
     if (gap) {
       const sill = window ? 0.76 : 0,
@@ -97,11 +98,11 @@ export function building(
       }
     }
     if (exterior && covered && roof !== 'Flat') {
-      block(part(wall, 0, 0, w + 0.2, 0.24), height - 0.055, height + 0.1, 0xede1cb)
+      block(part(host, 0, 0, w + 0.2, 0.24), height - 0.055, height + 0.1, 0xede1cb)
     }
     if (exterior && covered && roof === 'Flat') {
-      block(part(wall, 0, 0, w + 0.36, 0.42), height - 0.065, height + 0.18, 0x40525d)
-      block(part(wall, 0, 0, w + 0.2, 0.18), height + 0.18, height + 0.28, 0x667681)
+      block(part(host, 0, 0, w + 0.36, 0.42), height - 0.065, height + 0.18, 0x40525d)
+      block(part(host, 0, 0, w + 0.2, 0.18), height + 0.18, height + 0.28, 0x667681)
     }
   }
   if (furnished) house.pieces.forEach((piece) => furnish(model, piece))

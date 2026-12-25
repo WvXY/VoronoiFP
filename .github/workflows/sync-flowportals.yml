@@ -1,0 +1,121 @@
+name: Sync FlowPortals
+
+on:
+  schedule:
+    - cron: '23 */4 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: sync-flowportals
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: app
+
+env:
+  UPDATE_BRANCH: automation/flowportals
+
+jobs:
+  validate:
+    if: github.repository == 'WvXY/VoronoiFP' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      publish: ${{ steps.check.outputs.publish }}
+      revision: ${{ steps.sync.outputs.revision }}
+      bundle: ${{ steps.sync.outputs.bundle }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: app
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: WvXY/FlowPortals
+          ref: main
+          path: upstream
+          sparse-checkout: web
+          persist-credentials: false
+      - name: Compare the committed engine and CDT files
+        id: sync
+        run: node scripts/sync-flowportals.mjs ../upstream
+      - name: Skip unchanged or previously proposed updates
+        id: check
+        if: steps.sync.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUNDLE: ${{ steps.sync.outputs.bundle }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == schedule ]]; then
+            previous=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$UPDATE_BRANCH" --base main \
+              --state all --limit 1 --json body --jq '.[0].body')
+            if [[ "$previous" == *"<!-- flowportals:$BUNDLE -->"* ]]; then
+              echo 'Already proposed this bundle. Run manually to retry.'
+              exit 0
+            fi
+          fi
+          echo 'publish=true' >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        if: steps.check.outputs.publish == 'true' || github.event_name == 'workflow_dispatch'
+        with:
+          node-version-file: app/.node-version
+          package-manager-cache: false
+      - name: Test and build the candidate without write permissions
+        if: steps.check.outputs.publish == 'true' || github.event_name == 'workflow_dispatch'
+        run: |
+          npm ci
+          npm test
+          npm run build
+
+  propose:
+    needs: validate
+    if: needs.validate.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      # Never execute upstream code or reuse the test workspace with a write token.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: app
+          ref: main
+          persist-credentials: false
+      - name: Check that the tested base is still current
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: WvXY/FlowPortals
+          ref: ${{ needs.validate.outputs.revision }}
+          path: upstream
+          sparse-checkout: web
+          persist-credentials: false
+      - name: Reproduce the exact tested update
+        id: sync
+        run: node scripts/sync-flowportals.mjs ../upstream
+      - name: Open or refresh the review PR
+        if: steps.sync.outputs.changed == 'true' && steps.sync.outputs.bundle == needs.validate.outputs.bundle
+        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
+        with:
+          path: app
+          base: main
+          branch: ${{ env.UPDATE_BRANCH }}
+          add-paths: |
+            src/doors/flowportals/
+            public/flowportals/
+          commit-message: Sync FlowPortals engine at ${{ needs.validate.outputs.revision }}
+          title: Update the FlowPortals door optimizer
+          body: |
+            Sync the browser engine and CDT assets from [WvXY/FlowPortals](https://github.com/WvXY/FlowPortals/commit/${{ needs.validate.outputs.revision }}).
+
+            [Tests and production build passed](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}) against `${{ github.sha }}`. Review the changes before merging.
+
+            <!-- flowportals:${{ needs.validate.outputs.bundle }} -->

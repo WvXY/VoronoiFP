@@ -54,6 +54,14 @@
     margin-top: 6px;
   }
 }
+@media (max-width: 1320px) {
+  .workspace-switch {
+    gap: 2px;
+  }
+  .workspace-switch > * {
+    padding-inline: 7px;
+  }
+}
 @media (max-width: 1190px) {
   :root {
     --side: 236px;
@@ -73,12 +81,6 @@
   .project svg:first-child {
     display: none;
   }
-  .workspace-switch {
-    gap: 2px;
-  }
-  .workspace-switch > * {
-    padding-inline: 7px;
-  }
   .room-row button:first-child {
     font-size: 13px;
     gap: 7px;
@@ -94,7 +96,7 @@
     font-size: 12px;
   }
 }
-@media (max-width: 1110px) {
+@media (max-width: 1170px) {
   .header .brand span,
   .actions .random span {
     display: none;
@@ -230,6 +232,14 @@
 @media (max-width: 510px) {
   .header:has(.workspace-note) .workspace-caption {
     display: none;
+  }
+}
+@media (max-width: 435px) {
+  .workspace-switch svg {
+    display: none;
+  }
+  .workspace-switch > * {
+    padding-inline: 4px;
   }
 }
 @media (max-width: 410px) {

@@ -1,5 +1,6 @@
 import { assess, defaultBrief, type Brief, type Report } from '../layout/checks.ts'
 import type { Placement } from '../layout/furniture.ts'
+import { resolveDoors } from '../layout/openings.ts'
 import { facades, midpoint, roomSpace, type Span } from '../layout/space.ts'
 import { offset, type Box } from '../layout/walkways.ts'
 import { bounds, distance, inside, type Point } from '../solver/geometry.ts'
@@ -8,7 +9,7 @@ import type { Layout } from '../solver/straighten.ts'
 import { roofProfile } from './roof.ts'
 
 export type Source = { plan: Plan; scene: Layout; brief?: Brief; report?: Report }
-export type Wall = Box & { exterior: boolean; door: number; window: number }
+export type Wall = Box & { exterior: boolean; door: number; window: number; shift?: number }
 export type House = ReturnType<typeof buildHouse>
 export type Section = 'Cutaway' | 'Walls' | 'Roof'
 export const ceiling = 2.85
@@ -22,8 +23,10 @@ export function part(box: Box, x: number, y: number, w: number, h: number): Box 
 // The same solid runs are used for the mesh, shadows and pedestrian collisions.
 export function runs(wall: Wall, gap: number) {
   if (!gap) return [wall]
-  const width = (wall.w - gap) / 2
-  return [-1, 1].map((side) => part(wall, (side * (wall.w + gap)) / 4, 0, width, wall.h))
+  return [-1, 1].flatMap((side) => {
+    const width = (wall.w - gap) / 2 - side * (wall.shift ?? 0)
+    return width > 1e-7 ? [part(wall, (side * (wall.w - width)) / 2, 0, width, wall.h)] : []
+  })
 }
 
 export function clearance(p: Point, boxes: Box[]) {
@@ -38,29 +41,36 @@ export function clearance(p: Point, boxes: Box[]) {
   return Math.sqrt(best)
 }
 
-export function buildHouse({
-  plan,
-  scene,
-  brief = defaultBrief(plan),
-  report = assess(plan, scene, brief),
-}: Source) {
+export function buildHouse(source: Source, variant = 0) {
+  const { plan, scene } = source
+  const placement = !source.brief && !source.report ? resolveDoors(plan, scene) : undefined
+  const brief = { ...(source.brief ?? defaultBrief(plan)) }
+  if (placement) {
+    brief.door = placement.entry.width
+    brief.entry = placement.entry.room
+  }
+  if (variant) brief.rules = brief.rules.map((r) => ({ ...r, variant: r.variant + variant }))
+  const report = !variant && source.report ? source.report : assess(plan, scene, brief, placement)
   const outside = facades(plan, scene)
   const walls: Wall[] = []
   function add(span: Span, exterior: boolean) {
     const { a, b, length: w } = span
     if (w < 1e-7) return
     // Exterior spans are re-split at the same junctions as in the assessment.
-    const pass = report.doors.some(
+    const index = report.doors.findIndex(
       ({ span: d, pass }) => pass && d && distance(a, d.a) < 1e-7 && distance(b, d.b) < 1e-7,
     )
+    const pass = index !== -1
+    const opening = index === 0 ? placement?.entry : placement?.doors[index - 1]
     walls.push({
       center: midpoint(span),
+      shift: opening ? distance(a, opening.at) - w / 2 : 0,
       cos: (b.x - a.x) / w,
       sin: (b.y - a.y) / w,
       w,
       h: exterior ? 0.2 : 0.13,
       exterior,
-      door: pass ? Math.min(w - 0.14, brief.door) : 0,
+      door: opening?.width ?? (pass ? Math.min(w - 0.14, brief.door) : 0),
       window: exterior && !pass && w > 1.9 ? Math.min(3.6, w * 0.61) : 0,
     })
   }

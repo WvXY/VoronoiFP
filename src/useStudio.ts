@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 import { moveHistory, record, type History } from './editor/state/history.ts'
 import {
+  applyDoors,
   createProject,
   currentFrame,
   updateWallFinish,
@@ -9,7 +10,7 @@ import {
 } from './editor/state/project.ts'
 import { initialProject, useAutosave } from './editor/state/useAutosave.ts'
 import { usePlayback } from './editor/state/usePlayback.ts'
-import { defaults, evaluate, type Plan, type Settings } from './solver/optimize.ts'
+import { defaults, evaluate, type DoorLayout, type Plan, type Settings } from './solver/optimize.ts'
 import { straighten, type Layout } from './solver/straighten.ts'
 
 export type { Project }
@@ -68,6 +69,7 @@ export function useStudio() {
       push(createProject(plan, options))
       if (optimize) playback.start()
     },
+    applyDoors: (layout: DoorLayout) => push(applyDoors(doc, layout)),
     rename: (name: string) => push({ ...doc, plan: { ...doc.plan, name } }),
     preview,
     ...playback,

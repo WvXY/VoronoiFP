@@ -1,0 +1,108 @@
+import {
+  defaultEntrance,
+  entrancePoint,
+  exteriorWalls,
+  fitsDoor,
+  longest,
+  sharedWalls,
+} from '../layout/openings.ts'
+import { midpoint } from '../layout/space.ts'
+import type { DoorLayout, Plan } from '../solver/model.ts'
+import type { Layout } from '../solver/straighten.ts'
+import type { Point } from '../solver/geometry.ts'
+import type { Point as XY, Segment } from './flowportals/types.ts'
+
+// Start with the editor's nominal 87 cm. Some generated layouts have a
+// shorter straight span. Use the widest whole centimetre that fits them all.
+export function initialWidth(plan: Plan, scene: Layout) {
+  if (plan.doorLayout) return plan.doorLayout.width
+  const exterior = longest(exteriorWalls(plan, scene).map((item) => item.span))
+  const spans = plan.links.map((link) => longest(sharedWalls(plan, scene, link)))
+  const limit = Math.min(...[exterior, ...spans].map((s) => s?.length ?? Infinity))
+  return Math.max(0.5, Math.min(0.87, Math.floor((limit - 1e-6) * 100) / 100))
+}
+
+// Keep the fixed entrance shown by the editor when possible. Otherwise prefer
+// the longest usable facade of the entry room, then offer other exterior rooms.
+export function entrances(plan: Plan, scene: Layout, width: number) {
+  const preferred = Math.max(
+    0,
+    plan.rooms.findIndex((r) => r.icon === 'door'),
+  )
+  const choices = exteriorWalls(plan, scene).filter(({ span }) => span.length > width + 1e-6)
+  const original = defaultEntrance(plan, choices)
+  return choices
+    .map((choice) => {
+      const { room, span } = choice
+      const { length } = span
+      const saved = plan.doorLayout?.entrance
+      const reuse = saved && fitsDoor(span, saved, width)
+      const at = reuse ? saved : choice === original ? entrancePoint(span, width) : midpoint(span)
+      const priority = reuse ? 0 : choice === original ? 1 : room === preferred ? 2 : 3
+      const angle = Math.atan2(span.b.y - span.a.y, span.b.x - span.a.x)
+      const side = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][(Math.round((angle * 4) / Math.PI) + 8) % 8]
+      return { room, at, length, priority, side }
+    })
+    .sort((a, b) => a.priority - b.priority || b.length - a.length)
+}
+
+export type Setup = { layout: DoorLayout; error?: never } | { layout?: never; error: string }
+
+export function doorSetup(plan: Plan, scene: Layout, width: number, entrance?: Point): Setup {
+  if (scene.walls.length + plan.outline.length > 128)
+    return {
+      error:
+        'FlowPortals supports up to 128 wall segments. Simplify the boundary or try a straighter wall finish.',
+    }
+  const split = scene.components.findIndex((n) => n !== 1)
+  if (split !== -1)
+    return {
+      error: `${plan.rooms[split].name} is split. Adjust the floor plan until each room is in one piece.`,
+    }
+  if (!entrance)
+    return { error: 'No exterior wall fits this entrance. Reduce the door width or adjust the floor plan.' }
+  const centers: Point[] = []
+  const pairs = new Set<string>()
+  for (const [i, link] of plan.links.entries()) {
+    const [r, t] = link
+    const pair = `${Math.min(r, t)}:${Math.max(r, t)}`
+    const label = `${plan.rooms[r].name} and ${plan.rooms[t].name}`
+    if (pairs.has(pair)) return { error: `Remove the duplicate connection between ${label}.` }
+    pairs.add(pair)
+    const walls = sharedWalls(plan, scene, link)
+    const wall = longest(walls)
+    if (!wall)
+      return {
+        error: `${label} need a shared straight wall. Adjust their connection or optimize the floor plan first.`,
+      }
+    if (wall.length <= width + 1e-6)
+      return {
+        error: `${label} share only ${wall.length.toFixed(2)} m of straight wall. Use a narrower door or adjust the floor plan.`,
+      }
+    const saved = plan.doorLayout?.centers[i]
+    centers.push(saved && walls.some((w) => fitsDoor(w, saved, width)) ? saved : midpoint(wall))
+  }
+  const reached = new Set([0])
+  for (const id of reached)
+    for (const [a, b] of plan.links) {
+      if (a === id) reached.add(b)
+      if (b === id) reached.add(a)
+    }
+  const isolated = plan.rooms.find((_, i) => !reached.has(i))
+  if (isolated)
+    return {
+      error: `Connect ${isolated.name} to the rest of the floor plan. Every room needs a route to the entrance.`,
+    }
+  return { layout: { width, entrance, centers } }
+}
+
+const xy = ({ x, y }: Point): XY => [x, y]
+
+export function flowProblem(plan: Plan, scene: Layout, layout: DoorLayout) {
+  // Raw cell edges include boundaries between sites in the same room. Only the
+  // displayed partitions (including the sampled chords of fillets) block trips.
+  const walls: Segment[] = plan.outline.map((p, i, ring) => [xy(p), xy(ring[(i + 1) % ring.length])])
+  for (const { a, b } of scene.walls) walls.push([xy(a), xy(b)])
+  const doors = layout.centers.map((at) => ({ at: xy(at), width: layout.width }))
+  return { walls, doors, entrance: xy(layout.entrance), roomCount: plan.rooms.length }
+}

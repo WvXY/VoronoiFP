@@ -1,6 +1,7 @@
 import type { Plan } from '../solver/model.ts'
 import type { Layout } from '../solver/straighten.ts'
 import { facades, roomSpace, type Span } from './space.ts'
+import { longest, openingSpan, sharedWalls, type Placement } from './openings.ts'
 import { furnish } from './furniture.ts'
 import { items } from './catalog.ts'
 import { priorities, type Brief } from './brief.ts'
@@ -10,16 +11,13 @@ export { defaultBrief, priorities, type Rule, type Priorities, type Brief } from
 
 type Check = { group: string; ids: number[]; detail: string; pass: boolean; penalty: number }
 type Door = { ids: number[]; span?: Span; pass: boolean }
-function longest(spans: Span[]) {
-  return spans.reduce<Span | undefined>((best, s) => (s.length > (best?.length ?? 0) ? s : best), undefined)
-}
 const metres = (n: number) => `${n.toFixed(2)} m`
 const shortfall = (actual: number, required: number) => Math.max(0, 1 - actual / required - 1e-8)
 
 // One evaluator for the search and the inspector. A door needs a single
 // straight span, not the sum of disconnected contacts between two rooms.
-export function assess(plan: Plan, scene: Layout, brief: Brief) {
-  const { rooms, owner } = plan,
+export function assess(plan: Plan, scene: Layout, brief: Brief, placement?: Placement) {
+  const { rooms } = plan,
     { entry } = brief
   const checks: Check[] = [],
     doors: Door[] = []
@@ -66,14 +64,10 @@ export function assess(plan: Plan, scene: Layout, brief: Brief) {
     )
     doors.push({ ids, span, pass })
   }
-  door([entry], longest(outside[entry]))
-  for (const [a, b] of plan.links) {
-    const shared = scene.walls.filter(
-      ({ i, j, curve }) =>
-        !curve && ((owner[i] === a && owner[j] === b) || (owner[i] === b && owner[j] === a)),
-    )
-    door([a, b], longest(shared))
-  }
+  door([entry], placement?.entry.span ?? longest(outside[entry]))
+  plan.links.forEach((link, i) =>
+    door(link, placement?.doors[i].span ?? longest(sharedWalls(plan, scene, link))),
+  )
   // Do not treat incidental neighbors or disconnected pieces as passages.
   const reached = new Set<number>()
   if (doors[0].pass && scene.components[entry] === 1) reached.add(entry)
@@ -121,7 +115,11 @@ export function assess(plan: Plan, scene: Layout, brief: Brief) {
     const fit = roomSpace(plan, scene, id, outside[id])
     const width = fit(1, 1).scale
     check('Clear square', [id], metres(width), shortfall(width, brief.width), 2, 'space')
-    const openings = doors.flatMap((d) => (d.pass && d.span && d.ids.includes(id) ? [d.span] : []))
+    const openings = doors.flatMap((d, i) => {
+      if (!d.pass || !d.span || !d.ids.includes(id)) return []
+      const opening = i === 0 ? placement?.entry : placement?.doors[i - 1]
+      return [opening ? openingSpan(opening) : d.span]
+    })
     const layout = furnish(fit, rule.items, openings, brief.door, brief.clearance, brief.aisle, rule.variant)
     const placed = layout.pieces.filter(Boolean).length
     const missing = rule.items.filter((_, i) => !layout.pieces[i])
