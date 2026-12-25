@@ -3,7 +3,7 @@ import { bounds, distance, type Point } from '../../../solver/geometry.ts'
 import { Stage } from '../Stage.tsx'
 import { IterationControls, useIterations } from '../stage/IterationControls.tsx'
 import type { StudyProps } from '../types.ts'
-import { cafeTest, preview, siteAt, type Mark } from './model.ts'
+import { cafeTest, fieldSteps, fieldView, siteAt, type Mark } from './model.ts'
 
 const colors = { Attract: '#006b58', Repel: '#b13929', Arrow: '#4e49aa' }
 const percent = (n: number) => `${(n * 100).toFixed(1)}%`
@@ -43,9 +43,10 @@ export default function Fields(s: StudyProps) {
   const run = useIterations(steps)
   const before = run.index === 0
   useEffect(() => setStart(null), [room, brush])
+  const frames = useMemo(() => fieldSteps(plan, scene, marks, steps), [plan, scene, marks, steps])
   const result = useMemo(
-    () => preview(plan, scene, settings, marks, steps, run.index),
-    [plan, scene, settings, marks, steps, run.index],
+    () => fieldView(plan, scene, settings, frames[run.index]),
+    [plan, scene, settings, frames, run.index],
   )
   const entry = s.report.doors[0]?.span
   const demo = useMemo(() => cafeTest(plan, scene, entry), [plan, scene, entry])
@@ -158,7 +159,12 @@ export default function Fields(s: StudyProps) {
       </div>
       {!!marks.length && (
         <>
-          <IterationControls run={run} change={setSteps} label="Field" />
+          <IterationControls
+            run={run}
+            change={setSteps}
+            label="Field"
+            primary={{ label: 'Mean site shift · m', values: frames.map((f) => f.meanShift) }}
+          />
           {s.editLayout && (
             <button disabled={before || !result.meanShift} onClick={() => s.editLayout?.(result.plan)}>
               Edit these sites in Layouts

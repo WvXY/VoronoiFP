@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { defaultSmoothness } from '../../../solver/optimize.ts'
 import { line } from '../../../wallPaths.ts'
 import { points } from '../session.ts'
@@ -18,6 +18,30 @@ function slider(label: string, value: number, min: number, set: (n: number) => v
   )
 }
 
+// The geometry checks can reject an otherwise improving step. Plot the
+// measured, checked fit at each step, not the unconstrained descent. Build
+// the trace a few milliseconds at a time while the selected fit is visible.
+function useVariation(measure: (step: number) => ReturnType<typeof compare>, steps: number) {
+  const [trace, store] = useState<{ measure: typeof measure; values: number[] }>()
+  useEffect(() => {
+    let request: number
+    const values: number[] = []
+    function sample() {
+      const start = performance.now()
+      do {
+        const fit = measure(values.length)
+        if (!fit) return
+        values.push(fit.after.variation)
+      } while (values.length <= steps && performance.now() - start < 6)
+      if (values.length <= steps) request = requestAnimationFrame(sample)
+      else store({ measure, values })
+    }
+    request = requestAnimationFrame(sample)
+    return () => cancelAnimationFrame(request)
+  }, [measure, steps])
+  return trace?.measure === measure && trace.values.length === steps + 1 ? trace.values : undefined
+}
+
 export default function Curvature(s: StudyProps) {
   const {
     plan,
@@ -34,7 +58,9 @@ export default function Curvature(s: StudyProps) {
     () => reference(plan, { ...settings, wallSmoothness: smoothness }),
     [plan, settings, smoothness],
   )
-  const result = useMemo(() => compare(base, door, budget / 100, run.index), [base, door, budget, run.index])
+  const measure = useCallback((i: number) => compare(base, door, budget / 100, i), [base, door, budget])
+  const values = useVariation(measure, steps)
+  const result = useMemo(() => measure(run.index), [measure, run.index])
   const smoothing = slider('Reference smoothing', smoothness, 5, setSmoothness)
   if (!result)
     return (
@@ -92,7 +118,12 @@ export default function Curvature(s: StudyProps) {
           Optimized
         </button>
       </div>
-      <IterationControls run={run} change={setSteps} label="Descent" />
+      <IterationControls
+        run={run}
+        change={setSteps}
+        label="Descent"
+        primary={values && { label: 'Curvature TV · m⁻¹', values }}
+      />
       <button aria-pressed={handles} onClick={() => toggle(!handles)}>
         Control handles
       </button>

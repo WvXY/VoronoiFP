@@ -18,7 +18,7 @@ export const layers = {
   grid: true,
 }
 export type Layers = typeof layers
-function Dimension({
+export function Dimension({
   x,
   y,
   length,

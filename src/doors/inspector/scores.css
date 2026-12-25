@@ -1,0 +1,174 @@
+.flow-card,
+.door-history .trace-legend {
+  padding: 18px;
+  color: white;
+  background: #222925;
+  border-radius: 16px;
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+}
+.flow-card span,
+.door-history .trace-legend span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 480;
+  color: #ced7ce;
+}
+.flow-card span svg {
+  width: 15px;
+  height: 15px;
+}
+.flow-card strong {
+  display: block;
+  font-size: clamp(30px, 2.7vw, 37px);
+  font-weight: 560;
+  color: var(--lime);
+  letter-spacing: -1.5px;
+  line-height: 1.18;
+  margin-top: 4px;
+}
+.door-histogram {
+  width: 47%;
+  min-width: 0;
+  color: var(--lime);
+  align-self: end;
+}
+.door-histogram svg {
+  width: 100%;
+  height: 48px;
+  display: block;
+}
+.door-histogram span {
+  margin-top: 3px;
+  font-size: 11.5px;
+  font-weight: 440;
+}
+.flow-details {
+  margin-top: 16px;
+  padding-top: 15px;
+  border-top: 1px solid #ffffff24;
+}
+.flow-details > div {
+  flex: 1;
+}
+.flow-details > div + div,
+.door-history .trace-legend > div + div {
+  border-left: 1px solid #ffffff25;
+  padding-left: 15px;
+}
+.flow-details strong {
+  color: white;
+  font-size: 18px;
+  letter-spacing: -0.4px;
+}
+.door-history {
+  display: flex;
+  flex-direction: column;
+}
+.door-history .trace-plot {
+  display: contents;
+}
+.door-history .trace-legend {
+  order: -1;
+  margin: 0 0 10px;
+}
+.door-history > :first-child {
+  order: -2;
+}
+.door-history .trace-legend b {
+  margin-top: 5px;
+  font-weight: 560;
+  font-size: clamp(20px, 1.75vw, 26px);
+  letter-spacing: -0.7px;
+  color: white;
+}
+.door-history .trace-main b {
+  color: var(--lime);
+}
+.door-history .trace-legend span::before {
+  width: 8px;
+  height: 8px;
+  border: 0;
+  border-radius: 50%;
+  background: #adb9af;
+}
+.door-history .trace-main span::before {
+  background: var(--lime);
+}
+.door-history .trace-graph {
+  margin: 13px 0 6px;
+}
+.door-history .trace-graph svg {
+  height: 119px;
+}
+.door-history .trace-other {
+  color: #899b8e;
+}
+.door-history .trace-main,
+.door-results .trace-main {
+  color: var(--flow-green);
+}
+.door-history .trace-other path {
+  stroke-dasharray: none;
+}
+.flow-gain {
+  position: relative;
+}
+.flow-gain strong {
+  font-size: 29px;
+  margin-bottom: 8px;
+  letter-spacing: -1px;
+}
+.flow-gain > svg {
+  position: absolute;
+  right: 14px;
+  bottom: 15px;
+  width: 39px;
+  height: 39px;
+  color: var(--lime);
+  opacity: 0.72;
+}
+.door-results table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 15px 0;
+  font-variant-numeric: tabular-nums;
+  font-size: 12.5px;
+}
+.door-results :is(th, td) {
+  padding: 10px 0;
+  border-bottom: var(--flow-line);
+  text-align: right;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.door-results th:first-child {
+  text-align: left;
+}
+.door-results thead th {
+  font-size: 12px;
+  color: var(--flow-muted);
+}
+.door-results td:last-child {
+  font-weight: 610;
+}
+.door-results td[data-change='↓'] {
+  color: var(--flow-green);
+}
+.door-results td[data-change='↑'] {
+  color: var(--accent-text);
+}
+.door-results .trace-plot {
+  margin: 22px 0 18px;
+}
+.door-results .trace-legend b,
+.door-results .trace-legend span::before {
+  display: none;
+}
+.door-results .trace-legend span {
+  color: var(--flow-text);
+  font-size: 15px;
+  font-weight: 600;
+}

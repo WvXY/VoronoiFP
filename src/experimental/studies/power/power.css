@@ -7,13 +7,8 @@
   gap: 9px;
   min-width: 0;
 }
-.power-run progress,
-.power-plot {
+.power-run progress {
   width: 100%;
-}
-.power-plot {
-  display: block;
-  max-height: 85px;
 }
 .power-run .power-alert {
   color: var(--warning);
@@ -29,17 +24,6 @@
   font-weight: 560;
   font-variant-numeric: tabular-nums;
 }
-.power-run {
-  display:grid;
-  gap:9px;
-  min-width:0;
-}
-.power-run progress,.power-plot{width:100%}
-.power-plot{display:block;max-height:85px}
-.power-run .power-alert {color:var(--warning)}
-.power-run details p { margin-top:8px; }
-.power-run details .power-readout {margin-block:5px}
-.power-run details b {font-size:12px;font-weight:560;font-variant-numeric:tabular-nums}
 .power-inputs {
   margin: 0;
   padding: 0;

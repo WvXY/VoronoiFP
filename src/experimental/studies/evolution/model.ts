@@ -9,7 +9,12 @@ import { finishedLayout } from '../../search.ts'
 import { barriersFor, pairKey } from '../session.ts'
 import type { Environment, Network, StudyProps, StudyView } from '../types.ts'
 
-export type Candidate = StudyView & { guide: ReturnType<typeof trace>; graph: Link[]; path?: number[][] }
+export type Candidate = StudyView & {
+  guide: ReturnType<typeof trace>
+  graph: Link[]
+  path?: number[][]
+  losses?: number[]
+}
 export type Job = Pick<StudyProps, 'settings' | 'seed' | 'brief'> & {
   parents: Candidate[]
   generation: number
@@ -161,13 +166,17 @@ export function breed({
     // Ownership is fixed after the swap; record both steering steps and every
     // Adam update. Do not copy any parent history into the child's trace.
     const path: number[][] = []
+    const losses: number[] = []
     for (const springs of [links, base.links]) {
       xy = constrain(seeding ? xy : steer(draft, xy, guide, spacing * 0.2), outline, fixed)
       path.push(xy)
       const next = optimizer({ ...draft, links: springs, xy }, opts)
+      losses.push(next.initialLoss)
       for (let i = 0; i < opts.iterations; i++) {
-        xy = next().xy
+        const frame = next()
+        xy = frame.xy
         path.push(xy)
+        losses.push(frame.loss)
       }
     }
     const plan = { ...draft, xy }
@@ -181,19 +190,20 @@ export function breed({
       0.4 * missed(plan.links, scene).length +
       0.12 * missed(target, scene).length +
       matches.filter((v) => !v).length / (matches.length || 1)
-    return { plan, scene, graph: contacts(scene), cost, path }
+    return { plan, scene, graph: contacts(scene), cost, path, losses }
   })
   // Keep one best fit, then favor fresh contact graphs among similar trials.
   const seen = new Set(parents.map(signature))
   return Array.from({ length: 4 }, (_, i) => {
     const rank = (t: (typeof trials)[number]) => t.cost + (i && seen.has(signature(t)) ? 0.65 : 0)
-    const { plan, scene, graph, path } = trials.sort((a, b) => rank(a) - rank(b)).shift()!
+    const { plan, scene, graph, path, losses } = trials.sort((a, b) => rank(a) - rank(b)).shift()!
     seen.add(signature({ graph }))
     return {
       plan,
       scene,
       graph,
       path,
+      losses,
       title: `${generation}${'ABCD'[i]}`,
       report: assess(plan, scene, brief),
       guide: seeding ? trace(plan, scene, network) : guide,

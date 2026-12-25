@@ -2,7 +2,7 @@ import { limits, weightMax } from '../../../solver/limits.ts'
 import { NumberBox } from '../../../shared/ui/numbers.tsx'
 import type { Optimization } from './useOptimization.ts'
 import type { differentiate } from './gradient.ts'
-import type { Snapshot } from './optimize.ts'
+import { IterationControls } from '../stage/IterationControls.tsx'
 
 const terms = [
   ['area', 'Area', weightMax.area],
@@ -10,37 +10,6 @@ const terms = [
   ['topology', 'Connectivity', weightMax.topology],
   ['lloyd', 'Lloyd', weightMax.lloyd],
 ] as const
-
-function LossPlot({ frames, cursor }: { frames: Snapshot[]; cursor: number }) {
-  const values = frames.flatMap((f) => [f.loss, f.referenceLoss])
-  const min = Math.min(...values),
-    range = Math.max(1e-9, Math.max(...values) - min)
-  const x = (i: number) => 4 + (222 * i) / Math.max(1, frames.length - 1),
-    y = (v: number) => 65 - (60 * (v - min)) / range
-  function trace(key: 'loss' | 'referenceLoss') {
-    return frames.map((f, i) => `${x(i)},${y(f[key])}`).join(' ')
-  }
-  return (
-    <svg
-      className="power-plot"
-      viewBox="0 0 230 71"
-      role="img"
-      aria-label="Loss versus iteration: solid power, dashed ordinary Voronoi"
-    >
-      <path d="M4 5H226M4 35H226M4 65H226" stroke="var(--plot-grid)" strokeWidth=".7" />
-      <polyline
-        points={trace('referenceLoss')}
-        fill="none"
-        stroke="var(--accent-text)"
-        strokeWidth="1.8"
-        strokeDasharray="4 3"
-      />
-      <polyline points={trace('loss')} fill="none" stroke="var(--ink)" strokeWidth="2" />
-      <path d={`M${x(cursor)} 4V66`} stroke="var(--muted)" />
-      <circle cx={x(cursor)} cy={y(frames[cursor].loss)} r="3.2" fill="var(--ink)" stroke="var(--surface)" />
-    </svg>
-  )
-}
 
 type Props = {
   opt: Optimization
@@ -52,11 +21,21 @@ type Props = {
   show: (value: boolean) => void
 }
 export function RunPanel({ opt, start, gradient, selected, group, arrows, show }: Props) {
-  const { run, frame, progress, method, settings, change, cursor, end, seek } = opt
+  const { run, frame, progress, method, settings, change, frames, playback } = opt
   const constrained = method === 'constrained'
   const n = (v: number) => Number(v.toPrecision(4))
   return (
     <div className="power-run">
+      {frame && (
+        <IterationControls
+          run={playback}
+          label="Power optimization"
+          live
+          primary={{ label: 'Power loss', values: frames.map((f) => f.loss) }}
+          secondary={{ label: 'Voronoi loss', values: frames.map((f) => f.referenceLoss) }}
+          format={(n) => n.toFixed(6)}
+        />
+      )}
       {progress !== null ? (
         <>
           <progress value={progress} max={settings.iterations} />
@@ -68,42 +47,19 @@ export function RunPanel({ opt, start, gradient, selected, group, arrows, show }
         <>
           <div className="power-readout">
             <span>
-              Iteration {cursor} / {end}
+              Iteration {playback.index} / {playback.total}
             </span>
             <b>{run.ms.toFixed(0)} ms total</b>
           </div>
-          <LossPlot frames={run.frames} cursor={cursor} />
-          <div className="power-readout">
-            <span>Voronoi · dashed</span>
-            <b>{frame.referenceLoss.toFixed(6)}</b>
-          </div>
-          <div className="power-readout">
-            <span>Power · solid</span>
-            <b>{frame.loss.toFixed(6)}</b>
-          </div>
-          <input
-            type="range"
-            min={0}
-            max={end}
-            value={cursor}
-            aria-label="Power optimization iteration"
-            onChange={(e) => seek(+e.target.value)}
-          />
           <div className="study-row">
-            <button className="study-primary" disabled={!end} onClick={opt.toggle}>
-              {opt.running ? 'Pause' : cursor === end ? 'Replay' : 'Play'}
-            </button>
-            <button disabled={!cursor} onClick={() => seek(0)}>
+            <button disabled={!playback.index} onClick={() => playback.seek(0)}>
               Start
             </button>
-            <button disabled={cursor === end} onClick={() => seek(cursor + 1)}>
-              Step
-            </button>
-            <button disabled={cursor === end} onClick={() => seek(end)}>
+            <button disabled={playback.index === playback.total} onClick={playback.finish}>
               End
             </button>
           </div>
-          <button onClick={() => seek(run.best)}>Best power loss · step {run.best}</button>
+          <button onClick={() => playback.seek(run.best)}>Best power loss · step {run.best}</button>
           <label>
             <input type="checkbox" checked={arrows} onChange={(e) => show(e.target.checked)} />
             Show downhill directions

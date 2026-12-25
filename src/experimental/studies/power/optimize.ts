@@ -29,7 +29,7 @@ const center = (w: number[]) => {
 
 // Compare the two methods on raw partitions with identical targets, site
 // counts, initial positions, locked coordinates and loss coefficients.
-export function optimizePower(job: OptimizeRequest, progress?: (step: number) => void) {
+export function optimizePower(job: OptimizeRequest, progress?: (step: number, frames: Snapshot[]) => void) {
   checkedGroups(job, job.weights)
   const { method } = job,
     plan = withTargets(job),
@@ -87,6 +87,7 @@ export function optimizePower(job: OptimizeRequest, progress?: (step: number) =>
       referenceLoss: evaluate(plan, settings).loss,
     },
   ]
+  let sent = 0
   let best = 0,
     shortened = 0,
     rescued = 0
@@ -136,7 +137,10 @@ export function optimizePower(job: OptimizeRequest, progress?: (step: number) =>
       referenceLoss: baseline.loss,
     })
     if (current.state.loss < frames[best].loss) best = i
-    if (i % 10 === 0) progress?.(i)
+    if (progress && i % 10 === 0) {
+      progress(i, frames.slice(sent))
+      sent = frames.length
+    }
   }
   return {
     frames,

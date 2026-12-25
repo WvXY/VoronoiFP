@@ -4,6 +4,10 @@ import test from 'node:test'
 import { doorSetup, entrances, flowProblem, initialWidth } from '../src/doors/adapter.ts'
 import { createTriangulator } from '../src/doors/flowportals/cdt.ts'
 import { search } from '../src/doors/search.ts'
+import { computeField } from '../src/doors/fields.ts'
+import { sharedPeak } from '../src/doors/maps.ts'
+import { settings } from '../src/doors/flowportals/optimizer.ts'
+import { inspect, traceCSV } from '../src/doors/trace.ts'
 import { applyDoors, createProject, currentFrame, updateWallFinish } from '../src/editor/state/project.ts'
 import { moveHistory, record } from '../src/editor/state/history.ts'
 import { checkpoint, replayTo } from '../src/editor/state/timeline.ts'
@@ -50,6 +54,114 @@ test('all FlowPortals methods improve the same fixed trips and keep the entrance
       assert.deepEqual(route.at(-1), before.routes[i].at(-1))
     }
     assert.deepEqual(problem, input)
+  }
+})
+
+test('batched playback keeps exact proposals, decisions and schedules separate from the restored best', () => {
+  const { layout, problem } = setup(pair, scene)
+  for (const method of ['mcmc', 'adam', 'gd']) {
+    const config = settings({
+      method,
+      iterations: 203,
+      samples: 30,
+      seed: 1,
+      sigma: 0.1,
+      cooling: 0.97,
+      temperature: 0.03,
+      decay: 0.995,
+      learning_rate: 0.04,
+      difference_step: 0.005,
+    })
+    const replies = [...search({ problem, options: config, run: true }, triangulate)]
+    const { before } = replies[0],
+      { best } = replies.at(-1)
+    const batches = replies.slice(1, -1)
+    const trials = batches.flatMap((r) => r.trials)
+    assert.equal(trials.length, config.iterations)
+    assert.ok(batches.length < trials.length)
+    assert.equal(inspect(before, trials, best, 0).placement, before)
+    let minimum = before.metrics.score
+    for (const [i, f] of trials.entries()) {
+      assert.equal(f.step, i + 1)
+      const view = inspect(before, trials, best, f.step)
+      assert.equal(view.placement, f)
+      assert.equal(view.decision, f.trial < minimum ? 'New best' : f.accepted ? 'Accepted' : 'Rejected')
+      if (f.accepted) minimum = Math.min(minimum, f.trial)
+      assert.equal(f.score, minimum)
+      if (method === 'mcmc') {
+        assert.ok(Math.abs(f.temperature - config.temperature * config.cooling ** i) < 1e-12)
+        assert.equal(f.sigma, config.sigma * config.decay ** i)
+      } else assert.equal(f.learning_rate, config.learning_rate * config.decay ** i)
+    }
+    if (method === 'mcmc') {
+      const rejected = trials.find((f) => !f.accepted)
+      assert.notDeepEqual(rejected.centers, best.centers)
+      assert.notDeepEqual(rejected.routes, best.routes)
+      assert.ok(trials.some((f) => f.accepted && f.trial > f.score))
+    }
+    const bestStep = batches.at(-1).progress.bestStep
+    assert.equal(best.metrics.score, minimum)
+    assert.deepEqual(trials[bestStep - 1].centers, best.centers)
+    assert.equal(inspect(before, trials, best, trials.length).placement, trials.at(-1))
+    assert.equal(inspect(before, trials, best, trials.length + 1).placement, best)
+    const csv = traceCSV(config, layout, before, trials)
+      .trim()
+      .split('\r\n')
+      .map((row) => row.split(','))
+    assert.equal(csv.length, config.iterations + 2)
+    assert.ok(csv.every((row) => row.length === csv[0].length))
+    assert.equal(+csv[1][1], before.metrics.score)
+    assert.equal(+csv.at(-1)[2], minimum)
+    assert.equal(csv.at(-1)[7], method)
+    assert.equal(+csv.at(-1).at(-1), trials.at(-1).centers[0].y)
+  }
+})
+
+test('no-route proposals stay visible without inventing a score or overriding a step-zero best', () => {
+  const { layout, problem } = setup(pair, scene)
+  const [{ before }] = search({ problem, options, run: false }, triangulate)
+  const trial = {
+    step: 1,
+    trial: null,
+    score: before.metrics.score,
+    accepted: false,
+    centers: layout.centers,
+    routes: [],
+  }
+  const view = inspect(before, [trial], before, 1)
+  assert.equal(view.decision, 'Rejected')
+  assert.equal(view.placement, trial)
+  assert.equal(traceCSV(settings(options), layout, before, [trial]).split('\r\n')[2].split(',')[1], '')
+  assert.equal(inspect(before, [trial], before, 2).placement, before)
+})
+
+test('Modern House maps use full traffic for comparison, only the recorded routes for trials, and the actual mesh', () => {
+  const doc = createProject()
+  const { plan, frame } = currentFrame(doc)
+  const scene = { ...evaluate(plan, doc.settings), ...frame.finish }
+  const { problem } = setup(plan, scene)
+  const replies = [...search({ problem, options, run: true }, triangulate)].map((r) => structuredClone(r))
+  const { before } = replies[0],
+    { best } = replies.at(-1)
+  const trials = replies.flatMap((r) => r.trials ?? [])
+  const winner = trials[replies.at(-2).progress.bestStep - 1]
+  assert.equal(before.rooms.length, plan.rooms.length)
+  assert.deepEqual(best.rooms, before.rooms)
+  assert.deepEqual(best.walls, before.walls)
+  assert.equal(before.traffic.length, options.samples - 1)
+  assert.equal(best.traffic.length, before.traffic.length)
+  assert.equal(computeField(before, 'heat', winner).trips, 10)
+  assert.equal(computeField(best, 'heat').trips, options.samples - 1)
+  for (const mode of ['heat', 'gradient', 'detour']) {
+    const start = computeField(before, mode),
+      end = computeField(best, mode)
+    const replay = computeField(before, mode, winner)
+    assert.equal(replay.grid, start.grid)
+    assert.ok(start.peak > 0 && end.peak > 0)
+    assert.ok(sharedPeak([start, end]) >= Math.max(start.peak, end.peak))
+    if (mode !== 'heat') assert.deepEqual(replay.values, end.values)
+    for (let i = 0; i < end.grid.count; i++)
+      if (end.grid.rooms[i] >= 0) assert.ok(Number.isFinite(end.values[i]))
   }
 })
 

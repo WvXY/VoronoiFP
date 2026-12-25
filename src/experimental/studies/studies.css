@@ -472,8 +472,24 @@
 .study-iterations label select {
   width: 65px;
 }
-.study-iterations .study-row button {
-  padding-inline: 7px;
+.study-iterations .trace-transport {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px;
+}
+.study-iterations .trace-transport input {
+  grid-row: 1;
+}
+.study-iterations .trace-count {
+  grid-area: 1 / 2;
+}
+.study-iterations .trace-buttons button {
+  flex: 1;
+  padding: 0 5px;
+  border: var(--line);
+}
+.study-iterations .trace-transport select {
+  min-width: 62px;
 }
 .study-iterations button svg {
   width: 14px;

@@ -47,6 +47,23 @@ export default function RoomArea(s: StudyProps) {
 
 For calculations, add a pure `model.ts` and a colocated `study.test.mjs`. Use explicit `.ts` and `.tsx` extensions. Expensive jobs can use a local `worker.ts` and the [shared worker hook](../../shared/useWorkerTask.ts). See [evolution](evolution/index.tsx) for a working example.
 
+## Show optimization progress
+
+For iterative studies, show what changed and why, not just the final map. Record step zero and real updates, keep the seed and tunable inputs visible, and use the [shared controls](stage/IterationControls.tsx) to synchronize the chart, drawing and metrics:
+
+```tsx
+const run = useIterations(frames.length - 1)
+const frame = frames[run.index] // supply this step's geometry to Stage
+// Inside Stage:
+<IterationControls
+  run={run}
+  label="Relaxation"
+  primary={{ label: 'Loss', values: frames.map((f) => f.loss) }}
+/>
+```
+
+Add `secondary` for a comparable series in the same units. Use `null` for missing measurements, not zero. Distinguish different objectives or passes, as in [Design evolution](evolution/index.tsx). Use [TracePlot](../../shared/ui/TracePlot.tsx) alone for scalar-only histories with no recorded geometry. For streaming jobs, call `useIterations(total, { available, delay })` with the last received index and playback interval in milliseconds. Call `run.start()` when launching the worker and pass `live` to the controls. Pause and seek affect playback only. Keep trial, accepted and best states distinct; never substitute interpolated geometry for measured steps. See [Power diagrams](power/useOptimization.ts).
+
 ## Shared layers
 
 Treat the source `plan`, `scene`, `report`, `settings` and `brief` as read-only. Pass an alternative plan or scene to `Stage` for preview. For an explicit user action you can send an ordinary plan with the same rooms and footprint to `s.editLayout?.(plan)`. This branches a draft in Layouts, never directly in the editor. Explain which layers or specialized geometry cannot transfer. Use [IterationControls](stage/IterationControls.tsx) to replay recorded frames or deterministic iteration prefixes.

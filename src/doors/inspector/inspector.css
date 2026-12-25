@@ -1,0 +1,298 @@
+.door-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  border-left: var(--flow-line);
+  background: var(--surface);
+  font-size: 13.5px;
+  font-weight: 500;
+}
+.door-scroll {
+  flex: 1;
+  overflow: auto;
+  scrollbar-width: thin;
+  padding: var(--inset) var(--inset) 15px;
+}
+.door-readout,
+.door-parameters,
+.door-links,
+.door-schedule > div,
+.flow-top,
+.door-histogram > div,
+.flow-details {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.door-readout {
+  min-height: 32px;
+  margin-bottom: 16px;
+  color: var(--flow-muted);
+  font-size: 12.5px;
+}
+.door-readout h2 {
+  font-size: 21px;
+  font-weight: 620;
+  letter-spacing: -0.65px;
+  color: var(--flow-text);
+}
+.door-readout > button {
+  width: 32px;
+  height: 32px;
+}
+.door-readout > strong {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: 7px;
+  background: var(--active-soft);
+  color: var(--active-text);
+  padding: 5px 8px;
+  font-weight: 550;
+}
+.door-readout [data-decision='Rejected'] {
+  color: var(--accent-text);
+  background: var(--accent-soft);
+}
+.door-readout svg {
+  width: 17px;
+  height: 17px;
+}
+.door-panel p,
+.door-info p,
+.door-layer-menu p {
+  font-weight: 400;
+  font-size: 13px;
+  color: var(--flow-muted, var(--mute));
+  line-height: 1.5;
+  margin-top: 10px;
+}
+.door-panel h3 {
+  font-size: 16px;
+  margin: 0;
+  letter-spacing: -0.35px;
+  font-weight: 610;
+}
+.door-parameters {
+  margin: 22px 0 14px;
+}
+.door-parameters button,
+.door-links button,
+.door-panel details button {
+  font-size: 12.5px;
+  color: var(--flow-green);
+  min-height: 30px;
+  gap: 5px;
+}
+.door-parameters svg,
+.door-links svg,
+.door-panel details button svg {
+  width: 15px;
+}
+.door-panel fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.door-panel fieldset p {
+  font-size: 12.5px;
+  margin-top: 5px;
+}
+.door-panel label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.door-param small {
+  color: var(--flow-muted);
+  font-size: 12px;
+  font-weight: 420;
+}
+.door-panel select,
+.door-panel .number {
+  border: var(--flow-line);
+  color: var(--flow-text);
+  background: var(--flow-soft);
+  border-radius: 8px;
+  padding: 0 9px;
+  height: 32px;
+  min-width: 0;
+}
+.door-panel .number {
+  width: 86px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  appearance: textfield;
+}
+.door-panel details .number {
+  width: 102px;
+}
+.door-panel .number::-webkit-inner-spin-button {
+  appearance: none;
+}
+.door-panel .door-entry {
+  flex-direction: column;
+  align-items: stretch;
+}
+.door-entry select {
+  width: 100%;
+  height: 37px;
+  cursor: pointer;
+  text-overflow: ellipsis;
+}
+.door-methods {
+  margin: 7px 0;
+  display: grid;
+  grid-template-columns: 1fr 1.85fr 1fr;
+  background: var(--flow-soft);
+  border: var(--flow-line);
+  border-radius: 12px;
+  gap: 3px;
+  padding: 4px;
+}
+.door-methods label {
+  position: relative;
+}
+.door-methods input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.door-methods span {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 38px;
+  line-height: 1.15;
+  border-radius: 8px;
+  text-align: center;
+  font-size: 12.5px;
+  font-weight: 550;
+}
+.door-methods label:hover span {
+  background: var(--hover);
+}
+.door-methods input:checked + span {
+  background: var(--flow-ink);
+  color: white;
+  box-shadow: 0 1px 3px #18221620;
+}
+.door-methods input:focus-visible + span {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+.door-panel input[type='range'] {
+  margin-top: 5px;
+}
+.door-panel details {
+  border-block: var(--flow-line);
+  padding: 5px 0;
+}
+.door-panel details[open] {
+  padding-bottom: 12px;
+}
+.door-panel summary {
+  cursor: pointer;
+  padding: 10px 0;
+  color: var(--flow-text);
+  font-weight: 550;
+}
+.door-panel details label {
+  margin-top: 11px;
+}
+.door-schedule {
+  display: grid;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--flow-muted);
+  margin: 16px 0 10px;
+  padding: 13px;
+  border-radius: 10px;
+  background: var(--flow-soft);
+}
+.door-schedule span {
+  font-weight: 570;
+  color: var(--flow-text);
+}
+.door-error {
+  border-radius: 12px;
+  padding: 14px;
+  margin-bottom: 14px;
+  color: var(--accent-text);
+  background: var(--accent-soft);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.door-error button {
+  margin-top: 9px;
+  font-weight: 620;
+}
+.door-links {
+  margin-top: 14px;
+}
+.door-actions {
+  display: grid;
+  gap: 9px;
+  padding: 13px var(--inset) max(18px, env(safe-area-inset-bottom));
+  background: var(--surface);
+  box-shadow: 0 -10px 14px var(--surface);
+  z-index: 1;
+}
+.door-actions .primary {
+  width: 100%;
+  background: var(--lime);
+  color: var(--flow-ink);
+  height: 47px;
+  box-shadow: none;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.door-actions .primary:not(:disabled):hover {
+  background: #b1eb60;
+}
+.door-actions kbd {
+  font-weight: 500;
+  font-family: inherit;
+  font-size: 12px;
+  padding: 3px 6px;
+  margin-left: 4px;
+  color: #425d1f;
+  border: 1px solid #263d102b;
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background: #ffffff24;
+}
+.door-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+}
+.door-secondary {
+  border: var(--flow-line);
+  height: 39px;
+}
+.door-progress {
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+}
+.door-progress progress {
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+  height: 9px;
+  accent-color: var(--flow-green);
+}

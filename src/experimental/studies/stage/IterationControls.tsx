@@ -1,45 +1,25 @@
-import { useEffect, useState } from 'react'
-import { Pause, Play, StepBack, StepForward } from 'lucide-react'
-import { percent } from '../../../shared/ui/numbers.tsx'
+import { PlaybackControls, type Playback } from '../../../shared/ui/Playback.tsx'
+import { TracePlot, type Series } from '../../../shared/ui/TracePlot.tsx'
 
-// A null cursor follows the result when a new run has a different length.
-export function useIterations(total: number) {
-  const [at, set] = useState<number | null>(null),
-    [playing, play] = useState(false)
-  const index = Math.min(at ?? total, total),
-    running = playing && index < total
-  function seek(step: number) {
-    play(false)
-    set(step >= total ? null : Math.max(0, step))
-  }
-  function finish() {
-    seek(total)
-  }
-  function toggle() {
-    if (index === total) set(0)
-    play(!running)
-  }
-  useEffect(() => {
-    if (!running) return
-    const timer = window.setTimeout(() => {
-      if (index + 1 >= total) finish()
-      else set(index + 1)
-    }, 140)
-    return () => window.clearTimeout(timer)
-  }, [running, index, total])
-  return { index, total, running, seek, finish, toggle }
-}
+export { useIterations } from '../../../shared/ui/Playback.tsx'
 
 export function IterationControls({
   run,
   change,
   label,
+  primary,
+  secondary,
+  live,
+  format,
 }: {
-  run: ReturnType<typeof useIterations>
+  run: Playback
   change?: (limit: number) => void
   label: string
+  primary?: Series
+  secondary?: Series
+  live?: boolean
+  format?: (value: number) => string
 }) {
-  const { index, total, running, seek, toggle, finish } = run
   return (
     <div className="study-iterations">
       {change && (
@@ -47,9 +27,9 @@ export function IterationControls({
           {label} iterations
           <select
             aria-label={`${label} iterations`}
-            value={total}
+            value={run.total}
             onChange={(e) => {
-              finish()
+              run.finish()
               change(+e.target.value)
             }}
           >
@@ -59,30 +39,17 @@ export function IterationControls({
           </select>
         </label>
       )}
-      <label>
-        {label} · {index} / {total}
-        <input
-          aria-label={`${label} step`}
-          type="range"
-          min={0}
-          max={total}
-          value={index}
-          style={percent(index, total)}
-          onChange={(e) => seek(+e.target.value)}
+      {primary && (
+        <TracePlot
+          primary={primary}
+          secondary={secondary}
+          index={run.index}
+          total={run.total}
+          seek={run.seek}
+          format={format}
         />
-      </label>
-      <div className="study-row">
-        <button aria-label="Previous step" onClick={() => seek(index - 1)} disabled={!index}>
-          <StepBack />
-        </button>
-        <button className="study-primary" onClick={toggle}>
-          {running ? <Pause /> : <Play />}
-          {running ? 'Pause' : index === total ? 'Replay' : 'Play'}
-        </button>
-        <button aria-label="Next step" onClick={() => seek(index + 1)} disabled={index === total}>
-          <StepForward />
-        </button>
-      </div>
+      )}
+      <PlaybackControls run={run} label={label} live={live} />
     </div>
   )
 }

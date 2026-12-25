@@ -183,6 +183,8 @@ test('optimization worker reports progress, success, and invalid inputs', async 
   const job = make(preset(0))
   self.onmessage({ data: job })
   assert.equal(replies[0].step, 10)
+  const streamed = replies.slice(0, -1).flatMap((r) => r.frames)
+  assert.deepEqual(streamed, replies.at(-1).result.frames)
   assert.deepEqual(replies.at(-1).result.frames, optimizePower(job).frames)
   self.onmessage({ data: { ...job, settings: { ...defaults, iterations: 600 } } })
   assert.match(replies.at(-1).error, /iteration/)

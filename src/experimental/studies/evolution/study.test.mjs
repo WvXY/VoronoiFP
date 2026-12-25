@@ -86,6 +86,12 @@ test('each generated candidate keeps its two real relaxation paths and a selecta
   assert.equal(children.length, 4)
   for (const child of children) {
     assert.equal(child.path.length, 10)
+    assert.equal(child.losses.length, child.path.length)
+    const settings = { ...job.settings, topology: Math.max(1, job.settings.topology) }
+    child.path.forEach((xy, i) => {
+      // For an initial population, both passes use the original links.
+      assert.equal(child.losses[i], evaluate({ ...child.plan, xy }, settings).loss)
+    })
     assert.deepEqual(child.path.at(-1), child.plan.xy)
     assert.deepEqual(child.path[4], child.path[5])
     assert.ok(

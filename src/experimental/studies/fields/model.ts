@@ -40,14 +40,9 @@ function force(p: Point, mark: Mark, span: number) {
   return { x: (end.x - start.x) * k, y: (end.y - start.y) * k }
 }
 
-export function preview(
-  plan: Plan,
-  before: Layout,
-  settings: Settings,
-  marks: Mark[],
-  steps = 10,
-  through = steps,
-) {
+// Record the projected sites, not entire finished layouts. Scrubbing only
+// needs to reconstruct the geometry of the selected step.
+export function fieldSteps(plan: Plan, before: Layout, marks: Mark[], steps: number) {
   const span = Math.sqrt(before.total)
   const fields = plan.owner.map((id, i) =>
     plan.rooms[id].locked
@@ -56,11 +51,16 @@ export function preview(
   )
   const fixed = fields.map((list) => !list.length)
   const count = fixed.filter((v) => !v).length
-  let xy = plan.xy.slice()
+  const frames = [{ xy: plan.xy, meanShift: 0 }]
   // Re-sample the combined field after each projected step. Bound the total
   // drive so overlapping marks don't teleport a site across the building.
   // A partial replay uses the original time step, not a rescaled shorter run.
-  for (let t = 0; count && t < Math.min(through, steps); t++) {
+  for (let t = 0; t < steps; t++) {
+    if (!count) {
+      frames.push(frames[0])
+      continue
+    }
+    let xy = frames[t].xy.slice()
     fields.forEach((list, i) => {
       if (fixed[i]) return
       const p = siteAt(xy, i)
@@ -76,16 +76,42 @@ export function preview(
       xy[2 * i + 1] += dy * scale
     })
     xy = constrain(xy, plan.outline, fixed)
+    const shift = plan.owner.reduce((sum, _, i) => sum + distance(siteAt(plan.xy, i), siteAt(xy, i)), 0)
+    frames.push({ xy, meanShift: shift / count })
   }
+  return frames
+}
+
+export function preview(
+  plan: Plan,
+  before: Layout,
+  settings: Settings,
+  marks: Mark[],
+  steps = 10,
+  through = steps,
+) {
+  return fieldView(
+    plan,
+    before,
+    settings,
+    fieldSteps(plan, before, marks, steps)[Math.max(0, Math.min(through, steps))],
+  )
+}
+
+export function fieldView(
+  plan: Plan,
+  before: Layout,
+  settings: Settings,
+  { xy, meanShift }: ReturnType<typeof fieldSteps>[number],
+) {
   const copy = { ...plan, xy }
-  const shift = plan.owner.reduce((sum, _, i) => sum + distance(siteAt(plan.xy, i), siteAt(xy, i)), 0)
   // The editor can show raw cells even in auto mode. Compare like with like.
   const style: Settings = before.faces ? settings : { ...settings, wallMode: 'off' }
-  const scene = shift ? finishedLayout(copy, style) : before
+  const scene = meanShift ? finishedLayout(copy, style) : before
   const contact = contactThreshold(before.total)
   const lost = plan.links.filter(
     ([a, b]) => before.adjoining[a][b] >= contact && scene.adjoining[a][b] < contact,
   )
   const error = areaError(plan.rooms, scene)
-  return { plan: copy, scene, lost, error, meanShift: shift / (count || 1) }
+  return { plan: copy, scene, lost, error, meanShift }
 }

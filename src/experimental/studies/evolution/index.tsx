@@ -123,9 +123,20 @@ export default function Evolution(s: StudyProps) {
           </button>
         ))}
       </div>
-      {view.path && (
+      {view.path && view.losses && (
         <>
-          <IterationControls run={run} label="Candidate" />
+          <IterationControls
+            run={run}
+            label="Candidate"
+            secondary={{
+              label: 'Pass 1 loss',
+              values: view.losses.map((v, i, a) => (i < a.length / 2 ? v : null)),
+            }}
+            primary={{
+              label: 'Pass 2 loss',
+              values: view.losses.map((v, i, a) => (i >= a.length / 2 ? v : null)),
+            }}
+          />
           <p>
             {display === view
               ? 'Final curved fit'

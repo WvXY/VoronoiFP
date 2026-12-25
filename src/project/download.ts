@@ -1,7 +1,7 @@
 import type { Plan, Settings } from '../solver/model.ts'
 import { dataFile, filename, type ExportFormat } from './export.ts'
 
-function download(data: Blob, name: string) {
+export function download(data: Blob, name: string) {
   const a = document.createElement('a')
   const url = URL.createObjectURL(data)
   try {

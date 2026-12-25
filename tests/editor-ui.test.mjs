@@ -4,6 +4,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { runnerImport } from 'vite'
 import { rectangle } from '../src/plans.ts'
+import { inspect } from '../src/doors/trace.ts'
 import { defaults, evaluate } from '../src/solver/optimize.ts'
 
 const load = async (path) => (await runnerImport(`./src/${path}.tsx`, { configFile: false })).module
@@ -70,6 +71,12 @@ test('Doors renders the current openings, routing controls and actionable errors
   const html = render(Doors, { plan, scene })
   for (const label of [
     'Door placement preview',
+    'Visualization maps',
+    'Heatmap',
+    'Gradient',
+    'Detour',
+    'Layers',
+    'Zoom controls',
     'Fixed entrance',
     'Door width (m)',
     'MCMC',
@@ -78,6 +85,12 @@ test('Doors renders the current openings, routing controls and actionable errors
     'Optimize doors',
     'Sample points',
     'Random seed',
+    'Fine-tune MCMC',
+    'Temperature',
+    'Cooling factor',
+    'Initial step size',
+    'Step decay',
+    'First → last trial',
   ]) {
     assert.ok(html.includes(label), label)
   }
@@ -86,6 +99,156 @@ test('Doors renders the current openings, routing controls and actionable errors
   const blocked = render(Doors, { plan: { ...plan, doorLayout: undefined, links: [] }, scene })
   assert.match(blocked, /role="alert".*Back to floor plan/s)
   assert.match(blocked, /class="primary" disabled=""/)
+})
+
+test('door research controls label rejected trials, the final best, gradient settings and playback', async () => {
+  const { History } = await load('doors/inspector/History')
+  const { Tuning } = await load('doors/inspector/Tuning')
+  const { defaults } = await import('../src/doors/parameters.ts')
+  const { PlaybackControls } = await load('shared/ui/Playback')
+  const options = { ...defaults, iterations: 2, method: 'gd' }
+  const setup = render(Tuning, { options })
+  assert.match(setup, /Fine-tune Gradient descent.*Learning rate.*Probe distance.*Step decay/s)
+  assert.doesNotMatch(setup, /Temperature|Cooling factor/)
+  const before = { metrics: { score: 1.5 } }
+  const trials = [
+    { step: 1, trial: 1.25, score: 1.25, accepted: true, learning_rate: 0.02 },
+    { step: 2, trial: 1.6, score: 1.25, accepted: false, learning_rate: 0.0198 },
+  ]
+  const best = { metrics: { score: 1.25 } }
+  const run = { index: 2, available: 3, total: 3, speed: 1, running: false }
+  const history = (index) =>
+    render(History, {
+      before,
+      trials,
+      progress: { bestStep: 1 },
+      run: { ...run, index },
+      options,
+      layout: { width: 0.87 },
+      view: inspect(before, trials, best, index),
+    })
+  assert.match(history(0), /Original plan/)
+  assert.match(history(1), /New best/)
+  assert.match(history(2), /Rejected.*1\.60000.*1\.25000.*0\.0198/s)
+  assert.match(history(3), /Best restored.*Best at step 1.*Trace CSV/s)
+  const controls = render(PlaybackControls, {
+    run: { ...run, index: 3 },
+    label: 'Door optimization',
+    endLabel: 'Best',
+    live: true,
+  })
+  assert.match(controls, /Previous step.*Replay.*Next step.*Door optimization step.*Playback speed.*Live/s)
+  assert.doesNotMatch(controls + history(0), /NaN|Infinity/)
+})
+
+test('FlowPortals overlays, trip histogram and side-by-side results use the recorded geometry', async () => {
+  const { PlanDrawing } = await load('doors/preview/PlanDrawing')
+  const { Baseline, Comparison } = await load('doors/inspector/Scores')
+  const { Preview } = await load('doors/preview/Preview')
+  const { MapLegend } = await load('doors/preview/MapLayer')
+  const { computeField } = await import('../src/doors/fields.ts')
+  const plan = { ...rectangle('Pair', 8, 4, 2), xy: [2, 2, 6, 2], owner: [0, 1], links: [[0, 1]] }
+  const scene = evaluate(plan, defaults)
+  const walls = [
+    { a: [4, 0], b: [4, 4], rooms: [0, 1] },
+    { a: [8, 0], b: [8, 4], rooms: [1], inward: [-1, 0] },
+  ]
+  const traffic = [
+    [
+      [1, 1],
+      [4, 2],
+    ],
+    [
+      [4, 2],
+      [6, 3],
+    ],
+  ]
+  const before = {
+    plan: {
+      walls: [
+        [
+          [0, 0],
+          [8, 4],
+        ],
+      ],
+      doors: [{ at: [4, 2], width: 0.87 }],
+      entrance: [8, 1],
+    },
+    walls,
+    rooms: [
+      {
+        id: 0,
+        triangles: [
+          [
+            [0, 0],
+            [8, 0],
+            [8, 4],
+          ],
+          [
+            [0, 0],
+            [8, 4],
+            [0, 4],
+          ],
+        ],
+      },
+    ],
+    centers: [{ x: 4, y: 2 }],
+    traffic,
+    routes: traffic,
+    metrics: { score: 1.5, walk: 3, access: 4 },
+  }
+  const best = { ...before, centers: [{ x: 4, y: 1 }], metrics: { score: 1.2, walk: 2.9, access: 3 } }
+  const layers = { mesh: true, points: true, arrows: true, opacity: 77, labels: true, routes: true }
+  const field = computeField(before, 'gradient')
+  const drawing = createElement(PlanDrawing, {
+    plan,
+    scene,
+    view: before,
+    current: best,
+    unit: 0.01,
+    layers,
+    field,
+    peak: field.peak,
+  })
+  const html = renderToStaticMarkup(createElement('svg', null, drawing))
+  assert.match(
+    html,
+    /data-field="gradient".*<canvas.*opacity:0.77.*data-mesh="true".*data-samples="true".*data-opening="swing"/s,
+  )
+  assert.equal(html.match(/data-samples="true"[^>]*>(.*?)<\/g>/s)[1].match(/<circle /g).length, 3)
+  assert.doesNotMatch(html, /NaN|Infinity|undefined/)
+  assert.match(render(MapLegend, { field, peak: 5, preview: false }), /Entry distance.*0 – 5.0 m/s)
+  const baseline = render(Baseline, { before })
+  assert.match(baseline, /Distribution of 2 walking trips/)
+  assert.equal(baseline.match(/<rect /g).length, 17)
+  const preview = render(Preview, {
+    plan,
+    scene,
+    before,
+    comparison: best,
+  })
+  assert.match(preview, /Original.*1.500.*Optimized.*1.200/s)
+  assert.equal(preview.match(/class="door-drawing"/g).length, 2)
+  const scores = render(Comparison, {
+    before,
+    best,
+    options: { method: 'mcmc', samples: 3 },
+    trials: [{ score: 1.2 }],
+  })
+  assert.match(scores, /20.00% lower.*Original.*Optimized.*Run settings/s)
+})
+
+test('iterative studies share a seekable plot with finite flat and missing values', async () => {
+  const { IterationControls } = await load('experimental/studies/stage/IterationControls')
+  const html = render(IterationControls, {
+    label: 'Example',
+    run: { index: 1, total: 2, available: 2, speed: 1, seek() {} },
+    primary: { label: 'Loss', values: [0, 0, 0] },
+    secondary: { label: 'Reference', values: [0, null, 0] },
+  })
+  assert.match(html, /Reference and Loss by step/)
+  assert.match(html, /trace-seek.*Previous step.*Next step.*Example step.*Playback speed/s)
+  assert.doesNotMatch(html, /NaN|Infinity|>Live</)
 })
 
 test('rewinding keeps the recorded loss trace and reports the inspected frame, not the last one', async () => {

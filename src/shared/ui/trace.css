@@ -1,0 +1,125 @@
+.trace-plot,
+.trace-transport {
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+  container-type: inline-size;
+}
+.trace-main {
+  color: var(--active-text);
+}
+.trace-other {
+  color: var(--accent-text);
+}
+.trace-legend {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.trace-legend > div {
+  flex: 1;
+}
+.trace-legend span {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 550;
+}
+.trace-legend span::before {
+  content: '';
+  width: 14px;
+  border-top: 2px solid;
+}
+.trace-legend .trace-other span::before {
+  border-top-style: dashed;
+}
+.trace-legend b {
+  display: block;
+  font-weight: 610;
+  font-size: clamp(15px, 7cqi, 21px);
+  letter-spacing: -0.4px;
+}
+.trace-graph {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px;
+  color: var(--subtle);
+  font-size: 10.5px;
+}
+.trace-graph svg {
+  display: block;
+  width: 100%;
+  height: clamp(68px, 35cqi, 112px);
+}
+.trace-seek {
+  cursor: crosshair;
+  touch-action: none;
+}
+.trace-axis,
+.trace-scale {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.trace-axis {
+  grid-column: 2;
+  padding: 0 2px;
+}
+.trace-scale {
+  flex-direction: column;
+  align-items: end;
+}
+.trace-scale span:only-child {
+  margin: auto;
+}
+.trace-transport {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--toolbar-text);
+}
+.trace-transport .trace-buttons {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.trace-transport .trace-buttons button {
+  height: 34px;
+  min-width: 32px;
+  padding: 0 7px;
+  border: 0;
+  gap: 5px;
+}
+.trace-transport .trace-buttons .trace-play {
+  min-width: 80px;
+  font-size: 12px;
+  background: var(--active-text);
+  color: var(--surface);
+}
+.trace-transport input[type='range'] {
+  flex: 1;
+}
+.trace-transport .trace-count {
+  font-size: 12px;
+  white-space: nowrap;
+  text-align: center;
+}
+.trace-transport select[aria-label] {
+  background: var(--control);
+  color: var(--dark);
+  width: auto;
+  padding: 0 4px;
+  border: 1px solid var(--control-border);
+  border-radius: 7px;
+  height: 33px;
+  font-size: 12px;
+  cursor: pointer;
+}
+@container (max-width: 480px) {
+  .trace-transport .trace-buttons .trace-play {
+    min-width: 34px;
+  }
+  .trace-play span {
+    display: none;
+  }
+}

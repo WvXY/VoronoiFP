@@ -40,8 +40,10 @@ export function Help({ close }: { close: () => void }) {
           the influence of each constraint.
         </p>
         <p>
-          <b>Optimize doors.</b> Open Doors on the frame you want to keep. Choose an entrance, run FlowPortals
-          and compare the routes. Apply doors saves the positions on that frame without moving rooms.
+          <b>Optimize doors.</b> Open Doors and choose an entrance. Heatmap shows traffic, Gradient shows
+          distance to the entrance and Detour shows extra walking caused by walls. Use Layers to show routes
+          or the navigation mesh. Run FlowPortals, inspect individual trials and compare both plans. Apply
+          optimized plan saves the best openings on this frame without moving rooms.
         </p>
         <p>
           <b>Optimize.</b> Space plays or pauses. Use the timeline or arrow keys to inspect iterations. Drag

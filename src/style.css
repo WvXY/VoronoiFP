@@ -1,6 +1,7 @@
 /* Order matters: shared controls, editor surfaces, then responsive overrides. */
 @import './shared/theme.css';
 @import './styles/base.css';
+@import './shared/ui/trace.css';
 @import './styles/header.css';
 @import './styles/panels.css';
 @import './styles/workspace.css';

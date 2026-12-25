@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useWorkerTask } from '../../../shared/useWorkerTask.ts'
+import { useIterations } from '../stage/IterationControls.tsx'
 import type { Settings } from '../../../solver/model.ts'
 import type { Method } from './gradient.ts'
-import type { OptimizeRequest, RunResult } from './optimize.ts'
+import type { OptimizeRequest, RunResult, Snapshot } from './optimize.ts'
 import type { Reply } from './optimize.worker.ts'
 
 const create = () => new Worker(new URL('./optimize.worker.ts', import.meta.url), { type: 'module' })
@@ -15,77 +16,61 @@ export function useOptimization(initial: Settings) {
     iterations: Math.min(initial.iterations, 500),
   }))
   const task = useWorkerTask<OptimizeRequest, Reply>(create)
-  const [run, setRun] = useState<RunResult>(),
-    [progress, setProgress] = useState<number | null>(null)
-  const [error, report] = useState(''),
-    [cursor, setCursor] = useState(0),
-    [playing, play] = useState(false)
+  const [run, setRun] = useState<RunResult>()
+  const [pending, stream] = useState<Snapshot[] | null>(null)
+  const [error, report] = useState('')
+  const frames = run?.frames ?? pending ?? []
+  const available = Math.max(0, frames.length - 1)
+  const playback = useIterations(run ? available : settings.iterations, { available, delay: 60 })
+  const cursor = playback.index
   // A hidden study cancels its worker. On return retain completed frames and
   // settings, but never display a pending operation that can no longer finish.
   useEffect(() => {
-    setProgress(null)
-    play(false)
+    stream(null)
+    playback.seek(cursor)
   }, [])
-  const end = run ? run.frames.length - 1 : 0
-  function seek(i: number) {
-    play(false)
-    setCursor(i)
-  }
   function reset() {
     task.cancel()
-    seek(0)
+    playback.seek(0)
     setRun(undefined)
-    setProgress(null)
+    stream(null)
     report('')
   }
   function start(input: Omit<OptimizeRequest, 'method' | 'settings'>) {
     if (method === 'fixed') return
     reset()
-    setProgress(0)
+    stream([])
+    playback.start()
     task.run(
       { ...input, method, settings },
       (message) => {
         if ('step' in message) {
-          setProgress(message.step)
+          stream((prev) => (prev ?? []).concat(message.frames))
           return 'continue'
         }
-        setProgress(null)
+        stream(null)
         if ('error' in message) report(message.error)
-        else {
-          setRun(message.result)
-          seek(message.result.frames.length - 1)
-        }
+        else setRun(message.result)
         return 'done'
       },
       () => {
-        setProgress(null)
+        stream(null)
         report('Optimization failed. Reset the weights or try a smaller step.')
       },
     )
   }
-  useEffect(() => {
-    if (!playing || cursor >= end) return
-    const timer = window.setTimeout(() => setCursor((i) => i + 1), 35)
-    return () => window.clearTimeout(timer)
-  }, [playing, cursor, end])
-  const running = playing && cursor < end
   return {
     method,
     settings,
     run,
-    progress,
+    progress: pending ? available : null,
     error,
+    playback,
     cursor,
-    end,
-    running,
-    frame: run?.frames[cursor],
+    frames,
+    frame: frames[cursor],
     reset,
-    seek,
     start,
-    toggle() {
-      if (cursor === end) setCursor(0)
-      play(!running)
-    },
     change(patch: Partial<Settings>) {
       reset()
       configure({ ...settings, ...patch })

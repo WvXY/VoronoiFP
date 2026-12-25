@@ -1,3 +1,4 @@
+import { TracePlot } from '../../../shared/ui/TracePlot.tsx'
 import type { StageProps, StudyProps } from '../types.ts'
 import { errors, type Partition } from './model.ts'
 import type { PowerStudyState } from './usePowerStudy.ts'
@@ -61,6 +62,12 @@ export function PowerStatus({ study, power }: StatusProps) {
           · {result.history.length - 1} steps · {result.ms.toFixed(1)} ms. Worst {mode} error:{' '}
           {percent(result.history[0])} → {percent(result.history.at(-1)!)}.
         </p>
+      )}
+      {result && result.history.length > 1 && (
+        <TracePlot
+          primary={{ label: `Worst ${mode} error · %`, values: result.history.map((v) => 100 * v) }}
+          index={result.history.length - 1}
+        />
       )}
       {!!empty && (
         <p className="power-alert">
