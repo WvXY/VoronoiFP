@@ -2,41 +2,45 @@
 
 VoronoiFP is a browser-based floor plan editor. Drag rooms and walls, set target areas and connections, then replay the optimization to see how the layout changes. The TypeScript solver runs locally, without a backend or API keys.
 
-**[Project page](https://cgenglab.github.io/en/publication/pg24_floorplan/)** · **[Paper (Eurographics)](https://doi.org/10.2312/pg.20241296)** · [Paper PDF](https://www.dropbox.com/scl/fi/culi7j1v14r9ax98rfmd6/2024_pg24_floorplan.pdf?rlkey=s5xwncuybrtsj5vyphhn61u0h&dl=0) · [Original Rust implementation](https://github.com/nobuyuki83/floor_plan)
+**[Open the app](https://voronoi-floorplan.xwu.ch/)** · **[Project page](https://cgenglab.github.io/en/publication/pg24_floorplan/)** · **[Paper (Eurographics)](https://doi.org/10.2312/pg.20241296)** · [Paper PDF](https://www.dropbox.com/scl/fi/culi7j1v14r9ax98rfmd6/2024_pg24_floorplan.pdf?rlkey=s5xwncuybrtsj5vyphhn61u0h&dl=0) · [Original Rust implementation](https://github.com/nobuyuki83/floor_plan)
 
 [Architecture and module map](ARCHITECTURE.md) · [Add or remove a study](src/experimental/studies/README.md)
 
-## Run and test
+![The Modern House example after 250 iterations, with room areas, the connection graph, solver weights and the loss curve](docs/images/floor-plan.webp)
 
-Use Node 22.16+ or Node 24 and npm.
+## What you can do
 
-```sh
-npm ci
-npm run dev
-npm test
-npm run build
-npm run preview
-```
+- **Generate a floor plan.** Set the outline, rooms, target areas and connections. The solver moves Voronoi sites to match them, and you can replay every iteration.
+- **Edit it directly.** Drag rooms, walls, corners and sites, then continue optimizing from the layout you see.
+- **Finish the walls.** Choose 90°, nearest wall, mixed, angled or curved partitions without changing the sites.
+- **Place the doors.** Search for openings with a better walking and entrance score using FlowPortals, then compare them on heatmaps.
+- **See the building in 3D.** Orbit a furnished model, walk through it, or export a GLB file or PNG render.
+- **Test design ideas.** Generate alternative layouts and explore 13 optional studies, from sightlines to multi-floor stairs.
+- **Learn the method.** Work through seven interactive chapters based on the paper.
 
-`npm test` checks solver geometry, deterministic replay, project editing and storage, worker lifecycles, and experimental module behavior. `npm run build` type-checks the app and emits the static site, workers and lazy-loaded studies into `dist/`.
+| Exterior                                                                                               | Cutaway                                                                                           |
+| ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| ![Modern House in 3D with a clay gable roof and landscaped surroundings](docs/images/3d-exterior.webp) | ![The same house with its walls lowered to show the furnished rooms](docs/images/3d-cutaway.webp) |
 
-## Appearance
+These are schematic layouts, not construction or code-compliance drawings. See [Solver and limitations](#solver-and-limitations).
 
-Use the moon or sun in the header to switch between dark and light. The adjacent arrow lets you choose **Use system theme** (the default), **Light**, or **Dark**. The setting is shared across Floor plan, Doors, Experimental, and Learn in this browser. It does not change project colors or exported drawings.
+## Quick start
 
-## Interactive paper guide
+1. [Open the app](https://voronoi-floorplan.xwu.ch/), or [run it locally](#run-and-test). It starts with the **Modern House** example at iteration 64.
+2. Press **Space** to run the remaining iterations. Drag the timeline to look back at earlier steps.
+3. Drag a wall, or click a room and change its target area. Press **Space** again to optimize from there.
+4. Open **Doors** to improve the openings, or **3D** to look around the result.
+5. Choose the plan name → **New plan** to use your own boundary and rooms.
 
-Choose **Learn** in any workspace or Help. Pick a chapter on the left (across the top on small screens), interact with the drawing and adjust the lesson controls. Choose **The paper** to read the reference without resetting the current example. **Return** or Escape restores the workspace you came from; **Floor plan**, **Doors** and **Experimental** switch workspaces directly. Editor playback pauses while learning. Link directly to `/#learn/methods` or `/#learn/loss`. Existing standalone `/guide/` bookmarks also work.
+## Contents
 
-The seven chapters cover nearest sites, grouping cells, changing neighbors, explicit vs. implicit representations, the four loss functions, a gradient check and optimizer replay. Your first two chapters’ layout and chapter 5’s weights feed the replay in chapter 7. Each chapter pairs numbered equations with values from the diagram. In **Loss functions**, select a term to see its formula and weighted contribution. Expand **Check the derivative** in Gradients or **Inside one optimizer step** in Optimization for the finite-difference and Adam calculations. The equations use native MathML without an external typesetting service. The teaching examples and their worker are independent of the saved editor project.
-
-The [Vite configuration](vite.config.ts) builds both the studio and the guide. Deploy the entire output directory, including `guide/index.html` and all hashed assets. No route rewrite or server is required beyond static hosting.
-
-## Cloudflare Pages
-
-For a Git-connected **Pages** project, use the repository root, framework preset **None**, build command `npm run build`, and output directory `dist`. The Node version is pinned in `.node-version`. Alternatively, build locally and use Pages Direct Upload with the contents of `dist/`. Deploy the entire build, including `assets/`, which contains the optimizer worker. The included `_headers` revalidates both HTML entries and `startup.js`, while allowing immutable caching for hashed assets. Keep `404.html` at the top level so Pages returns a real 404 instead of the editor HTML for missing scripts. On a failed entry download the browser requests fresh HTML once; an open editor prompts before reloading if a lazy workspace is unavailable. Serve over HTTP(S), not `file://`.
+- **Use the app:** [New boundary](#start-from-a-new-boundary) · [Working with plans](#working-with-plans) · [Save and export](#save-and-export) · [Doors](#optimize-doors-with-flowportals) · [3D](#explore-in-3d) · [Keyboard shortcuts](#keyboard-shortcuts) · [Appearance](#appearance)
+- **Go further:** [Experiments in Floor plan](#try-experiments-in-floor-plan) · [Experimental workspace](#experimental-workspace-not-part-of-the-2024-paper) · [Interactive paper guide](#interactive-paper-guide) · [Solver and limitations](#solver-and-limitations)
+- **Develop:** [Run and test](#run-and-test) · [Project structure](#project-structure) · [Cloudflare Pages](#cloudflare-pages) · [Reference](#reference)
 
 ## Start from a new boundary
+
+![The New plan dialog on its second step, with a graph of five linked rooms beside their target areas](docs/images/new-plan.webp)
 
 Open the plan name → **New plan**. Changes in the setup dialog do not replace the editor plan until you create the new one. Cancel or press Escape to discard the draft. After creating the plan, Undo returns to the previous document.
 
@@ -51,12 +55,6 @@ Open the plan name → **New plan**. Changes in the setup dialog do not replace 
 - SVG accepts a VoronoiFP drawing or a single untransformed rectangle, polygon, closed polyline or straight path (`M`, `L`, `H`, `V`, `Z`). Use **Fit width** to calibrate arbitrary drawing units. Curved paths, multiple outlines and holes are not supported.
 - Coordinates increase rightward and downward. Input defaults to metres; JSON can specify `units` as `m`, `cm`, `mm` or `ft`. A width override scales both axes, and **Move to the origin** subtracts the minimum X and Y. Either winding and an optional repeated closing vertex are accepted. Use 3–128 corners, at least 5 cm per edge, no crossings and more than 1 m² of area.
 
-## Save and export
-
-The latest project is autosaved. Use **Save as…** (Ctrl/⌘+S) to keep independent named copies in this browser. **Saved plans** shows the most recent copies first and lets you reopen or delete them. Replacing or deleting a named copy requires confirmation. Clearing browser storage can remove these copies.
-
-Use **Export → Editable project** to back up the visible plan, building type, site assignments, graph, targets and settings; reopen it with **Open project JSON**. Use **Boundary (.json)** or **Coordinates (.csv)** to reuse just the outline in metres. **Room areas (.csv)** compares current and target areas, differences, site counts and locks. SVG and PNG export the drawing without hover and selection marks. Exports and named copies do not include the replay or undo stack.
-
 ## Working with plans
 
 - **Modern House** opens at iteration 64 of a real 250-step run. Drag the timeline back to see its starting state, or choose **Randomize** for a new deterministic seed and site count. The plan menu also contains **New plan**, example presets (**Shape A**, **Shape B**, **Shape C**, **Duck**, **City Apartment**, **L-Shaped Villa**, **Courtyard House**, **Townhouse**, **Design Studio**, **Pavilion House**, **Octagon House**, **Curved Pavilion**, **Office**, **Shop**, **Hospital**), rename and reopen actions.
@@ -69,7 +67,15 @@ Use **Export → Editable project** to back up the visible plan, building type, 
 - **Department Hall** in the plan menu is a ready-to-open [5,164 m² example](examples/department-hall.json) with 12 zones around a central gallery. Switch between **Curved**, **Angled**, and **90°** on the same sites. Its low **Wall length** weight reduces the optimizer's axis preference before finishing.
 - Autosave reopens the latest plan after a reload or closed tab. If several tabs are edited, the last change wins. If the browser can't store it, the editor asks before you leave. Missing, corrupt or outdated autosave data opens **Modern House** instead.
 
+## Save and export
+
+The latest project is autosaved. Use **Save as…** (Ctrl/⌘+S) to keep independent named copies in this browser. **Saved plans** shows the most recent copies first and lets you reopen or delete them. Replacing or deleting a named copy requires confirmation. Clearing browser storage can remove these copies.
+
+Use **Export → Editable project** to back up the visible plan, building type, site assignments, graph, targets and settings; reopen it with **Open project JSON**. Use **Boundary (.json)** or **Coordinates (.csv)** to reuse just the outline in metres. **Room areas (.csv)** compares current and target areas, differences, site counts and locks. SVG and PNG export the drawing without hover and selection marks. Exports and named copies do not include the replay or undo stack.
+
 ## Optimize doors with FlowPortals
+
+![Original and optimized door positions side by side with walking heatmaps, next to the flow score and its history](docs/images/doors.webp)
 
 1. In **Floor plan**, run **Optimize** or pause on a layout you like. Select **Doors** (also available as **Optimize doors** at the end of a run). This uses the visible walls, including any wall finish, without moving the sites.
 2. Check **Door width** and **Fixed entrance**. Each requested connection needs a straight span or a continuous curved section wider than the door. Curved exterior walls also offer fixed entrances. All rooms must be connected and in one piece. Orange marks the openings; teal marks the fixed entrance. Department stores start with 2.4 m passages (narrower on short walls) and allow widths up to 4 m where they fit. The entrance starts at the center of the widest usable frontage of the entry room. Interior positions favor clear approaches on both sides and shorter walks to the entrance and room centers. Saved positions take priority.
@@ -95,6 +101,8 @@ This uses the [FlowPortals browser engine](https://github.com/WvXY/FlowPortals) 
 
 ## Explore in 3D
 
+![Eye-level view across a furnished living room, with a plan of the rooms in the corner](docs/images/3d-walk.webp)
+
 Select the **3D** tab after **Floor plan** or **Doors** to explore the displayed layout. After applying doors, you can also choose **Explore in 3D** on the plan. From **Experimental → Layouts**, the tab shows the selected preview with its proposed doors and furniture. Return to the source tab to continue editing. The viewer runs locally and requires no model download.
 
 - **Renderer:** On HTTPS or localhost the viewer tries WebGPU first, with four-sample antialiasing and directional shadows. The top-right badge shows the active renderer and FPS while the view changes. A dash means the viewer is idle, not redrawing the same frame. Use **−** to minimize the badge and the gauge icon to restore it. Your browser remembers that choice. If WebGPU is unavailable or the device is lost, the viewer switches to WebGL 2, then software (CPU), without changing your plan or viewpoint. WebGPU and WebGL 2 cache directional shadows, including foliage cutouts. The CPU fallback uses baked contact shadows and reduces resolution during motion, then sharpens the view once you stop.
@@ -113,6 +121,28 @@ Select the **3D** tab after **Floor plan** or **Doors** to explore the displayed
 
 This is a single-storey schematic model. It uses the footprint and displayed partitions, including sampled curves. Wall heights, windows, finishes and roof geometry are illustrative. The roof and pitch choices last until you leave 3D. Older projects without a building type use the house defaults. The editor uses applied FlowPortals positions for doors, collision checks and furniture landings. Without an applied layout, department stores use the same starting positions as Doors and 3.2 m high openings. Other buildings use the default Experimental room brief rather than the illustration's arcs. On a curved facade, windows are fitted automatically between junctions, leaving solid returns and reserving the entrance bay. Their width and position favor the building’s glazing target while avoiding tiny end panes. The frames and glass follow the wall. A requested link without a usable span stays closed. Camera clearance and jump points are not accessibility or egress checks.
 
+## Keyboard shortcuts
+
+| Where                    | Keys                                  | Action                                      |
+| ------------------------ | ------------------------------------- | ------------------------------------------- |
+| Floor plan               | `Space`                               | Start or pause the optimization             |
+| Floor plan               | `←` / `→`                             | Step through iterations                     |
+| Floor plan               | `V` / `H` / `B` / `S`                 | Select, pan, edit the boundary, edit sites  |
+| Floor plan               | `Delete` or `Backspace`               | Remove the selected boundary corner         |
+| Floor plan               | `0`                                   | Fit the plan to the canvas                  |
+| Floor plan               | `Ctrl`/`⌘` + `S`                      | Save a named copy                           |
+| Floor plan, Experimental | `Ctrl`/`⌘` + `Z`, add `Shift` to redo | Undo or redo                                |
+| Doors                    | `Ctrl`/`⌘` + `Enter`                  | Optimize doors                              |
+| Doors                    | `Space`, `←` / `→`                    | Play or pause, step through trials          |
+| 3D                       | `W` `A` `S` `D`                       | Move in Walk                                |
+| 3D                       | Arrow keys                            | Turn the camera                             |
+| 3D                       | `+` / `−`, `0`                        | Zoom in Orbit, reset the view               |
+| 3D                       | `Esc`                                 | Leave Walk, then return to the previous tab |
+
+## Appearance
+
+Use the moon or sun in the header to switch between dark and light. The adjacent arrow lets you choose **Use system theme** (the default), **Light**, or **Dark**. The setting is shared across Floor plan, Doors, Experimental, and Learn in this browser. It does not change project colors or exported drawings.
+
 ## Try experiments in Floor plan
 
 Open **Floor plan → Parameters → Experiments** to switch individual studies on for the current project. You can also flip **Floor plan** in an individual study. Everything starts off. Switches and Floor plan controls persist in autosave, named copies and editable JSON; they are independent of **Manage** (browser menu visibility) and temporary study inputs. Turning on a study does not apply an Experimental draft.
@@ -129,6 +159,8 @@ Changing a position or weight solver starts a fresh timeline from the **visible*
 **Live checks** measure the current frame on a separate worker. The panel labels the sampled step; intermediate frames may be skipped while running. Pause or scrub to measure a particular layout. The checks use the displayed rooms and automatically fitted furniture, not the temporary sketches or manual scenarios in Studies. Use **Test room** to override the largest room for local checks. Results are diagnostic and do not change the loss, sites, or replay.
 
 ## Experimental workspace (not part of the 2024 paper)
+
+![The Experimental workspace comparing the current plan with three generated options and their plan checks](docs/images/experimental.webp)
 
 [Experimental roadmap and demo](ROADMAP.md) · [Edit or remove studies](src/experimental/studies/README.md)
 
@@ -178,6 +210,16 @@ Both Adam modes compare against ordinary Voronoi Adam from the same positions, t
 
 Gradients are local: adjacency changes can cause jumps. A weighted cell can exclude its own site or vanish, even when its room meets its area target. Check **Empty cells**, **Split rooms** and **Missing links** separately. You can explicitly copy a frame’s site positions and room targets to Layouts. Study weights are not transferred, so the draft uses ordinary Voronoi cells. **Apply layout** changes the editor geometry. The separate **Floor plan** switch enables the project’s own joint solver; it does not import this study’s weights or replay.
 
+## Interactive paper guide
+
+![The Loss functions chapter, with arrows on each site, the weighted loss and the room area formula](docs/images/learn.webp)
+
+Choose **Learn** in any workspace or Help. Pick a chapter on the left (across the top on small screens), interact with the drawing and adjust the lesson controls. Choose **The paper** to read the reference without resetting the current example. **Return** or Escape restores the workspace you came from; **Floor plan**, **Doors** and **Experimental** switch workspaces directly. Editor playback pauses while learning. Link directly to `/#learn/methods` or `/#learn/loss`. Existing standalone `/guide/` bookmarks also work.
+
+The seven chapters cover nearest sites, grouping cells, changing neighbors, explicit vs. implicit representations, the four loss functions, a gradient check and optimizer replay. Your first two chapters’ layout and chapter 5’s weights feed the replay in chapter 7. Each chapter pairs numbered equations with values from the diagram. In **Loss functions**, select a term to see its formula and weighted contribution. Expand **Check the derivative** in Gradients or **Inside one optimizer step** in Optimization for the finite-difference and Adam calculations. The equations use native MathML without an external typesetting service. The teaching examples and their worker are independent of the saved editor project.
+
+The [Vite configuration](vite.config.ts) builds both the studio and the guide. Deploy the entire output directory, including `guide/index.html` and all hashed assets. No route rewrite or server is required beyond static hosting.
+
 ## Solver and limitations
 
 The footprint is one simple polygon in metres (no holes). The implementation supports 2–12 rooms, up to 128 polygon vertices, 128 sites and 2,000 steps. Half-plane clipping produces exact polygonal cells. Signed moments give area, centroids and the integrated squared site distance. Supporting bisectors give analytic derivatives for moving walls, including intersections with the outer boundary. Opposing edges across a concavity are cancelled before measuring adjacency. Full coverage is enforced by construction; locked positions are fixed rather than penalized.
@@ -193,6 +235,49 @@ Finishing traces each shared partition from junction to junction and adjusts its
 Curved rounds retained bends with tangent quadratic Béziers. The area correction includes the area removed by rounding. Both room fills and the shared stroke use the same SVG curves. Measurements, wall dragging, hit testing and the Experimental checks use a shared fine polygonal approximation. Doors may span multiple adjacent samples on a bend, but not a sharp return, a room junction or a disconnected contact. Already straight runs may stay straight. The loss chart and site overlay still describe the original optimization. JSON stores the generators, finish timing, style and smoothing so the layout can be rebuilt on load.
 
 Interactive runs use a Web Worker with one outstanding batch. The UI retains coordinates, site ownership, and a scalar loss per step, plus Adam moments at the most advanced step. The short Modern House history is computed at startup. The number of optimization steps displayed per second is intentionally paced independently of solver throughput.
+
+## Run and test
+
+Use Node 22.16+ or Node 24 and npm.
+
+```sh
+git clone https://github.com/WvXY/VoronoiFP.git
+cd VoronoiFP
+npm ci
+npm run dev
+```
+
+Open the address that Vite prints.
+
+| Command                                      | Purpose                                                          |
+| -------------------------------------------- | ---------------------------------------------------------------- |
+| `npm run dev`                                | Start the development server                                     |
+| `npm test`                                   | Run the tests                                                    |
+| `npm run build`                              | Type-check and build into `dist/`                                |
+| `npm run preview`                            | Serve the finished build locally                                 |
+| `npm run sync:flowportals -- ../FlowPortals` | [Update the FlowPortals engine](src/doors/flowportals/README.md) |
+
+`npm test` checks solver geometry, deterministic replay, project editing and storage, worker lifecycles, and experimental module behavior. `npm run build` type-checks the app and emits the static site, workers and lazy-loaded studies into `dist/`.
+
+## Project structure
+
+| Path                                                         | Contents                                                                |
+| ------------------------------------------------------------ | ----------------------------------------------------------------------- |
+| [`src/solver/`](src/solver/)                                 | Voronoi geometry, objective, Adam optimizer and wall finishing          |
+| [`src/layout/`](src/layout/)                                 | Room edits, design rules, furniture and walkways                        |
+| [`src/editor/`](src/editor/), [`src/newPlan/`](src/newPlan/) | Floor plan workspace and new plan dialog                                |
+| [`src/doors/`](src/doors/)                                   | Door optimization and walking maps                                      |
+| [`src/house/`](src/house/)                                   | 3D viewer, renderers and exports                                        |
+| [`src/experimental/`](src/experimental/)                     | Layout search and optional studies                                      |
+| [`src/guide/`](src/guide/)                                   | Interactive paper guide                                                 |
+| [`src/project/`](src/project/)                               | Project format, named copies and exports                                |
+| [`tests/`](tests/)                                           | Tests run by `npm test`; some modules also keep tests beside their code |
+
+[ARCHITECTURE.md](ARCHITECTURE.md) explains how these fit together and where to make a change.
+
+## Cloudflare Pages
+
+For a Git-connected **Pages** project, use the repository root, framework preset **None**, build command `npm run build`, and output directory `dist`. The Node version is pinned in `.node-version`. Alternatively, build locally and use Pages Direct Upload with the contents of `dist/`. Deploy the entire build, including `assets/`, which contains the optimizer worker. The included `_headers` revalidates both HTML entries and `startup.js`, while allowing immutable caching for hashed assets. Keep `404.html` at the top level so Pages returns a real 404 instead of the editor HTML for missing scripts. On a failed entry download the browser requests fresh HTML once; an open editor prompts before reloading if a lazy workspace is unavailable. Serve over HTTP(S), not `file://`.
 
 ## Reference
 
