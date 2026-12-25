@@ -1,5 +1,18 @@
 import { limits } from '../solver/limits.ts'
-import { FileUp, MousePointer2, PencilLine, Square } from 'lucide-react'
+import {
+  Building,
+  Building2,
+  FileUp,
+  Hospital,
+  House,
+  MousePointer2,
+  PencilLine,
+  ShoppingBag,
+  Square,
+  Store,
+} from 'lucide-react'
+import { buildings, buildingTypes } from '../presets/buildings.ts'
+import type { BuildingType } from '../solver/model.ts'
 import { bounds, type Point } from '../solver/geometry.ts'
 import type { Boundary, resolveBoundary } from './boundary.ts'
 import { BoundaryCanvas } from './BoundaryCanvas.tsx'
@@ -12,13 +25,24 @@ const modes = [
   ['Import', FileUp],
 ] as const
 
+const symbols = {
+  house: House,
+  apartment: Building,
+  office: Building2,
+  shop: Store,
+  hospital: Hospital,
+  departmentStore: ShoppingBag,
+}
+
 type Props = {
+  type: BuildingType
+  selectBuilding: (type: BuildingType) => void
   input: Boundary
   change: (input: Boundary) => void
   result: ReturnType<typeof resolveBoundary>
   current: Point[]
 }
-export function BoundaryStep({ input, change, result, current }: Props) {
+export function BoundaryStep({ input, change, result, current, type, selectBuilding }: Props) {
   const { sketch, mode } = input,
     { closed } = sketch
   const draw = mode === 'Draw'
@@ -52,6 +76,18 @@ export function BoundaryStep({ input, change, result, current }: Props) {
         </div>
       </section>
       <section className="setup-options">
+        <h3>Building type</h3>
+        <div className="building-options" role="group" aria-label="Building type">
+          {buildingTypes.map((key) => {
+            const Icon = symbols[key]
+            return (
+              <button key={key} aria-pressed={type === key} onClick={() => selectBuilding(key)}>
+                <Icon />
+                {buildings[key].label}
+              </button>
+            )
+          })}
+        </div>
         <h3>Floor boundary</h3>
         <div className="setup-switch" role="group" aria-label="Boundary source">
           {modes.map(([label, Icon]) => (
@@ -84,8 +120,8 @@ export function BoundaryStep({ input, change, result, current }: Props) {
               ))}
             </div>
             <p>
-              Start with a rectangle, draw your own shape, or import coordinates. You can edit the outline
-              again after creating the plan.
+              Start with a rectangle, draw your own shape or import coordinates. Edit rooms and connections
+              next.
             </p>
             <button className="setup-secondary" onClick={() => editOutline(current)}>
               <MousePointer2 />

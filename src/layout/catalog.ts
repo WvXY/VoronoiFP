@@ -19,6 +19,10 @@ export const items = {
   toilet: { name: 'Toilet', w: 0.42, h: 0.7 },
   washer: { name: 'Washer', w: 0.65, h: 0.65 },
   display: { name: 'Display rack', w: 2.4, h: 1 },
+  meetingTable: { name: 'Conference table', w: 2.4, h: 1.1 },
+  serviceDesk: { name: 'Service counter', w: 2, h: 0.8 },
+  careBed: { name: 'Clinical bed', w: 1, h: 2.15 },
+  bench: { name: 'Waiting bench', w: 1.8, h: 0.62 },
 }
 export type Item = keyof typeof items
 export const maxItems = 8
@@ -33,9 +37,26 @@ const sets: Record<string, Item[]> = {
   bath: ['bath', 'sink', 'toilet'],
   laundry: ['washer', 'counter'],
 }
+const specialist: Record<string, Item[]> = {
+  workspace: ['desk', 'chair', 'desk', 'chair', 'desk', 'chair', 'desk', 'chair'],
+  meeting: ['meetingTable', 'chair', 'chair', 'chair', 'chair', 'chair', 'chair'],
+  reception: ['serviceDesk', 'chair', 'bench'],
+  checkout: ['serviceDesk', 'chair'],
+  storage: ['shelf', 'shelf', 'shelf', 'shelf'],
+  fitting: ['wardrobe', 'chair'],
+  waiting: ['bench', 'bench', 'bench', 'coffee'],
+  exam: ['careBed', 'desk', 'chair', 'sink'],
+  ward: ['careBed', 'careBed', 'careBed', 'careBed', 'sink'],
+  restroom: ['sink', 'toilet'],
+}
 export function suggested(room: Room): Item[] {
-  if (room.icon === 'door' || /\b(gallery|atrium|lobby|hallway|corridor|entry)\b/i.test(room.name)) return []
+  if (room.icon === 'door' || room.icon === 'corridor') return []
+  // Explicit specialist room types survive renaming, even in mixed-use plans.
+  if (Object.hasOwn(specialist, room.icon)) return specialist[room.icon].slice()
+  if (room.icon !== 'retail' && /\b(gallery|atrium|lobby|hallway|corridor|entry)\b/i.test(room.name))
+    return []
   if (
+    room.icon === 'retail' ||
     /\b(retail|shop|showroom)\b/i.test(room.name) ||
     (room.target > 100 && /wear|beauty|electronics|home & living|books|kids/i.test(room.name))
   )
@@ -44,7 +65,13 @@ export function suggested(room: Room): Item[] {
     [/\b(bedroom|guest room)\b/i, 'bed'],
     [/\b(kitchen|kitchenette)\b/i, 'cooking'],
     [/\b(bathroom|restroom|wc)\b/i, 'bath'],
-    [/\b(dining|meeting|conference)\b/i, 'utensils'],
+    [/\bdining\b/i, 'utensils'],
+    [/\b(meeting|conference)\b/i, 'meeting'],
+    [/\b(reception|checkout|cashier)\b/i, 'reception'],
+    [/\b(exam|examination|treatment)\b/i, 'exam'],
+    [/\bward\b/i, 'ward'],
+    [/\bwaiting\b/i, 'waiting'],
+    [/\b(stockroom|storage)\b/i, 'storage'],
     [/\b(office|study)\b/i, 'desk'],
     [/\bliving room\b/i, 'sofa'],
   ]
@@ -54,5 +81,5 @@ export function suggested(room: Room): Item[] {
   if (kind === 'bed' && room.target < 15) return ['bed', 'nightstand', 'wardrobe']
   if (kind === 'cooking' && room.target < 12) return ['counter', 'fridge']
   if (kind === 'utensils' && room.target < 10) return ['utensils', 'chair', 'chair']
-  return sets[kind]?.slice() ?? []
+  return (sets[kind] ?? specialist[kind])?.slice() ?? []
 }

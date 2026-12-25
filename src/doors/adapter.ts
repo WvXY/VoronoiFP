@@ -1,9 +1,11 @@
 import {
   defaultEntrance,
   entrancePoint,
+  entryRoom,
   exteriorWalls,
   fitsDoor,
   longest,
+  nominalWidth,
   sharedWalls,
 } from '../layout/openings.ts'
 import { midpoint } from '../layout/space.ts'
@@ -12,23 +14,20 @@ import type { Layout } from '../solver/straighten.ts'
 import type { Point } from '../solver/geometry.ts'
 import type { Point as XY, Segment } from './flowportals/types.ts'
 
-// Start with the editor's nominal 87 cm. Some generated layouts have a
+// Start with the building's nominal width. Some generated layouts have a
 // shorter straight span. Use the widest whole centimetre that fits them all.
 export function initialWidth(plan: Plan, scene: Layout) {
   if (plan.doorLayout) return plan.doorLayout.width
   const exterior = longest(exteriorWalls(plan, scene).map((item) => item.span))
   const spans = plan.links.map((link) => longest(sharedWalls(plan, scene, link)))
   const limit = Math.min(...[exterior, ...spans].map((s) => s?.length ?? Infinity))
-  return Math.max(0.5, Math.min(0.87, Math.floor((limit - 1e-6) * 100) / 100))
+  return Math.max(0.5, Math.min(nominalWidth(plan), Math.floor((limit - 1e-6) * 100) / 100))
 }
 
 // Keep the fixed entrance shown by the editor when possible. Otherwise prefer
 // the longest usable facade of the entry room, then offer other exterior rooms.
 export function entrances(plan: Plan, scene: Layout, width: number) {
-  const preferred = Math.max(
-    0,
-    plan.rooms.findIndex((r) => r.icon === 'door'),
-  )
+  const preferred = entryRoom(plan)
   const choices = exteriorWalls(plan, scene).filter(({ span }) => span.length > width + 1e-6)
   const original = defaultEntrance(plan, choices)
   return choices

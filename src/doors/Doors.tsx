@@ -1,3 +1,5 @@
+import type { Ref } from 'react'
+import type { Source } from '../house/model.ts'
 import { PlaybackControls } from '../shared/ui/Playback.tsx'
 import type { DoorLayout, Plan } from '../solver/model.ts'
 import type { Layout } from '../solver/straighten.ts'
@@ -5,9 +7,16 @@ import { Inspector } from './inspector/Inspector.tsx'
 import { Preview } from './preview/Preview.tsx'
 import { useDoorSession } from './useDoorSession.ts'
 
-type Props = { plan: Plan; scene: Layout; apply: (layout: DoorLayout) => void; edit: () => void }
-export default function Doors({ plan, scene, apply, edit }: Props) {
-  const session = useDoorSession(plan, scene)
+type Props = {
+  plan: Plan
+  scene: Layout
+  apply: (layout: DoorLayout) => void
+  edit: () => void
+  capture: Ref<() => Source>
+  visible: boolean
+}
+export default function Doors({ plan, scene, apply, edit, capture, visible }: Props) {
+  const session = useDoorSession(plan, scene, visible)
   const { focused, toggleFocus, layout, before, trace, comparison, phase, run } = session
   return (
     <main className="door-workspace" data-focus={focused}>
@@ -20,6 +29,7 @@ export default function Doors({ plan, scene, apply, edit }: Props) {
         comparison={comparison}
         focused={focused}
         focus={toggleFocus}
+        capture={capture}
         pause={() => run.seek(run.index)}
       >
         {phase === 'trace' && (

@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useImperativeHandle, useMemo, useState, type ReactNode, type Ref } from 'react'
 import { Columns2, DoorOpen, Grid2X2, Maximize, Minus, Plus, SquareDashed } from 'lucide-react'
-import { HouseButton } from '../../house/HouseButton.tsx'
+import type { Source } from '../../house/model.ts'
 import { assess, defaultBrief } from '../../layout/checks.ts'
 import { resolveDoors } from '../../layout/openings.ts'
 import { Drawing, layers as drawingLayers } from '../../shared/drawing/Drawing.tsx'
@@ -24,6 +24,7 @@ export function Preview({
   before,
   trace,
   comparison,
+  capture,
   pause,
   focused,
   focus,
@@ -35,6 +36,7 @@ export function Preview({
   before?: Snapshot
   trace?: { view: InspectedStep; trials: Trial[] }
   comparison?: Snapshot
+  capture: Ref<() => Source>
   pause: () => void
   focused: boolean
   focus: () => void
@@ -108,13 +110,15 @@ export function Preview({
     )
   }
   const selected = comparison && single === 'Original' ? before : current
-  const doorLayout = layout && selected ? { ...layout, centers: selected.centers } : layout
+  useImperativeHandle(capture, () => () => {
+    pause()
+    const doorLayout = layout && selected ? { ...layout, centers: selected.centers } : layout
+    const title = comparison ? (single ?? 'Optimized') : view ? `Iteration ${step}` : 'Door layout'
+    return { plan: { ...plan, doorLayout }, scene, title }
+  })
   return (
     <section className="door-preview" aria-label="Door placement preview">
       <div className="door-toolbar">
-        <div className="door-3d floating">
-          <HouseButton source={{ plan: { ...plan, doorLayout }, scene }} pause={pause} />
-        </div>
         <MapTools
           {...{ layers, change, choose, focused, focus }}
           mode={before ? mode : null}

@@ -1,6 +1,6 @@
 import { clamp, type Point } from '../solver/geometry.ts'
-import { ceiling, walk, type House, type Section } from './model.ts'
-import { defaultRoof, type RoofStyle } from './roof.ts'
+import { walk, type House, type Section } from './model.ts'
+import type { RoofStyle } from './roof.ts'
 
 // Yaw zero faces north. Positive pitch looks down. Orbit and eye-level views
 // share one projection; in walk mode the camera is exactly at its target.
@@ -20,11 +20,16 @@ export function viewAxes({ yaw, pitch }: Camera) {
   }
 }
 
-export function home(house: House, section: Section, aspect: number, style: RoofStyle = defaultRoof): Camera {
+export function home(
+  house: House,
+  section: Section,
+  aspect: number,
+  style: RoofStyle = house.style.roof,
+): Camera {
   const gable = section === 'Roof' && style !== 'Flat'
   const pitch = gable ? 0.31 : section === 'Roof' ? 0.38 : section === 'Walls' ? 1.07 : 0.91
   const yaw = gable ? -0.76 : -0.46,
-    height = section === 'Cutaway' ? 0.67 : 1.35 + (gable ? house.roof.rise / 2 : 0)
+    height = section === 'Cutaway' ? 0.67 : house.style.ceiling / 2 + (gable ? house.roof.rise / 2 : 0)
   const camera = { point: house.center, yaw, pitch, height, distance: 4 }
   // Fit the footprint in perspective, including the nearer, taller vertices.
   const { cosYaw, sinYaw, cosPitch, sinPitch } = viewAxes(camera)
@@ -45,7 +50,7 @@ export function home(house: House, section: Section, aspect: number, style: Roof
   }
   for (const p of house.plan.outline) {
     fit(p, -0.2)
-    fit(p, section === 'Cutaway' ? 1.7 : ceiling + 0.3)
+    fit(p, section === 'Cutaway' ? 2.12 : house.style.ceiling + 0.3)
   }
   if (gable) for (const p of house.roof.eaves) fit(house.roof.world(p), house.roof.height(p.y))
   return camera

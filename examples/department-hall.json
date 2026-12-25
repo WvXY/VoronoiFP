@@ -1,6 +1,7 @@
 {
   "plan": {
     "name": "Department Hall",
+    "buildingType": "departmentStore",
     "outline": [
       {
         "x": 0,
@@ -38,19 +39,19 @@
     "rooms": [
       {
         "name": "Central Gallery",
-        "icon": "pen",
+        "icon": "corridor",
         "color": "#b8ddc1",
         "target": 1187.72
       },
       {
         "name": "Home & Living",
-        "icon": "armchair",
+        "icon": "retail",
         "color": "#fac39f",
         "target": 361.48
       },
       {
         "name": "Books",
-        "icon": "desk",
+        "icon": "retail",
         "color": "#f5df95",
         "target": 361.48
       },
@@ -62,25 +63,25 @@
       },
       {
         "name": "Womenswear",
-        "icon": "pen",
+        "icon": "retail",
         "color": "#f3bec9",
         "target": 361.48
       },
       {
         "name": "Menswear",
-        "icon": "pen",
+        "icon": "retail",
         "color": "#aed5f0",
         "target": 361.48
       },
       {
         "name": "Kids",
-        "icon": "tree",
+        "icon": "retail",
         "color": "#abdedb",
         "target": 361.48
       },
       {
         "name": "Beauty",
-        "icon": "armchair",
+        "icon": "retail",
         "color": "#e3d0b7",
         "target": 361.48
       },
@@ -104,7 +105,7 @@
       },
       {
         "name": "Electronics",
-        "icon": "desk",
+        "icon": "retail",
         "color": "#cad3d9",
         "target": 361.48
       }

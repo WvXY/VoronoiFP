@@ -1,18 +1,16 @@
 import { useMemo, useState, type KeyboardEvent } from 'react'
 import { home, look, zoom, type Camera } from './camera.ts'
 import { buildHouse, type Section, type Source } from './model.ts'
-import { defaultRoof, type RoofStyle } from './roof.ts'
+import type { RoofStyle } from './roof.ts'
 import { useWalk } from './useWalk.ts'
 
 const movement = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'])
 
 export function useHouseView(source: Source) {
-  // Freeze the chosen preview, even if a background layout search completes.
-  const [initial] = useState(source)
   const [variant, shuffle] = useState(0)
-  const house = useMemo(() => buildHouse(initial, variant), [initial, variant])
+  const house = useMemo(() => buildHouse(source, variant), [source, variant])
   const [section, setSection] = useState<Section>('Roof')
-  const [roof, setRoof] = useState<RoofStyle>(defaultRoof)
+  const [roof, setRoof] = useState<RoofStyle>(house.style.roof)
   const [furnished, furnish] = useState(true)
   const [aspect, resize] = useState(1)
   const [orbit, setOrbit] = useState<Camera | null>(null)

@@ -1,8 +1,21 @@
+import type { roomTypes } from '../../presets/rooms.ts'
 import {
   Armchair,
   Bath,
   BedDouble,
+  Boxes,
   CookingPot,
+  CreditCard,
+  GalleryHorizontal,
+  Hospital,
+  Monitor,
+  PersonStanding,
+  Shirt,
+  ShoppingBag,
+  Stethoscope,
+  Users,
+  ConciergeBell,
+  Clock,
   DoorOpen,
   LampDesk,
   PencilRuler,
@@ -13,7 +26,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 
-export const symbols: Record<string, LucideIcon> = {
+export const symbols: Record<keyof typeof roomTypes, LucideIcon> = {
   sofa: Sofa,
   cooking: CookingPot,
   utensils: Utensils,
@@ -25,8 +38,20 @@ export const symbols: Record<string, LucideIcon> = {
   pen: PencilRuler,
   armchair: Armchair,
   laundry: WashingMachine,
+  workspace: Monitor,
+  meeting: Users,
+  reception: ConciergeBell,
+  corridor: GalleryHorizontal,
+  retail: ShoppingBag,
+  checkout: CreditCard,
+  storage: Boxes,
+  fitting: Shirt,
+  waiting: Clock,
+  exam: Stethoscope,
+  ward: Hospital,
+  restroom: PersonStanding,
 }
 export function RoomIcon({ icon, size = 18 }: { icon: string; size?: number }) {
-  const Icon = symbols[icon] ?? DoorOpen
+  const Icon = symbols[icon as keyof typeof symbols] ?? DoorOpen
   return <Icon size={size} strokeWidth={1.7} />
 }

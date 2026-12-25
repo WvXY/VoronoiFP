@@ -90,6 +90,7 @@ export function roofProfile(outline: Point[], ceiling: number) {
     world,
     vents,
     ceiling,
+    flatTop: ceiling + 0.19,
     height,
     run,
     rise,

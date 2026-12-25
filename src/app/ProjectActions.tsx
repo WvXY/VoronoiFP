@@ -57,12 +57,12 @@ export function ProjectMenu(props: ProjectMenuProps) {
               className="new-plan-action"
               aria-label="New plan"
               aria-haspopup="dialog"
-              title="Draw or import a boundary, set rooms and connections"
+              title="Choose a building type, boundary, rooms and connections"
               onClick={newPlan}
             >
               <Plus />
               <span>
-                New plan<small>Draw or import a boundary</small>
+                New plan<small>Choose a building type &amp; boundary</small>
               </span>
             </button>
             <button onClick={() => open('rename')}>

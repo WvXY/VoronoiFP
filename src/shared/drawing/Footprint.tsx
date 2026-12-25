@@ -39,6 +39,10 @@ export function Footprint({ piece, gap, room }: { piece: Placement; gap: number;
       {item === 'wardrobe' && <path d="M0 .6L.4 0L.8 .6L1.2 0L1.6 .6M.8 0V.6" />}
       {item === 'shelf' && <path d="M.3 0V.32M.6 0V.32M.9 0V.32" />}
       {item === 'display' && <path d="M0 .5H2.4M.6 0V1M1.2 0V1M1.8 0V1" strokeWidth=".055" />}
+      {item === 'meetingTable' && <path d="M.94 .48h.52v.14H.94Z" />}
+      {item === 'serviceDesk' && <path d="M0 .14H2M.68 .29h.64v.09H.68ZM.77 .5h.46v.18H.77Z" />}
+      {item === 'careBed' && <path d="M.13 .13h.74v.35H.13ZM.09 .65h.82v1.34H.09ZM0 .89H1" />}
+      {item === 'bench' && <path d="M0 .11H1.8M.6 .11V.62M1.2 .11V.62" />}
       {item === 'coffee' && <circle cx=".75" cy=".28" r=".12" />}
       {item === 'utensils' && <path d="M.28 .12h.4M1.12 .12h.4M.28 .78h.4M1.12 .78h.4" strokeWidth=".075" />}
     </g>

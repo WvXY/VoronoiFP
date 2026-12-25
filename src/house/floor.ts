@@ -6,7 +6,8 @@ import type { House, Section } from './model.ts'
 // Bake plan fills and soft contact shadows once per model change, not per frame.
 // The drawing's even-odd room paths also cover split rooms and interior holes.
 export function floorTexture(house: House, section: Section, furnished: boolean) {
-  const { plan, scene, box, center, pieces } = house
+  const { plan, scene, box, center, pieces, style } = house
+  const wood = style.floor === 'wood'
   const size = Math.max(box.width, box.height) + 8
   const image = document.createElement('canvas')
   const pixels = (image.width = image.height = 2048)
@@ -31,13 +32,13 @@ export function floorTexture(house: House, section: Section, furnished: boolean)
   c.restore()
   c.save()
   c.clip(outline)
-  c.fillStyle = '#e4c5a0'
+  c.fillStyle = wood ? '#e4c5a0' : style.floor === 'carpet' ? '#a5b2bc' : '#e1e8e9'
   c.fill(outline)
   // Scale the pattern down to a bounded number of strokes on large plans.
   const plank = Math.max(0.19, size / 240)
   c.lineWidth = 0.011
   c.strokeStyle = '#8a5d3a33'
-  for (let i = 0; i < box.height / plank; i++) {
+  for (let i = 0; wood && i < box.height / plank; i++) {
     const y = box.y + i * plank
     c.fillStyle = i % 3 === 0 ? '#ac6a3010' : '#fff8e522'
     c.fillRect(box.x, y, box.width, plank)
@@ -58,13 +59,14 @@ export function floorTexture(house: House, section: Section, furnished: boolean)
     c.save()
     const region = new Path2D(roomPath(plan, scene, id))
     c.clip(region, 'evenodd')
-    const tile = ['bath', 'laundry', 'cooking'].includes(room.icon)
-    c.fillStyle = room.color + (tile ? 'dd' : '55')
+    const tile =
+      style.floor === 'tile' || ['bath', 'restroom', 'laundry', 'cooking', 'exam', 'ward'].includes(room.icon)
+    c.fillStyle = room.color + (wood && tile ? 'dd' : '55')
     c.fillRect(box.x, box.y, box.width, box.height)
     if (tile) {
       c.strokeStyle = '#fff9ef91'
       c.lineWidth = 0.018
-      const pitch = Math.max(0.54, size / 100)
+      const pitch = Math.max(wood ? 0.54 : 0.9, size / 100)
       c.beginPath()
       for (let x = box.x; x < box.x + box.width; x += pitch) {
         c.moveTo(x, box.y)
@@ -76,7 +78,7 @@ export function floorTexture(house: House, section: Section, furnished: boolean)
       }
       c.stroke()
     }
-    if (furnished)
+    if (wood && furnished)
       for (const piece of pieces) {
         if (!['bed', 'sofa', 'utensils'].includes(piece.item) || roomAt(plan, scene, piece.center) !== id)
           continue

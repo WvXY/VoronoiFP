@@ -16,10 +16,35 @@ const styles = [
 ]
 
 export const colors = styles.map((s) => s.color)
-export const icons = styles.map((s) => s.icon)
+export const roomTypes = {
+  sofa: 'Living Room',
+  cooking: 'Kitchen',
+  utensils: 'Dining Room',
+  bed: 'Bedroom',
+  bath: 'Bathroom',
+  desk: 'Office',
+  door: 'Entry',
+  tree: 'Garden',
+  pen: 'Studio',
+  armchair: 'Lounge',
+  laundry: 'Laundry',
+  workspace: 'Open Workspace',
+  meeting: 'Meeting Room',
+  reception: 'Reception',
+  corridor: 'Corridor',
+  retail: 'Sales Floor',
+  checkout: 'Checkout',
+  storage: 'Stockroom',
+  fitting: 'Fitting Room',
+  waiting: 'Waiting Area',
+  exam: 'Exam Room',
+  ward: 'Patient Ward',
+  restroom: 'Restroom',
+}
+export const icons = Object.keys(roomTypes)
 
 export function roomStyle(i: number) {
-  return { name: styles[i]?.name, icon: icons[i], color: colors[i] }
+  return { ...styles[i] }
 }
 
 export const room = (i: number, target: number): Room => ({ ...roomStyle(i), target })

@@ -54,7 +54,7 @@
     margin-top: 6px;
   }
 }
-@media (max-width: 1320px) {
+@media (max-width: 1400px) {
   .workspace-switch {
     gap: 2px;
   }
@@ -96,7 +96,7 @@
     font-size: 12px;
   }
 }
-@media (max-width: 1170px) {
+@media (max-width: 1240px) {
   .header .brand span,
   .actions .random span {
     display: none;
@@ -233,8 +233,6 @@
   .header:has(.workspace-note) .workspace-caption {
     display: none;
   }
-}
-@media (max-width: 435px) {
   .workspace-switch svg {
     display: none;
   }
@@ -243,7 +241,7 @@
   }
 }
 @media (max-width: 410px) {
-  .lab-layers button:not(.house-launch) svg {
+  .lab-layers button svg {
     display: none;
   }
   .history button.icon {
@@ -256,7 +254,8 @@
     column-gap: 5px;
   }
   .workspace-switch > * {
-    padding-inline: 4px;
+    padding-inline: 2px;
+    font-size: 11px;
   }
 }
 @media (max-height: 530px) {

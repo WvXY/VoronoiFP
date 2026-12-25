@@ -2,7 +2,6 @@ import { useId, useMemo, useState } from 'react'
 import { BedDouble, LayoutGrid, RotateCw, Scan, Trash2, Waypoints } from 'lucide-react'
 import { limits } from '../../solver/limits.ts'
 import { Drawing, layers } from '../../shared/drawing/Drawing.tsx'
-import { HouseButton } from '../../house/HouseButton.tsx'
 import { bounds } from '../../solver/geometry.ts'
 import { defaults, evaluate } from '../../solver/optimize.ts'
 import type { Brief } from '../../layout/checks.ts'
@@ -135,7 +134,6 @@ export function Preview(props: PreviewProps) {
             {m}
           </button>
         ))}
-        <HouseButton source={{ ...view, brief }} />
       </div>
       <svg
         className={disabled ? 'lab-drawing' : 'lab-drawing lab-interactive'}

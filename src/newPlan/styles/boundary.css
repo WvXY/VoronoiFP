@@ -66,3 +66,29 @@
   padding-top: 15px;
   border-top: var(--line);
 }
+
+.building-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+.building-options button {
+  flex-direction: column;
+  gap: 5px;
+  min-height: 62px;
+  padding: 6px 4px;
+  border: 1px solid var(--control-border);
+  border-radius: 9px;
+  color: var(--toolbar-text);
+  font-size: 12px;
+  white-space: normal;
+}
+.building-options button svg {
+  width: 20px;
+  height: 20px;
+}
+.building-options button[aria-pressed='true'] {
+  border-color: var(--active-text);
+  color: var(--active-text);
+  background: var(--active-soft);
+}

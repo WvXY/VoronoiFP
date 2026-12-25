@@ -36,6 +36,7 @@ test('all workspaces keep the same tab order, icons and appearance control', asy
   for (const [active, hash, component] of [
     ['Floor plan', '', App],
     ['Doors', '#doors', App],
+    ['3D', '#3d', App],
     ['Experimental', '#experimental', App],
     ['Learn', '#sites', Guide],
   ]) {
@@ -43,20 +44,31 @@ test('all workspaces keep the same tab order, icons and appearance control', asy
     const html = render(component)
     const header = html.match(/<header\b[^>]*>(.*?)<\/header>/s)[1]
     const nav = header.match(/<nav [^>]*aria-label="Workspace"[^>]*>(.*?)<\/nav>/s)[1]
-    assert.equal(nav.match(/<svg /g).length, 4)
+    assert.equal(nav.match(/<svg /g).length, 5)
     const labels = nav.replaceAll(/<svg.*?<\/svg>/gs, '')
     assert.deepEqual(
       labels
         .replaceAll(/<[^>]+>/g, ' ')
         .trim()
         .split(/\s+/),
-      ['Floor', 'plan', 'Doors', 'Experimental', 'Learn'],
+      ['Floor', 'plan', 'Doors', '3D', 'Experimental', 'Learn'],
     )
     assert.equal(labels.match(/aria-current="page"/g).length, 1)
     assert.equal(labels.match(/aria-current="page"[^>]*>([^<]+)/)[1].trim(), active)
     assert.match(header, /VoronoiFP.*aria-label="Workspace".*aria-label="Theme"/s)
     assert.equal(html.match(/href="#learn"/g)?.length ?? 0, active === 'Learn' ? 0 : 1)
   }
+})
+
+test('3D is a building workspace with orbit and walk controls, not a modal', async () => {
+  const { default: BuildingView } = await load('house/HouseView')
+  const plan = { ...rectangle('North wing', 12, 10, 2), buildingType: 'hospital' }
+  const source = { plan, scene: evaluate(plan, defaults), title: 'Optimized' }
+  const html = render(BuildingView, { source })
+  assert.doesNotMatch(html, /<dialog|Full house|Close 3D/)
+  assert.match(html, /<main class="building-view" aria-label="3D building"/)
+  assert.match(html, /Hospital.*Optimized.*Orbit.*Walk.*Exterior.*Walls.*Cutaway/s)
+  assert.match(html, /<option value="Flat" selected=""/)
 })
 
 test('Doors renders the current openings, routing controls and actionable errors', async () => {

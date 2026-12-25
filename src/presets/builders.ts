@@ -16,6 +16,7 @@ export type Sample = {
 
 type RoomSpec = Omit<Room, 'target'> & { ratio: number }
 export type Template = {
+  buildingType?: Plan['buildingType']
   name: string
   outline: Point[]
   rooms: RoomSpec[]
@@ -114,7 +115,15 @@ export function buildTemplate(spec: Template): Plan {
       owner.push(id)
     }
   return seedPlan(
-    { name: spec.name, outline, rooms, links: spec.links.map(([a, b]) => [a, b]), xy, owner },
+    {
+      name: spec.name,
+      buildingType: spec.buildingType ?? 'house',
+      outline,
+      rooms,
+      links: spec.links.map(([a, b]) => [a, b]),
+      xy,
+      owner,
+    },
     spec.seed,
     spec.sites,
     polygon(spec.centers),

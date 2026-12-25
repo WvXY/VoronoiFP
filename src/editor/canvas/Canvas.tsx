@@ -1,4 +1,4 @@
-import { ArrowRight, DoorOpen } from 'lucide-react'
+import { ArrowRight, Box, DoorOpen } from 'lucide-react'
 import { Drawing } from '../../shared/drawing/Drawing.tsx'
 import type { Studio } from '../../useStudio.ts'
 import { Toolbar, ViewportControls } from './Controls.tsx'
@@ -15,6 +15,7 @@ export function Canvas({
   focusMode,
   toggleFocus,
   doors,
+  view3d,
 }: {
   studio: Studio
   highlight: number
@@ -22,6 +23,7 @@ export function Canvas({
   focusMode: boolean
   toggleFocus: () => void
   doors: () => void
+  view3d: () => void
   selected: number
   select: (id: number) => void
   fitKey: number
@@ -88,13 +90,20 @@ export function Canvas({
             ))}
         </g>
       </svg>
-      <Toolbar studio={s} {...toolbar} />
+      <Toolbar {...toolbar} />
       <ViewportControls {...camera} focusMode={focusMode} toggleFocus={toggleFocus} />
-      {!s.running && s.doc.cursor === s.doc.settings.iterations && !plan.doorLayout && (
-        <button className="next-doors floating" onClick={doors}>
-          <DoorOpen /> Optimize doors <ArrowRight />
-        </button>
-      )}
+      {!s.running &&
+        (plan.doorLayout ? (
+          <button className="next-doors floating" onClick={view3d}>
+            <Box /> Explore in 3D <ArrowRight />
+          </button>
+        ) : (
+          s.doc.cursor === s.doc.settings.iterations && (
+            <button className="next-doors floating" onClick={doors}>
+              <DoorOpen /> Optimize doors <ArrowRight />
+            </button>
+          )
+        ))}
       <Transport studio={s} />
     </section>
   )

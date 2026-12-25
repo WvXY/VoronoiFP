@@ -7,12 +7,13 @@ import { bounds, distance, inside, type Point } from '../solver/geometry.ts'
 import type { Plan } from '../solver/model.ts'
 import type { Layout } from '../solver/straighten.ts'
 import { roofProfile } from './roof.ts'
+import { styles } from './styles.ts'
 
-export type Source = { plan: Plan; scene: Layout; brief?: Brief; report?: Report }
+export type Source = { plan: Plan; scene: Layout; title?: string; brief?: Brief; report?: Report }
 export type Wall = Box & { exterior: boolean; door: number; window: number; shift?: number }
 export type House = ReturnType<typeof buildHouse>
 export type Section = 'Cutaway' | 'Walls' | 'Roof'
-export const ceiling = 2.85
+export const ceiling = styles.house.ceiling
 export const radius = 0.2
 
 // Plan coordinates are metres, with north along -y. Height is the third axis.
@@ -43,6 +44,7 @@ export function clearance(p: Point, boxes: Box[]) {
 
 export function buildHouse(source: Source, variant = 0) {
   const { plan, scene } = source
+  const style = styles[plan.buildingType ?? 'house']
   const placement = !source.brief && !source.report ? resolveDoors(plan, scene) : undefined
   const brief = { ...(source.brief ?? defaultBrief(plan)) }
   if (placement) {
@@ -71,7 +73,7 @@ export function buildHouse(source: Source, variant = 0) {
       h: exterior ? 0.2 : 0.13,
       exterior,
       door: opening?.width ?? (pass ? Math.min(w - 0.14, brief.door) : 0),
-      window: exterior && !pass && w > 1.9 ? Math.min(3.6, w * 0.61) : 0,
+      window: exterior && !pass && w > 1.9 ? Math.min(style.maxWindow, w * style.glazing) : 0,
     })
   }
   outside.flat().forEach((span) => add(span, true))
@@ -82,8 +84,21 @@ export function buildHouse(source: Source, variant = 0) {
   const rooms = plan.rooms.map((_, i) => roomSpace(plan, scene, i, outside[i]))
   const box = bounds(plan.outline)
   const center = { x: box.x + box.width / 2, y: box.y + box.height / 2 }
-  const roof = roofProfile(plan.outline, ceiling)
-  return { plan, scene, walls, pieces, barriers, obstacles, rooms, box, center, entry: brief.entry, roof }
+  const roof = roofProfile(plan.outline, style.ceiling)
+  return {
+    plan,
+    scene,
+    style,
+    walls,
+    pieces,
+    barriers,
+    obstacles,
+    rooms,
+    box,
+    center,
+    entry: brief.entry,
+    roof,
+  }
 }
 
 // Choose an actual free patch, not a polygon centroid (which can be in a

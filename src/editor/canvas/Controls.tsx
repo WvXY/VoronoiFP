@@ -11,8 +11,6 @@ import {
   VectorSquare,
 } from 'lucide-react'
 import { Popover } from '../../shared/ui/overlays.tsx'
-import { HouseButton } from '../../house/HouseButton.tsx'
-import type { Studio } from '../../useStudio.ts'
 import type { Layers } from '../../shared/drawing/Drawing.tsx'
 import type { useViewport } from './useViewport.ts'
 import { tools, type Tool } from './interaction.ts'
@@ -28,7 +26,6 @@ const options: Record<keyof Layers, string> = {
 }
 
 type ToolbarProps = {
-  studio: Studio
   tool: Tool
   choose: (tool: Tool) => void
   showLayers: Layers
@@ -36,7 +33,7 @@ type ToolbarProps = {
   open: boolean
   show: (open: boolean) => void
 }
-export function Toolbar({ studio, tool, choose, showLayers, update, open, show }: ToolbarProps) {
+export function Toolbar({ tool, choose, showLayers, update, open, show }: ToolbarProps) {
   const modes = [
     <MousePointer2 fill="currentColor" />,
     <Hand />,
@@ -103,8 +100,6 @@ export function Toolbar({ studio, tool, choose, showLayers, update, open, show }
             </Popover>
           )}
         </div>
-        <i className="divider" />
-        <HouseButton source={studio} pause={studio.pause} />
       </div>
       {(tool === 'sites' || tool === 'outline') && !open && (
         <div className="tool-hint">

@@ -28,12 +28,26 @@ export function exteriorWalls(plan: Plan, scene: Layout) {
   return facades(plan, scene).flatMap((spans, room) => spans.map((span) => ({ room, span })))
 }
 
+// Schematic starting values, not code or accessibility requirements.
+export function nominalWidth({ buildingType }: Plan) {
+  if (buildingType === 'hospital') return 1.35
+  if (buildingType === 'shop' || buildingType === 'departmentStore') return 1.1
+  return buildingType === 'office' ? 1 : 0.87
+}
+
+export function entryRoom(plan: Plan) {
+  const entry = plan.rooms.findIndex((room) => room.icon === 'door')
+  return entry >= 0
+    ? entry
+    : Math.max(
+        0,
+        plan.rooms.findIndex((room) => room.icon === 'reception'),
+      )
+}
+
 // The editor's initial entrance is on the lower facade of the entry room.
 export function defaultEntrance(plan: Plan, walls: ReturnType<typeof exteriorWalls>) {
-  const entry = Math.max(
-    0,
-    plan.rooms.findIndex((r) => r.icon === 'door'),
-  )
+  const entry = entryRoom(plan)
   return walls.find(
     ({ room, span: { a, b, length } }) =>
       room === entry && length >= 1.6 && b.x < a.x && Math.abs(b.y - a.y) < 0.1 * length,

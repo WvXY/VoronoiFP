@@ -1,18 +1,8 @@
-dialog.house-dialog {
-  width: 100%;
-  height: 100dvh;
-  max-width: none;
-  max-height: none;
-  margin: 0;
-  border: 0;
-  border-radius: 0;
+.building-view {
+  flex-direction: column;
   overflow: hidden;
   overscroll-behavior: contain;
   user-select: none;
-}
-.house-dialog[open] {
-  display: flex;
-  flex-direction: column;
 }
 .house-header {
   display: grid;
@@ -49,6 +39,9 @@ dialog.house-dialog {
   text-overflow: ellipsis;
 }
 .house-title span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-size: 12px;
   color: var(--subtle);
   white-space: nowrap;
@@ -58,7 +51,7 @@ dialog.house-dialog {
   border-radius: 11px;
   padding: 4px;
 }
-.house-dialog button {
+.building-view button {
   height: 36px;
   gap: 6px;
   padding: 0 11px;
@@ -75,14 +68,6 @@ dialog.house-dialog {
 .house-actions {
   justify-content: flex-end;
   gap: 8px;
-}
-.house-actions button:last-child {
-  padding: 0;
-  width: 36px;
-}
-.house-actions button:last-child svg {
-  width: 21px;
-  height: 21px;
 }
 .house-stage {
   position: relative;
@@ -227,15 +212,11 @@ dialog.house-dialog {
   }
   .house-title span,
   .house-actions span,
-  .house-actions .divider,
   #house-hint span {
     display: none;
   }
   .house-title h2 {
     font-size: 14px;
-  }
-  .house-actions {
-    gap: 0;
   }
   .house-actions button,
   .house-modes button {

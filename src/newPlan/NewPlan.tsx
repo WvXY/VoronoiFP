@@ -1,6 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, Check, Play, X } from 'lucide-react'
-import { defaults, type Settings } from '../solver/model.ts'
+import { defaults, type BuildingType, type Settings } from '../solver/model.ts'
+import { buildings, type Program } from '../presets/buildings.ts'
 import type { Studio } from '../useStudio.ts'
 import { initialBoundary, resolveBoundary } from './boundary.ts'
 import { BoundaryStep } from './BoundaryStep.tsx'
@@ -14,15 +15,22 @@ const steps = ['Boundary', 'Rooms & graph', 'Preview']
 type Props = { studio: Studio; close: () => void; refresh: () => void }
 export default function NewPlan({ studio, close, refresh }: Props) {
   const modal = useRef<HTMLDialogElement>(null)
-  const [page, go] = useState(0),
-    [name, rename] = useState('Untitled plan')
+  const [page, go] = useState(0)
+  const [type, choose] = useState<BuildingType>('house')
+  const [customName, rename] = useState<string | null>(null)
+  const name = customName ?? `New ${buildings[type].label.toLowerCase()}`
   const [input, change] = useState(initialBoundary)
   const boundary = useMemo(() => resolveBoundary(input), [input])
-  const [program, update] = useState(() => initialProgram(boundary.total))
-  const [custom, customize] = useState(false)
-  const [seed, setSeed] = useState('42'),
+  // Going back to compare building types must not discard hand-edited rooms.
+  const [drafts, save] = useState<Partial<Record<BuildingType, Program>>>({})
+  const program = useMemo(
+    () => drafts[type] ?? initialProgram(boundary.total, type),
+    [drafts, type, boundary.total],
+  )
+  const [customSeed, setSeed] = useState<string | null>(null),
     [siteCount, setCount] = useState<string | null>(null)
   const [options, configure] = useState<Settings>(defaults)
+  const seed = customSeed ?? String(buildings[type].seed)
   const count = siteCount ?? String(program.rooms.length * 4)
   const request = useMemo<Start>(
     () => ({
@@ -45,9 +53,17 @@ export default function NewPlan({ studio, close, refresh }: Props) {
     return () => dialog.close()
   }, [])
 
-  function next() {
-    if (page === 0 && !custom) update(initialProgram(boundary.total))
-    go(page + 1)
+  function selectBuilding(next: BuildingType) {
+    const previous = buildings[type]
+    // Only replace the suggested size, never a custom rectangle, sketch or import.
+    if (
+      input.mode === 'Rectangle' &&
+      input.width === String(previous.width) &&
+      input.depth === String(previous.depth)
+    ) {
+      change({ ...input, width: String(buildings[next].width), depth: String(buildings[next].depth) })
+    }
+    choose(next)
   }
   function create(optimize: boolean) {
     if (!plan || issue || !planName) return
@@ -93,16 +109,20 @@ export default function NewPlan({ studio, close, refresh }: Props) {
       </nav>
       <section className="setup-body" key={page}>
         {page === 0 ? (
-          <BoundaryStep input={input} change={change} result={boundary} current={studio.plan.outline} />
+          <BoundaryStep
+            input={input}
+            change={change}
+            result={boundary}
+            current={studio.plan.outline}
+            type={type}
+            selectBuilding={selectBuilding}
+          />
         ) : page === 1 ? (
           <RoomsStep
             current={studio.plan}
             program={program}
             total={boundary.total}
-            change={(p) => {
-              customize(true)
-              update(p)
-            }}
+            change={(p) => save({ ...drafts, [type]: p })}
           />
         ) : (
           <PreviewStep
@@ -141,7 +161,7 @@ export default function NewPlan({ studio, close, refresh }: Props) {
             </button>
           </>
         ) : (
-          <button className="primary" disabled={blocked} onClick={next}>
+          <button className="primary" disabled={blocked} onClick={() => go(page + 1)}>
             {page === 0 ? 'Rooms & graph' : 'Preview layout'}
             <ArrowRight />
           </button>

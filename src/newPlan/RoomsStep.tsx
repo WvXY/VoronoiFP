@@ -4,11 +4,12 @@ import { limits } from '../solver/limits.ts'
 import { RoomIcon } from '../shared/ui/RoomIcon.tsx'
 import { ConnectionGraph } from '../shared/ui/ConnectionGraph.tsx'
 import { toggleLink, fitRooms } from '../layout/rooms.ts'
-import { roomStyle, icons } from '../presets/rooms.ts'
+import { roomTypes } from '../presets/rooms.ts'
+import { buildings } from '../presets/buildings.ts'
 import type { Room } from '../solver/model.ts'
 import { addRoom, connections, deleteRoom, programError, type Program } from './program.ts'
 
-const types = [...new Set(icons)].map((icon) => ({ ...roomStyle(icons.indexOf(icon)), icon }))
+const types = Object.entries(roomTypes).map(([icon, name]) => ({ icon, name }))
 export function RoomsStep({
   program,
   total,
@@ -78,7 +79,7 @@ export function RoomsStep({
       </section>
       <section className="setup-options setup-rooms">
         <div className="setup-line">
-          <h3>Rooms</h3>
+          <h3>{buildings[program.buildingType ?? 'house'].label} rooms</h3>
           <select aria-label="Room count" value={rooms.length} onChange={(e) => resize(+e.target.value)}>
             {Array.from({ length: limits.maxRooms - limits.minRooms + 1 }, (_, i) => (
               <option key={i} value={i + limits.minRooms}>
@@ -105,8 +106,8 @@ export function RoomsStep({
                   value={r.icon}
                   onChange={(e) => {
                     const type = types.find((t) => t.icon === e.target.value)!
-                    const rename = icons.some((_, k) => roomStyle(k).name === r.name)
-                    const name = type.name.replace(/ 1$/, '')
+                    const rename = types.some((t) => t.name === r.name.replace(/ \d+$/, ''))
+                    const name = type.name
                     let suggestion = name
                     for (let j = 2; rooms.some((s, k) => k !== i && s.name === suggestion); j++)
                       suggestion = `${name} ${j}`
@@ -115,7 +116,7 @@ export function RoomsStep({
                 >
                   {types.map((t) => (
                     <option key={t.icon} value={t.icon}>
-                      {t.name.replace(/ 1$/, '')}
+                      {t.name}
                     </option>
                   ))}
                 </select>
@@ -196,6 +197,7 @@ export function RoomsStep({
           onClick={() => {
             resetGraph((v) => v + 1)
             change({
+              buildingType: program.buildingType,
               rooms: fitRooms(current.rooms, total).map((r) => ({ ...r, locked: false })),
               links: current.links.slice(),
             })

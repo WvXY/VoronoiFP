@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { ArrowLeft, Check, Trash2 } from 'lucide-react'
 import { limits } from '../../solver/limits.ts'
-import { RoomIcon, symbols } from '../../shared/ui/RoomIcon.tsx'
-import { colors, room } from '../../presets/rooms.ts'
+import { RoomIcon } from '../../shared/ui/RoomIcon.tsx'
+import { colors, roomTypes } from '../../presets/rooms.ts'
+import { nextRoom } from '../../presets/buildings.ts'
 import type { Room } from '../../solver/optimize.ts'
 import { saveRoom, removeRoom } from '../edits.ts'
 import type { Studio } from '../../useStudio.ts'
@@ -11,13 +12,7 @@ export function RoomEditor({ s, id, close }: { s: Studio; id: number; close: () 
   const { plan, scene } = s,
     adding = id === plan.rooms.length
   const [draft, set] = useState<Room>(() =>
-    adding
-      ? {
-          ...room(id, Math.round((scene.total / (id + 1)) * 10) / 10),
-          name: `Room ${id + 1}`,
-          color: colors.find((c) => !plan.rooms.some((r) => r.color === c)) ?? colors[0],
-        }
-      : plan.rooms[id],
+    adding ? nextRoom(plan, Math.round((scene.total / (id + 1)) * 10) / 10) : plan.rooms[id],
   )
   const [target, setTarget] = useState(draft.target.toFixed(1)),
     [deleting, confirm] = useState(false)
@@ -91,11 +86,13 @@ export function RoomEditor({ s, id, close }: { s: Studio; id: number; close: () 
       <div>
         Room icon
         <div className="swatches">
-          {Object.keys(symbols).map((icon) => (
+          {Object.entries(roomTypes).map(([icon, label]) => (
             <button
               type="button"
               key={icon}
-              title={icon}
+              title={label}
+              aria-label={label}
+              aria-pressed={draft.icon === icon}
               className={draft.icon === icon ? 'active' : ''}
               onClick={() => set({ ...draft, icon })}
             >

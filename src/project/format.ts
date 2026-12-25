@@ -3,6 +3,7 @@ import { limits, settingsIssue } from '../solver/limits.ts'
 import type { Plan, Room, Settings } from '../solver/model.ts'
 import { siteAt } from '../solver/sites.ts'
 import { icons } from '../presets/rooms.ts'
+import { buildings } from '../presets/buildings.ts'
 
 export type SavedPlan = { plan: Plan; settings: Settings; finished?: boolean }
 const maxLinks = (limits.maxRooms * (limits.maxRooms - 1)) / 2
@@ -41,7 +42,12 @@ function validSites(outline: Point[], xy: number[]) {
 }
 export function validPlan(value: unknown): value is Plan {
   if (!record(value) || !name(value.name)) return false
-  const { outline, rooms, owner, xy, links } = value
+  const { outline, rooms, owner, xy, links, buildingType } = value
+  if (
+    buildingType !== undefined &&
+    (typeof buildingType !== 'string' || !Object.hasOwn(buildings, buildingType))
+  )
+    return false
   if (
     !Array.isArray(outline) ||
     outline.length > limits.maxCorners ||

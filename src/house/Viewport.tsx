@@ -8,7 +8,7 @@ export function Viewport(props: ViewportProps) {
         className="house-canvas"
         ref={canvas}
         tabIndex={0}
-        aria-label={props.camera.distance ? 'Orbit the 3D house' : 'Walk through the 3D house'}
+        aria-label={props.camera.distance ? 'Orbit the 3D building' : 'Walk through the 3D building'}
         aria-describedby="house-hint"
         {...gestures}
       />

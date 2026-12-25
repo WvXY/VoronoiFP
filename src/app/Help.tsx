@@ -23,9 +23,9 @@ export function Help({ close }: { close: () => void }) {
           Learn the algorithm in seven interactive chapters
         </a>
         <p>
-          <b>Start from scratch.</b> Open the plan name → New plan. Size a rectangle, draw and close a
-          boundary, or import a coordinate file. Set rooms and areas, click pairs in the graph to request
-          shared walls, then preview the starting layout and choose Create &amp; optimize.
+          <b>Start from scratch.</b> Open the plan name → New plan. Choose a building type. Size a rectangle,
+          draw and close a boundary, or import a coordinate file. Set rooms and areas, click pairs in the
+          graph to request shared walls, then preview the starting layout and choose Create &amp; optimize.
         </p>
         <p>
           <b>Shape a room.</b> Click a room to change its target area, name, or color. Drag the room or a
@@ -72,10 +72,10 @@ export function Help({ close }: { close: () => void }) {
           an editable project for backup, a boundary for a new plan, or a room area table for a spreadsheet.
         </p>
         <p>
-          <b>Explore in 3D.</b> Choose 3D above the plan. Full house lets you compare clay, slate and flat
-          roofs. Drag to orbit and scroll or pinch to zoom. Choose Walls or Cutaway to see inside and try
-          another furniture arrangement. In Walk, move with WASD or the on-screen arrows. Drag to look around,
-          or jump to a room on the map. Escape returns to your unchanged plan.
+          <b>Explore in 3D.</b> Open the 3D tab after Floor plan or Doors. Exterior lets you compare clay,
+          slate and flat roofs. Drag to orbit and scroll or pinch to zoom. Choose Walls or Cutaway to see
+          inside and try another furniture arrangement. In Walk, move with WASD or the on-screen arrows. Drag
+          to look around, or jump to a room on the map. Escape leaves Walk, then returns to the previous tab.
         </p>
         <p>
           <b>Experimental.</b> Drag rooms, walls, sites or furniture on a copy. Choose Customize to tune the

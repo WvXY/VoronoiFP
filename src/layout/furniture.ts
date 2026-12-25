@@ -30,7 +30,13 @@ function companions(
     }
     if (item === 'coffee' && (anchor.item === 'sofa' || anchor.item === 'armchair')) add(0, front + 0.1)
     if (item === 'cooking' && anchor.item === 'counter') add(0, front + Math.max(0, 1 - gap))
-    if (item === 'chair' && anchor.item === 'desk') add(0, front, true)
+    if (item === 'chair' && (anchor.item === 'desk' || anchor.item === 'serviceDesk')) add(0, front, true)
+    if (item === 'chair' && anchor.item === 'meetingTable') {
+      for (const side of [-1, 1]) for (const x of [-0.82, 0, 0.82]) add(x, side * front, side > 0)
+    }
+    if (item === 'careBed' && anchor.item === 'careBed') {
+      for (const side of [-1, 1]) add(side * (w + Math.max(1.1, gap)), 0)
+    }
     if (item === 'chair' && anchor.item === 'utensils') {
       for (const side of [-1, 1]) for (const x of [-0.46, 0.46]) add(x, side * front, side > 0)
     }
@@ -70,7 +76,7 @@ export function furnish(
     if (cached) return cached
     const { w, h } = items[item],
       result: Candidate[] = []
-    const central = ['cooking', 'utensils', 'coffee', 'display'].includes(item)
+    const central = ['cooking', 'utensils', 'coffee', 'display', 'meetingTable', 'serviceDesk'].includes(item)
     function add(p: Box, quality: number) {
       const b = { ...p, item, w, h }
       if (allowed(b)) result.push({ ...b, quality: quality + (variant ? rand() * 0.8 : 0) })

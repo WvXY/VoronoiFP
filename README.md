@@ -40,7 +40,7 @@ For a Git-connected **Pages** project, use the repository root, framework preset
 
 Open the plan name → **New plan**. Changes in the setup dialog do not replace the editor plan until you create the new one. Cancel or press Escape to discard the draft. After creating the plan, Undo returns to the previous document.
 
-1. **Boundary** — Start with a rectangle, reuse the current outline, or choose **Draw** or **Import**. Check the width, depth and area before continuing. **Edit corners on grid** also works for imported shapes.
+1. **Boundary** — Choose **House**, **Apartment**, **Office**, **Shop**, **Hospital** or **Department store**. Each starts with a suggested size, rooms, target proportions and connections. Start with a rectangle, reuse the current outline, or choose **Draw** or **Import**. Check the width, depth and area before continuing. **Edit corners on grid** also works for imported shapes.
 2. **Rooms & graph** — Choose 2–12 rooms. Change each icon, color, name and target area. Click two graph nodes to toggle a requested shared wall; select **Star**, **Chain** or **Clear** for a different starting graph. **Fit areas** rescales targets proportionally to the footprint, which also happens on creation. You can reuse the current room list and graph with fresh, unlocked sites.
 3. **Preview** — The worker arranges sites according to the graph and area targets. Compare seeds, inspect missing connections, and adjust the site count, iterations, learning rate, wall finish and objective weights. **Create plan** starts paused at iteration 0; **Create & optimize** runs the normal editor optimizer from the displayed layout. Connections are goals, not guarantees.
 
@@ -55,11 +55,11 @@ Open the plan name → **New plan**. Changes in the setup dialog do not replace 
 
 The latest project is autosaved. Use **Save as…** (Ctrl/⌘+S) to keep independent named copies in this browser. **Saved plans** shows the most recent copies first and lets you reopen or delete them. Replacing or deleting a named copy requires confirmation. Clearing browser storage can remove these copies.
 
-Use **Export → Editable project** to back up the visible plan, site assignments, graph, targets and settings; reopen it with **Open project JSON**. Use **Boundary (.json)** or **Coordinates (.csv)** to reuse just the outline in metres. **Room areas (.csv)** compares current and target areas, differences, site counts and locks. SVG and PNG export the drawing without hover and selection marks. Exports and named copies do not include the replay or undo stack.
+Use **Export → Editable project** to back up the visible plan, building type, site assignments, graph, targets and settings; reopen it with **Open project JSON**. Use **Boundary (.json)** or **Coordinates (.csv)** to reuse just the outline in metres. **Room areas (.csv)** compares current and target areas, differences, site counts and locks. SVG and PNG export the drawing without hover and selection marks. Exports and named copies do not include the replay or undo stack.
 
 ## Working with plans
 
-- **Modern House** opens at iteration 64 of a real 250-step run. Drag the timeline back to see its starting state, or choose **Randomize** for a new deterministic seed and site count. The plan menu also contains **New plan**, example presets (**Shape A**, **Shape B**, **Shape C**, **Duck**, **City Apartment**, **L-Shaped Villa**, **Courtyard House**, **Townhouse**, **Design Studio**, **Pavilion House**, **Octagon House**, **Curved Pavilion**), rename and reopen actions.
+- **Modern House** opens at iteration 64 of a real 250-step run. Drag the timeline back to see its starting state, or choose **Randomize** for a new deterministic seed and site count. The plan menu also contains **New plan**, example presets (**Shape A**, **Shape B**, **Shape C**, **Duck**, **City Apartment**, **L-Shaped Villa**, **Courtyard House**, **Townhouse**, **Design Studio**, **Pavilion House**, **Octagon House**, **Curved Pavilion**, **Office**, **Shop**, **Hospital**), rename and reopen actions.
 - Click a room to change its name, icon, color, target area or site lock. The room list shows **current** area. Editing a target redistributes the remaining area proportionally. Changing the outline keeps the target ratios.
 - **V** selects. Drag a room to translate its sites, or a partition to move the adjacent pair of sites. **H** pans. Scroll to zoom and press **0** to fit. **B** edits the outline: drag corners, click edges to split, double-click a corner to remove. Hold Alt to bypass the 0.1 m snap. **S** exposes Voronoi sites: click a room to add a site, drag a dot to move it and double-click to remove it. Each room retains at least one site.
 - Select two nodes in **Connections** to toggle a requested shared wall. A dashed edge means that pair is not currently adjacent. A lock fixes site coordinates during optimization, not the entire room boundary. Doors and windows do not constrain generation. Use **Doors** to optimize openings on the displayed walls.
@@ -78,7 +78,7 @@ Use **Export → Editable project** to back up the visible plan, site assignment
 5. Pause (`Space`), step (`←` / `→`), scrub the chart or timeline, or choose **Live** to catch up with the worker. Pausing playback does not pause computation. Choose **Compare best plan** when available, or let playback finish. **Replay** uses recorded trials, not a new search.
 6. Compare **Original** and **Optimized** side by side. Pan or zoom either drawing to move both. Click a plan caption to enlarge it; click again to restore the pair. Open **3D** to inspect the selected placement (optimized when both are visible).
 7. To test the effect of shrinking steps, export **Trace CSV**, choose **Parameters**, set **Step decay** to 1 and rerun without changing any other inputs. The CSV records step zero and every trial, including settings, scores, decisions and door centers in link order. Save the input plan separately for reproduction.
-8. **Apply optimized plan** saves only the validated minimum as one undoable edit. Other frames keep their own walls. Autosave, named copies and project JSON include the applied positions, not the temporary trace. Leaving Doors without applying discards the preview.
+8. **Apply optimized plan** saves only the validated minimum as one undoable edit. Other frames keep their own walls. Autosave, named copies and project JSON include the applied positions, not the temporary trace. Visiting **3D** preserves the Doors session. Returning to **Floor plan** without applying discards the preview.
 
 ### Visualize walking patterns
 
@@ -95,14 +95,14 @@ This uses the [FlowPortals browser engine](https://github.com/WvXY/FlowPortals) 
 
 ## Explore in 3D
 
-Select **3D** above the plan to pause playback and explore the displayed layout. In **Experimental → Layouts**, the same button opens the selected preview with its proposed doors and furniture. The viewer runs locally and requires no model download.
+Select the **3D** tab after **Floor plan** or **Doors** to explore the displayed layout. After applying doors, you can also choose **Explore in 3D** on the plan. From **Experimental → Layouts**, the tab shows the selected preview with its proposed doors and furniture. Return to the source tab to continue editing. The viewer runs locally and requires no model download.
 
-- **Full house** opens with a pitched clay roof. Use **Roof** to compare clay and slate gables with a flat roof. The roof follows the footprint and stays on during a walkthrough.
+- **Exterior** shows the whole building. Houses start with a clay gable; other types start with a flat roof. Compare roofs with **Roof**. Building type also sets ceiling height, glazing and finishes. Room types determine furnishings, including office workstations and conference tables, retail displays and checkouts, or clinical beds and waiting benches.
 - **Orbit:** Drag to rotate, Shift-drag to pan, and scroll or pinch to zoom. Switch to **Walls** to lift the roof or **Cutaway** to lower the walls. In either view, toggle furniture, shuffle its placement or restore the original arrangement.
 - **Walk:** Move with WASD or the on-screen arrows. Drag or use the keyboard arrows to look around. Walls, windows and visible furniture block movement. Use the map or room menu to jump to a clear spot, even in an unconnected room.
-- **Reset view** or **0** resets the camera. **Esc** closes the preview. Edits still happen in 2D; the camera and temporary furnishing changes never affect the saved project.
+- **Reset view** or **0** resets the camera. **Esc** leaves Walk, then returns to the previous tab. Edits still happen in 2D; the camera and temporary furnishing changes never affect the saved project.
 
-This is a single-storey schematic model. It uses the footprint and displayed partitions, including sampled curves. Wall heights, windows, finishes and roof geometry are illustrative. The roof choice lasts until you close the viewer. The editor uses applied FlowPortals positions for doors, collision checks and furniture landings. Without an applied layout, 3D uses the default Experimental room brief rather than the illustration's arcs. A requested link without a usable straight span stays closed. Camera clearance and jump points are not accessibility or egress checks.
+This is a single-storey schematic model. It uses the footprint and displayed partitions, including sampled curves. Wall heights, windows, finishes and roof geometry are illustrative. The roof choice lasts until you leave 3D. Older projects without a building type use the house defaults. The editor uses applied FlowPortals positions for doors, collision checks and furniture landings. Without an applied layout, 3D uses the default Experimental room brief rather than the illustration's arcs. A requested link without a usable straight span stays closed. Camera clearance and jump points are not accessibility or egress checks.
 
 ## Experimental workspace (not part of the 2024 paper)
 

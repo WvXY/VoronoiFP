@@ -1,12 +1,15 @@
 import type { Point } from './geometry.ts'
 import type { Finish } from './finishing/types.ts'
 
+export type BuildingType = 'house' | 'apartment' | 'office' | 'shop' | 'hospital' | 'departmentStore'
 export type Room = { name: string; icon: string; color: string; target: number; locked?: boolean }
 export type Link = [number, number]
 // Applied door centers are in metres, in the same order as the requested links.
 // They describe a drawing, not constraints on the floor plan optimizer.
 export type DoorLayout = { width: number; entrance: Point; centers: Point[] }
 export type Plan = {
+  // Files created before building programs were introduced are residential.
+  buildingType?: BuildingType
   doorLayout?: DoorLayout
   name: string
   outline: Point[]

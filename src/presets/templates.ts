@@ -4,6 +4,7 @@ import { colors } from './rooms.ts'
 export const templates: Template[] = [
   {
     name: 'City Apartment',
+    buildingType: 'apartment',
     outline: polygon([
       [0, 0],
       [10.8, 0],
@@ -199,6 +200,7 @@ export const templates: Template[] = [
   },
   {
     name: 'Design Studio',
+    buildingType: 'office',
     outline: polygon([
       [0, 0],
       [12, 0],
@@ -210,11 +212,11 @@ export const templates: Template[] = [
     ]),
     rooms: [
       { name: 'Open Studio', icon: 'pen', color: colors[9], ratio: 44 },
-      { name: 'Meeting Room', icon: 'sofa', color: colors[0], ratio: 22 },
+      { name: 'Meeting Room', icon: 'meeting', color: colors[0], ratio: 22 },
       { name: 'Workshop', icon: 'desk', color: colors[6], ratio: 22 },
       { name: 'Lounge', icon: 'armchair', color: colors[10], ratio: 18 },
       { name: 'Kitchenette', icon: 'cooking', color: colors[1], ratio: 12 },
-      { name: 'Print Lab', icon: 'laundry', color: colors[11], ratio: 10 },
+      { name: 'Print Lab', icon: 'storage', color: colors[11], ratio: 10 },
       { name: 'Restroom', icon: 'bath', color: colors[5], ratio: 8 },
       { name: 'Reception', icon: 'door', color: colors[7], ratio: 10, locked: true },
     ],

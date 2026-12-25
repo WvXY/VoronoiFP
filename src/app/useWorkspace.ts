@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import type { Source } from '../house/model.ts'
 import type { Workspace } from '../shared/ui/WorkspaceSwitch.tsx'
 import type { DoorLayout, Plan } from '../solver/optimize.ts'
 import type { Studio } from '../useStudio.ts'
@@ -6,12 +7,18 @@ import type { Panel } from './Navigation.tsx'
 import type { Menu } from './useProjectCommands.ts'
 
 export function useWorkspace(studio: Studio) {
-  const [active, setActive] = useState<Workspace>(() => {
+  // A tour snapshots the displayed view, not necessarily the saved editor plan.
+  const capture = useRef<() => Source>(null)
+  const [tour, setTour] = useState<Source | null>(() =>
+    globalThis.location?.hash === '#3d' ? { plan: studio.plan, scene: studio.scene } : null,
+  )
+  const [page, setPage] = useState<Exclude<Workspace, '3d'>>(() => {
     const hash = globalThis.location?.hash
     return hash === '#experimental' ? 'experimental' : hash === '#doors' ? 'doors' : 'editor'
   })
+  const active: Workspace = tour ? '3d' : page
   useEffect(() => {
-    if (location.hash === '#experimental' || location.hash === '#doors')
+    if (['#experimental', '#doors', '#3d'].includes(location.hash))
       window.history.replaceState(window.history.state, '', location.pathname + location.search)
   }, [])
   const [menu, open] = useState<Menu>(null)
@@ -69,13 +76,20 @@ export function useWorkspace(studio: Studio) {
   })
 
   function edit() {
-    setActive('editor')
+    setTour(null)
+    setPage('editor')
   }
   function visit(target: Workspace) {
+    if (active === target) return
     studio.pause()
     close()
+    if (target === '3d') {
+      setTour(capture.current?.() ?? { plan: studio.plan, scene: studio.scene })
+      return
+    }
     select(-1)
-    setActive(target)
+    setTour(null)
+    setPage(target)
   }
   function applyDoors(layout: DoorLayout) {
     studio.applyDoors(layout)
@@ -89,7 +103,16 @@ export function useWorkspace(studio: Studio) {
 
   return {
     active,
-    navigation: { edit, doors: () => visit('doors'), explore: () => visit('experimental') },
+    page,
+    tour,
+    capture,
+    returnToPlan: () => setTour(null),
+    navigation: {
+      edit,
+      doors: () => visit('doors'),
+      view3d: () => visit('3d'),
+      explore: () => visit('experimental'),
+    },
     applyDoors,
     apply,
     actions: { studio, menu, open, close, warn },

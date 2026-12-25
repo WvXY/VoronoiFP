@@ -17,7 +17,21 @@ test('the setup dialog exposes all boundary modes, an editable graph and a seede
   const outline = resolveBoundary(initialBoundary).points,
     program = initialProgram(140)
   const dialog = render(NewPlan, { studio: { plan: { outline } } })
-  for (const label of ['Plan name', 'Rectangle', 'Draw', 'Import', 'Rooms &amp; graph', 'Preview'])
+  assert.match(dialog, /role="group" aria-label="Building type"/)
+  for (const label of [
+    'House',
+    'Apartment',
+    'Office',
+    'Shop',
+    'Hospital',
+    'Department store',
+    'Plan name',
+    'Rectangle',
+    'Draw',
+    'Import',
+    'Rooms &amp; graph',
+    'Preview',
+  ])
     assert.ok(dialog.includes(label), label)
   const { BoundaryStep } = await load('BoundaryStep')
   const boundary = (mode) => {

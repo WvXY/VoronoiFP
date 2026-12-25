@@ -4,6 +4,7 @@ import {
   exteriorWalls,
   fitsDoor,
   longest,
+  nominalWidth,
   resolveDoors,
   sharedWalls,
   type Opening,
@@ -16,6 +17,7 @@ import { ink, position } from './symbols.ts'
 
 export function Openings({ plan, scene, s }: { plan: Plan; scene: Layout; s: number }) {
   const placement = resolveDoors(plan, scene)
+  const width = nominalWidth(plan)
   const doors: (Opening & { exterior?: boolean; reverse?: boolean })[] = []
   for (const [index, link] of plan.links.entries()) {
     const saved = placement?.doors[index]
@@ -24,14 +26,14 @@ export function Openings({ plan, scene, s }: { plan: Plan; scene: Layout; s: num
     doors.push({
       span,
       at: saved?.at ?? midpoint(span),
-      width: saved?.width ?? Math.min(0.87, span.length * 0.65),
+      width: saved?.width ?? Math.min(width, span.length * 0.65),
       reverse: plan.owner[span.i] === 0 || plan.owner[span.j] !== 0,
     })
   }
   const outside = exteriorWalls(plan, scene)
   const original = defaultEntrance(plan, outside)
   const entry =
-    placement?.entry ?? (original && { ...original, at: entrancePoint(original.span, 0.87), width: 0.87 })
+    placement?.entry ?? (original && { ...original, at: entrancePoint(original.span, width), width })
   if (entry) doors.push({ ...entry, exterior: true })
   const windows = []
   for (const { span } of outside) {

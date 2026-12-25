@@ -31,6 +31,40 @@ export function furnish({ block }: Mesh, piece: Placement) {
       for (const sy of [-1, 1]) box(sx * (w / 2 - 0.07), sy * (h / 2 - 0.07), 0.055, 0.055, 0, height, walnut)
   }
   switch (item) {
+    case 'careBed':
+      // Narrow rolling frame, raised side guards and a single pillow.
+      for (const x of [-0.38, 0.38]) {
+        for (const y of [-0.88, 0.88]) box(x, y, 0.1, 0.1, 0, 0.18, steel, 0.05)
+        box(x, 0, 0.07, h - 0.19, 0.16, 0.37, 0xb1c0c3)
+        box(Math.sign(x) * 0.47, -0.21, 0.05, 1.15, 0.53, 0.36, porcelain, 0.02)
+      }
+      box(0, 0, w, h, 0.5, 0.09, steel, 0.05)
+      box(0, 0, w - 0.1, h - 0.08, 0.59, 0.15, porcelain, 0.07)
+      box(0, -0.74, 0.71, 0.36, 0.74, 0.1, linen, 0.08)
+      box(0, 0.32, 0.9, 1.37, 0.74, 0.06, 0x73b8c2, 0.04)
+      for (const y of [-1.04, 1.04]) box(0, y, w, 0.06, 0.55, 0.44, porcelain, 0.025)
+      break
+    case 'bench':
+      legs(0.4)
+      box(0, 0, w, h, 0.37, 0.06, steel)
+      for (const x of [-0.6, 0, 0.6]) {
+        box(x, 0, 0.58, h, 0.43, 0.07, cushion, 0.04)
+        box(x, -0.25, 0.58, 0.1, 0.5, 0.4, fabric, 0.04)
+      }
+      break
+    case 'serviceDesk':
+      box(0, 0, w - 0.12, h - 0.12, 0, 0.92, fabric)
+      box(0, 0, w, h, 0.92, 0.07, porcelain, 0.04)
+      box(0, -0.32, w, 0.13, 0.99, 0.15, oak)
+      box(0, 0, 0.08, 0.09, 0.99, 0.25, steel)
+      box(0, 0, 0.64, 0.05, 1.16, 0.37, steel, 0.025)
+      box(0, 0.21, 0.46, 0.14, 0.99, 0.02, steel)
+      break
+    case 'meetingTable':
+      for (const x of [-0.72, 0.72]) box(x, 0, 0.14, h - 0.3, 0, 0.7, steel)
+      box(0, 0, w, h, 0.7, 0.07, oak, 0.19)
+      box(0, 0, 0.52, 0.14, 0.77, 0.014, steel, 0.04)
+      break
     case 'bed':
       box(0, 0, w, h, 0.06, 0.23, walnut, 0.04)
       box(0, -0.96, w, 0.08, 0.18, 0.85, oak, 0.03)

@@ -126,7 +126,7 @@ export function rasterize(
 
 export function software(canvas: HTMLCanvasElement) {
   const ctx = canvas.getContext('2d')
-  if (!ctx) throw new Error('This browser cannot create a canvas for the 3D house.')
+  if (!ctx) throw new Error('This browser cannot create a canvas for the 3D building.')
   let model: Mesh, atlas: ImageData, center: Point, size: number
   let frame: ImageData, depth: Float32Array
   return {

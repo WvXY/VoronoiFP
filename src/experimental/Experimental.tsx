@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useImperativeHandle, useState, type Ref } from 'react'
+import type { Source } from '../house/model.ts'
 import type { Plan, Settings } from '../solver/optimize.ts'
 import type { Layout } from '../solver/straighten.ts'
 import { BriefEditor } from './layouts/BriefEditor.tsx'
@@ -14,16 +15,19 @@ export default function Experimental({
   plan,
   scene,
   settings,
+  capture,
   apply,
 }: {
   plan: Plan
   scene: Layout
   settings: Settings
+  capture: Ref<() => Source>
   apply: (p: Plan) => void
 }) {
   const [room, select] = useState(0)
   const layouts = useLayoutViews(plan, scene, settings)
   const { view, views, brief, setBrief } = layouts
+  useImperativeHandle(capture, () => () => ({ ...view, brief }))
   const search = useLayoutSearch(layouts.draft.plan, settings, brief, layouts.showResults)
 
   return (

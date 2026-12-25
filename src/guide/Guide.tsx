@@ -62,6 +62,7 @@ export function Guide({ close }: { close?: CloseGuide } = {}) {
         active="learn"
         edit={() => switchTo('editor')}
         doors={() => switchTo('doors')}
+        view3d={() => switchTo('3d')}
         explore={() => switchTo('experimental')}
         context={<span className="workspace-caption">From points to floor plans</span>}
       >

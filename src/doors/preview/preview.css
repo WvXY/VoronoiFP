@@ -50,10 +50,8 @@
 .door-toolbar button {
   padding-inline: 10px;
 }
-.door-3d {
-  justify-self: start;
-}
 .door-map-switch {
+  grid-column: 2;
   justify-self: center;
 }
 .door-map-switch button {
@@ -385,16 +383,7 @@
     padding: 7px 6px 2px;
   }
   .door-map-switch {
-    justify-self: center;
-  }
-  .door-toolbar .door-3d {
-    position: absolute;
-    left: 7px;
-    top: calc(100% + 4px);
-  }
-  .door-toolbar .door-3d button {
-    height: 28px;
-    font-size: 11px;
+    grid-column: 1;
   }
   .door-overview,
   .door-key span:nth-child(3) {
@@ -408,7 +397,6 @@
     font-size: 11px;
     padding: 5px 7px;
     gap: 6px;
-    margin-top: 42px;
   }
   .door-zoom button {
     width: 26px;

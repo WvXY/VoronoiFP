@@ -11,14 +11,13 @@ import {
   Rows2,
   Shuffle,
   Sofa,
-  X,
 } from 'lucide-react'
+import { buildings } from '../presets/buildings.ts'
 import type { Source } from './model.ts'
 import type { RoofStyle } from './roof.ts'
 import { useHouseView } from './useHouseView.ts'
 import { Viewport } from './Viewport.tsx'
 import { WalkControls } from './Walk.tsx'
-import './house.css'
 
 const sections = [
   ['Roof', Roof],
@@ -26,35 +25,37 @@ const sections = [
   ['Cutaway', Rows2],
 ] as const
 
-export default function HouseView({ source, close }: { source: Source; close: () => void }) {
-  const dialog = useRef<HTMLDialogElement>(null)
+export default function BuildingView({ source, back }: { source: Source; back: () => void }) {
+  const workspace = useRef<HTMLElement>(null)
   useLayoutEffect(() => {
-    const node = dialog.current!
-    node.showModal()
-    node.querySelector('canvas')?.focus()
-    return () => node.close()
+    workspace.current?.querySelector('canvas')?.focus()
   }, [])
   const view = useHouseView(source)
   const { house, section, roof, furnished, walk, walking } = view
   return (
-    <dialog
-      ref={dialog}
-      className="house-dialog"
-      aria-label="3D house"
-      onCancel={(e) => {
-        e.preventDefault()
-        close()
+    <main
+      ref={workspace}
+      className="building-view"
+      aria-label="3D building"
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') {
+          if (walking) walk.exit()
+          else back()
+        } else view.onKeyDown(e)
       }}
-      onKeyDown={view.onKeyDown}
       onKeyUp={view.onKeyUp}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) walk.stop()
+      }}
     >
       <header className="house-header">
         <div className="house-title">
           <Box size={23} />
           <div>
-            <h2>{house.plan.name}</h2>
+            <h2>{buildings[house.plan.buildingType ?? 'house'].label}</h2>
             <span>
-              3D view · {house.scene.total.toFixed(1)} m² · {house.plan.rooms.length} rooms
+              {source.title ?? 'Floor plan'} · {house.scene.total.toFixed(1)} m² · {house.plan.rooms.length}{' '}
+              rooms
             </span>
           </div>
         </div>
@@ -77,10 +78,6 @@ export default function HouseView({ source, close }: { source: Source; close: ()
           <button onClick={view.reset} title="Reset view (0)" aria-label="Reset view">
             <RotateCcw />
             <span>Reset view</span>
-          </button>
-          <i className="divider" />
-          <button onClick={close} title="Close 3D view (Esc)" aria-label="Close 3D view">
-            <X />
           </button>
         </div>
       </header>
@@ -107,11 +104,11 @@ export default function HouseView({ source, close }: { source: Source; close: ()
       </section>
       <footer className="house-footer">
         {!walking && (
-          <div className="house-tools floating" role="group" aria-label="House layers">
+          <div className="house-tools floating" role="group" aria-label="Building layers">
             {sections.map(([mode, Icon]) => (
               <button key={mode} aria-pressed={section === mode} onClick={() => view.selectSection(mode)}>
                 <Icon />
-                {mode === 'Roof' ? 'Full house' : mode}
+                {mode === 'Roof' ? 'Exterior' : mode}
               </button>
             ))}
             <i className="divider" />
@@ -172,6 +169,6 @@ export default function HouseView({ source, close }: { source: Source; close: ()
           )}
         </p>
       </footer>
-    </dialog>
+    </main>
   )
 }

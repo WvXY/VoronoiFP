@@ -34,6 +34,7 @@ in vec3 world;
 in float depth;
 uniform sampler2D floorMap;
 uniform vec3 atlas;
+uniform float flatTop;
 out vec4 pixel;
 void main() {
   vec2 uv = (world.xy - atlas.xy) / atlas.z + 0.5;
@@ -43,7 +44,7 @@ void main() {
     pixel.rgb = mix(pixel.rgb,vec3(0.945,0.963,0.97),smoothstep(1.,4.,depth/atlas.z));
   }
   // The seam pattern belongs only on the horizontal flat-roof surface.
-  if(abs(world.z - 3.04) < 0.00001 && fwidth(world.z) < 0.00001) {
+  if(abs(world.z - flatTop) < 0.00001 && fwidth(world.z) < 0.00001) {
     float seam = abs(fract(world.x*1.65)-.5);
     pixel.rgb *= 1. - 0.17*(1.-smoothstep(0.,0.026+fwidth(world.x),seam));
   }
@@ -57,7 +58,7 @@ export function renderer(canvas: HTMLCanvasElement) {
     load(house: House, section: Section | 'Walk', furnished: boolean, roof: RoofStyle) {
       const mesh = building(house, section, furnished, roof)
       const { image, size } = floorTexture(house, section === 'Walk' ? 'Roof' : section, furnished)
-      backend.load(mesh, image, size, house.center)
+      backend.load(mesh, image, size, house.center, roof === 'Flat' ? house.roof.flatTop : -1)
     },
   }
 }
@@ -84,6 +85,7 @@ function gpu(canvas: HTMLCanvasElement, gl: WebGL2RenderingContext) {
     axes = gl.getUniformLocation(program, 'axes'),
     projection = gl.getUniformLocation(program, 'projection'),
     lensShift = gl.getUniformLocation(program, 'lensShift'),
+    flatTop = gl.getUniformLocation(program, 'flatTop'),
     atlas = gl.getUniformLocation(program, 'atlas')
   const buffer = gl.createBuffer(),
     texture = gl.createTexture()
@@ -104,13 +106,14 @@ function gpu(canvas: HTMLCanvasElement, gl: WebGL2RenderingContext) {
     panes = 0,
     far = 0
   return {
-    load({ solid, glass }: Mesh, image: HTMLCanvasElement, size: number, center: Point) {
+    load({ solid, glass }: Mesh, image: HTMLCanvasElement, size: number, center: Point, roofHeight: number) {
       opaque = solid.length / vertexFloats
       panes = glass.length / vertexFloats
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(solid.concat(glass)), gl.STATIC_DRAW)
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image)
       gl.generateMipmap(gl.TEXTURE_2D)
       gl.uniform3f(atlas, center.x, center.y, size)
+      gl.uniform1f(flatTop, roofHeight)
       far = size * 15
     },
     draw(camera: Camera) {

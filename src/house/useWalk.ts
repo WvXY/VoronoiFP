@@ -57,6 +57,7 @@ export function useWalk(house: House, furnished: boolean) {
     hold,
     release,
     step,
+    stop,
     exit: () => {
       stop()
       visit(null)

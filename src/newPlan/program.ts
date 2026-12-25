@@ -1,19 +1,16 @@
 import { fitRooms, withoutRoom } from '../layout/rooms.ts'
 import { limits } from '../solver/limits.ts'
-import { room } from '../presets/rooms.ts'
+import { nextRoom, type Program } from '../presets/buildings.ts'
 import { area, type Point } from '../solver/geometry.ts'
-import type { Link, Plan, Room } from '../solver/model.ts'
+import type { Link, Plan } from '../solver/model.ts'
 
 export { fitRooms }
 
-export type Program = { rooms: Room[]; links: Link[] }
+export { initialProgram, type Program } from '../presets/buildings.ts'
 export type Start = { program: Program; outline: Point[]; seed: number; count: number }
 export function connections(n: number, kind: 'Star' | 'Chain' | 'Clear'): Link[] {
   if (kind === 'Clear') return []
   return Array.from({ length: n - 1 }, (_, i) => [kind === 'Star' ? 0 : i, i + 1])
-}
-export function initialProgram(total: number): Program {
-  return { rooms: [0, 1, 2, 3, 5].map((i) => room(i, total / 5)), links: connections(5, 'Star') }
 }
 export function programError({ rooms, links }: Program) {
   if (rooms.length < limits.minRooms || rooms.length > limits.maxRooms) return 'Choose 2–12 rooms.'
@@ -29,20 +26,20 @@ export function programError({ rooms, links }: Program) {
   }
   return ''
 }
-export function addRoom({ rooms, links }: Program, total: number): Program {
-  if (rooms.length >= limits.maxRooms) return { rooms, links }
-  const index = rooms.length,
-    target = total / (index + 1)
-  const styles = [4, 6, 7, 8, 9, 10, 11, 0, 1, 2, 3, 5].map((i) => room(i, target))
-  const next = styles.find((r) => !rooms.some((s) => s.color === r.color)) ?? styles[0]
-  if (rooms.some((r) => r.name === next.name)) next.name = `Room ${index + 1}`
+export function addRoom(program: Program, total: number): Program {
+  const { rooms } = program
+  if (rooms.length >= limits.maxRooms) return program
+  const target = total / (rooms.length + 1)
+  const next = nextRoom(program, target)
   const resized = rooms.every((r) => r.target > 0) ? fitRooms(rooms, total - target) : rooms
-  return { rooms: [...resized, next], links }
+  return { ...program, rooms: [...resized, next] }
 }
-export function deleteRoom({ rooms, links }: Program, id: number, total: number): Program {
-  if (rooms.length <= limits.minRooms || !rooms[id]) return { rooms, links }
+export function deleteRoom(program: Program, id: number, total: number): Program {
+  const { rooms, links } = program
+  if (rooms.length <= limits.minRooms || !rooms[id]) return program
   const { rooms: remaining, links: remainingLinks } = withoutRoom(rooms, links, id)
   return {
+    ...program,
     rooms: remaining.every((r) => r.target > 0) ? fitRooms(remaining, total) : remaining,
     links: remainingLinks,
   }
@@ -63,6 +60,7 @@ export function seedInput(request: Start): Plan {
   if (issue) throw new Error(issue)
   return {
     name: 'New plan',
+    buildingType: program.buildingType ?? 'house',
     outline,
     rooms: fitRooms(program.rooms, area(outline)).map(({ name, icon, color, target }) => ({
       name: name.trim(),

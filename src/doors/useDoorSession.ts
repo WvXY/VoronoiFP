@@ -8,7 +8,7 @@ import { defaults } from './parameters.ts'
 import { inspect } from './trace.ts'
 import { useDoorSearch } from './useDoorSearch.ts'
 
-function useShortcuts(run: Playback, active: boolean, start?: () => void) {
+function useShortcuts(visible: boolean, run: Playback, active: boolean, start?: () => void) {
   // Bind once. The current frame and worker state change throughout playback.
   const key = useEffectEvent((e: KeyboardEvent) => {
     if (e.defaultPrevented || document.querySelector('dialog[open]') || e.altKey || e.shiftKey) return
@@ -27,9 +27,10 @@ function useShortcuts(run: Playback, active: boolean, start?: () => void) {
     e.preventDefault()
   })
   useEffect(() => {
+    if (!visible) return
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
-  }, [])
+  }, [visible])
 }
 
 function useParameters(plan: Plan, scene: Layout) {
@@ -59,7 +60,7 @@ function useParameters(plan: Plan, scene: Layout) {
 
 export type DoorSession = ReturnType<typeof useDoorSession>
 
-export function useDoorSession(plan: Plan, scene: Layout) {
+export function useDoorSession(plan: Plan, scene: Layout, visible: boolean) {
   const [focused, focus] = useState(false)
   const { setup, problem, parameters } = useParameters(plan, scene)
   const { options } = parameters
@@ -108,7 +109,7 @@ export function useDoorSession(plan: Plan, scene: Layout) {
     run.seek(0)
     cancel()
   }
-  useShortcuts(run, active, canStart && before ? start : undefined)
+  useShortcuts(visible, run, active, canStart && before ? start : undefined)
   const phase = comparison ? 'comparison' : active ? 'trace' : 'setup'
   return {
     parameters,
