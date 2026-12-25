@@ -1,0 +1,27 @@
+cff-version: 1.2.0
+title: VoronoiFP
+message: If you use this software in research, please cite the paper it is based on.
+type: software
+authors:
+  - family-names: Wu
+    given-names: Xuanyu
+repository-code: https://github.com/WvXY/VoronoiFP
+url: https://voronoi-floorplan.xwu.ch/
+license: MIT
+preferred-citation:
+  type: conference-paper
+  title: Free-form Floor Plan Design using Differentiable Voronoi Diagram
+  authors:
+    - family-names: Wu
+      given-names: Xuanyu
+    - family-names: Tojo
+      given-names: Kenji
+    - family-names: Umetani
+      given-names: Nobuyuki
+  collection-title: Pacific Graphics 2024
+  conference:
+    name: Pacific Graphics 2024
+  publisher:
+    name: The Eurographics Association
+  year: 2024
+  doi: 10.2312/pg.20241296
