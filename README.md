@@ -2,7 +2,7 @@
 
 VoronoiFP is a browser-based floor plan editor. Drag rooms and walls, set target areas and connections, then replay the optimization to see how the layout changes. The TypeScript solver runs locally, without a backend or API keys.
 
-**[Open the app](https://voronoi-floorplan.xwu.ch/)** · **[Project page](https://cgenglab.github.io/en/publication/pg24_floorplan/)** · **[Paper (Eurographics)](https://doi.org/10.2312/pg.20241296)** · [Paper PDF](https://www.dropbox.com/scl/fi/culi7j1v14r9ax98rfmd6/2024_pg24_floorplan.pdf?rlkey=s5xwncuybrtsj5vyphhn61u0h&dl=0) · [Original Rust implementation](https://github.com/nobuyuki83/floor_plan)
+**[Open the app](https://wxy.one/)** · **[Project page](https://cgenglab.github.io/en/publication/pg24_floorplan/)** · **[Paper (Eurographics)](https://doi.org/10.2312/pg.20241296)** · [Paper PDF](https://www.dropbox.com/scl/fi/culi7j1v14r9ax98rfmd6/2024_pg24_floorplan.pdf?rlkey=s5xwncuybrtsj5vyphhn61u0h&dl=0) · [Original Rust implementation](https://github.com/nobuyuki83/floor_plan)
 
 [Architecture and module map](ARCHITECTURE.md) · [Add or remove a study](src/experimental/studies/README.md)
 
@@ -26,7 +26,7 @@ These are schematic layouts, not construction or code-compliance drawings. See [
 
 ## Quick start
 
-1. [Open the app](https://voronoi-floorplan.xwu.ch/), or [run it locally](#run-and-test). It starts with the **Modern House** example at iteration 64.
+1. [Open the app](https://wxy.one/), or [run it locally](#run-and-test). It starts with the **Modern House** example at iteration 64.
 2. Press **Space** to run the remaining iterations. Drag the timeline to look back at earlier steps.
 3. Drag a wall, or click a room and change its target area. Press **Space** again to optimize from there.
 4. Open **Doors** to improve the openings, or **3D** to look around the result.
