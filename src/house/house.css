@@ -1,4 +1,8 @@
 .building-view {
+  --inset: 18px;
+  --top: max(var(--inset), env(safe-area-inset-top));
+  --bottom: max(var(--inset), env(safe-area-inset-bottom));
+  position: relative;
   flex-direction: column;
   overflow: hidden;
   overscroll-behavior: contain;
@@ -6,12 +10,32 @@
 }
 .house-header {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr);
   align-items: center;
   min-height: 68px;
   gap: 12px;
   padding: 10px 20px;
   border-bottom: var(--line);
+}
+/* Also remove the workspace switch from the tab order in windowed fullscreen. */
+.header:has(~ .building-view[data-fullscreen]) {
+  display: none;
+}
+.house-header.floating {
+  position: absolute;
+  z-index: 1;
+  top: var(--top);
+  inset-inline: 0;
+  margin-inline: auto;
+  width: max-content;
+  display: flex;
+  min-height: 0;
+  padding: 4px;
+}
+.house-header.floating .house-title,
+.house-header.floating .house-actions button span,
+.building-view[data-fullscreen] #house-hint {
+  display: none;
 }
 .house-title,
 .house-modes,
@@ -96,8 +120,8 @@
 }
 .render-device {
   position: absolute;
-  right: 20px;
-  top: 18px;
+  right: var(--inset);
+  top: var(--top);
   display: flex;
   align-items: center;
   color: var(--toolbar-text);
@@ -129,12 +153,6 @@
 }
 .render-device button:focus-visible {
   outline-offset: -3px;
-}
-.building-view:has(.house-sky) #house-hint {
-  color: var(--toolbar-text);
-}
-.building-view:is([data-look='blueprint'], [data-look='night']) #house-hint {
-  color: #c8e5ff;
 }
 .house-stage {
   position: relative;
@@ -186,10 +204,13 @@
   transform: translate(-50%, -50%);
   padding: 20px;
 }
-.house-zoom {
+.house-zoom,
+.house-stage > .interior-choice {
   position: absolute;
-  right: 22px;
-  bottom: 14px;
+  right: var(--inset);
+  bottom: var(--bottom);
+}
+.house-zoom {
   padding: 3px;
   display: grid;
 }
@@ -200,16 +221,17 @@
 .house-zoom button + button {
   border-top: var(--line);
 }
-.house-footer {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  padding: 4px 8px max(14px, env(safe-area-inset-bottom));
+.house-tools,
+#house-hint {
+  position: absolute;
+  inset-inline: 0;
+  margin-inline: auto;
+  width: max-content;
+  max-width: calc(100% - 2 * var(--inset));
 }
 .house-tools {
+  bottom: var(--bottom);
   padding: 5px;
-  max-width: 100%;
   flex-wrap: wrap;
   justify-content: center;
 }
@@ -243,15 +265,19 @@
   cursor: pointer;
 }
 #house-hint {
+  top: var(--top);
+  padding: 8px 14px;
+  border-radius: 20px;
   font-size: 12px;
-  line-height: 1.6;
-  color: #45534f;
-  text-align: center;
+  line-height: 18px;
+  color: var(--toolbar-text);
+  background: color-mix(in srgb, var(--floating) 88%, transparent);
+  pointer-events: none;
 }
 .house-map {
   position: absolute;
-  left: 20px;
-  top: 20px;
+  left: var(--inset);
+  top: var(--top);
   width: clamp(144px, 16vw, 228px);
   padding: 9px;
 }
@@ -275,8 +301,8 @@
   grid-template-columns: repeat(3, 1fr);
   gap: 4px;
   position: absolute;
-  left: 22px;
-  bottom: 22px;
+  left: var(--inset);
+  bottom: var(--bottom);
 }
 .house-pad button {
   width: 46px;
@@ -337,14 +363,25 @@
     display: none;
   }
 }
+@media (max-width: 1040px) {
+  .building-view[data-fullscreen] .house-stage {
+    --top: calc(max(var(--inset), env(safe-area-inset-top)) + 62px);
+  }
+}
 @media (max-width: 875px) {
+  .house-zoom {
+    bottom: calc(var(--bottom) + 58px);
+  }
+  #house-hint span,
   .house-actions button span {
     display: none;
   }
 }
 @media (max-width: 730px) {
+  .building-view {
+    --inset: 10px;
+  }
   .house-header {
-    grid-template-columns: minmax(0, 1fr) auto auto;
     padding: 7px 9px;
     min-height: 55px;
     gap: 6px;
@@ -353,7 +390,7 @@
     gap: 6px;
   }
   .house-title span,
-  #house-hint span {
+  #house-hint {
     display: none;
   }
   .house-title h2 {
@@ -367,28 +404,12 @@
     gap: 0;
     padding: 3px;
   }
-  .render-device {
-    top: 10px;
-    right: 10px;
-  }
   .house-actions {
     gap: 3px;
   }
-  .house-zoom {
-    right: 10px;
-    bottom: 10px;
-  }
   .house-map {
-    left: 12px;
-    top: 12px;
     padding: 6px;
   }
-  .house-pad {
-    left: 12px;
-    bottom: 12px;
-  }
-}
-@media (max-width: 710px) {
   .house-tools button span {
     display: none;
   }
@@ -396,7 +417,7 @@
     padding-inline: 7px;
   }
 }
-@media (max-width: 600px) {
+@media (max-width: 650px) {
   .house-header {
     grid-template-columns: 1fr auto;
   }
@@ -410,10 +431,6 @@
   .house-title,
   .roof-choice:first-child span {
     display: none;
-  }
-  .house-footer {
-    padding-inline: 4px;
-    gap: 6px;
   }
   .house-tools {
     gap: 1px;
@@ -432,16 +449,8 @@
     font-size: 12px;
     padding-inline: 2px;
   }
-  .house-tools:has(.roof-controls label + label) .divider,
-  .house-tools:has(.interior-choice) .divider {
-    width: 100%;
-    height: 1px;
-  }
   .house-tools button:nth-child(-n + 3) svg {
     display: none;
-  }
-  #house-hint {
-    font-size: 11px;
   }
 }
 @media (max-width: 360px) {
@@ -464,7 +473,17 @@
     max-width: 142px;
   }
 }
-@media (max-width: 480px) {
+@media (max-width: 510px) {
+  .house-tools {
+    width: 306px;
+  }
+  .house-tools .divider {
+    width: 100%;
+    height: 1px;
+  }
+  .house-zoom {
+    bottom: calc(var(--bottom) + 100px);
+  }
   .house-header .house-modes svg {
     display: none;
   }
@@ -488,27 +507,41 @@
     max-width: 85px;
   }
 }
+@media (max-width: 345px) {
+  .house-actions .render-choice select {
+    max-width: 65px;
+  }
+  .house-header {
+    padding-inline: 4px;
+  }
+}
 @media (max-height: 480px) {
+  .building-view {
+    --inset: 8px;
+  }
   .house-header {
     min-height: 48px;
     padding-block: 3px;
   }
-  .house-footer {
-    padding-block: 3px;
-  }
+}
+@container (max-height: 360px) {
   #house-hint {
     display: none;
   }
-  .render-device {
-    top: 8px;
-  }
   .house-map {
-    top: 8px;
     width: 135px;
   }
   .house-pad {
     left: auto;
-    right: 12px;
-    bottom: 6px;
+    right: var(--inset);
+  }
+  .house-stage > .interior-choice {
+    right: auto;
+    left: var(--inset);
+  }
+}
+@container (max-height: 260px) {
+  .house-zoom {
+    inset: var(--top) auto auto var(--inset);
   }
 }

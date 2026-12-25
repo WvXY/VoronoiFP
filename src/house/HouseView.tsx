@@ -7,6 +7,8 @@ import {
   Layers,
   Lightbulb,
   LightbulbOff,
+  Maximize,
+  Minimize,
   Minus,
   Orbit,
   Plus,
@@ -25,6 +27,7 @@ import type { Capture, Scene } from './render.ts'
 import { defaultInterior, interiorNames, interiors, type Interior } from './interiors.ts'
 import { lampGain, lighting, looks, type Look } from './lighting.ts'
 import { pitches, roofLabels, type Pitch, type RoofChoice } from './roof.ts'
+import { useFullscreen } from './useFullscreen.ts'
 import { useHouseView } from './useHouseView.ts'
 import { Viewport } from './Viewport.tsx'
 import { WalkControls } from './Walk.tsx'
@@ -59,6 +62,8 @@ export function FurnitureStyle({ value, change }: { value: Interior; change: (na
 
 export default function BuildingView({ source, back }: { source: Source; back: () => void }) {
   const workspace = useRef<HTMLElement>(null)
+  const { fullscreen, toggleFullscreen } = useFullscreen(workspace)
+  const fullscreenLabel = fullscreen ? 'Exit fullscreen' : 'Enter fullscreen'
   useLayoutEffect(() => {
     workspace.current?.querySelector<HTMLCanvasElement>('canvas.house-canvas')?.focus()
   }, [])
@@ -97,10 +102,13 @@ export default function BuildingView({ source, back }: { source: Source; back: (
       className="building-view"
       aria-label="3D building"
       data-look={look}
+      data-fullscreen={fullscreen || undefined}
       onKeyDown={(e) => {
         if (exporting) return
         if (e.key === 'Escape') {
-          if (walking) walk.exit()
+          if (e.repeat) return
+          if (fullscreen) toggleFullscreen()
+          else if (walking) walk.exit()
           else back()
         } else view.onKeyDown(e)
       }}
@@ -109,7 +117,7 @@ export default function BuildingView({ source, back }: { source: Source; back: (
         if (!e.currentTarget.contains(e.relatedTarget)) walk.stop()
       }}
     >
-      <header className="house-header">
+      <header className={fullscreen ? 'house-header floating' : 'house-header'}>
         <div className="house-title">
           <Box size={23} />
           <div>
@@ -199,13 +207,19 @@ export default function BuildingView({ source, back }: { source: Source; back: (
             <Download />
             <span>Export &amp; render</span>
           </button>
+          <button aria-label={fullscreenLabel} title={fullscreenLabel} onClick={toggleFullscreen}>
+            {fullscreen ? <Minimize /> : <Maximize />}
+          </button>
         </div>
       </header>
       <section className="house-stage" style={{ background: `linear-gradient(${sky}, ${horizon} 54%)` }}>
         <Viewport {...scene} {...view.cameraProps} capture={capture} />
         {panorama && <Sky camera={camera} aspect={view.aspect} golden={look === 'golden'} />}
         {walking ? (
-          <WalkControls house={house} walk={walk} />
+          <>
+            <WalkControls house={house} walk={walk} />
+            {furnitureChoice}
+          </>
         ) : (
           <div className="house-zoom floating">
             <button aria-label="Zoom in" onClick={view.zoomIn}>
@@ -216,11 +230,7 @@ export default function BuildingView({ source, back }: { source: Source; back: (
             </button>
           </div>
         )}
-      </section>
-      <footer className="house-footer" style={{ background: panorama ? 'var(--surface)' : ground }}>
-        {walking ? (
-          furnitureChoice
-        ) : (
+        {!walking && (
           <div className="house-tools floating" role="group" aria-label="Building layers">
             {sections.map(([mode, Icon]) => (
               <button key={mode} aria-pressed={section === mode} onClick={() => view.selectSection(mode)}>
@@ -296,7 +306,7 @@ export default function BuildingView({ source, back }: { source: Source; back: (
             )}
           </div>
         )}
-        <p id="house-hint">
+        <p id="house-hint" className="floating">
           {walking ? (
             <>
               <span>WASD to move · Arrow keys or drag to look · </span>Choose a room on the map to jump
@@ -307,7 +317,7 @@ export default function BuildingView({ source, back }: { source: Source; back: (
             </>
           )}
         </p>
-      </footer>
+      </section>
       {exporting && (
         <ExportDialog
           scene={scene}

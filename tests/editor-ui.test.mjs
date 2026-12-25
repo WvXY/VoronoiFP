@@ -75,6 +75,12 @@ test('3D is a building workspace with orbit and walk controls, not a modal', asy
   assert.match(html, /aria-label="Show surroundings" aria-pressed="true"/)
   assert.match(html, /class="house-sky" aria-hidden="true"/)
   assert.match(html, /aria-label="Export 3D model or render image"/)
+  assert.match(html, /aria-label="Enter fullscreen"/)
+  assert.doesNotMatch(html, /<footer/)
+  assert.match(
+    html,
+    /<section class="house-stage"[^>]*>.*<canvas.*aria-label="Building layers".*<\/section>/s,
+  )
 })
 
 test('the 3D export dialog offers model and image output for the active layer', async () => {
