@@ -1,6 +1,11 @@
 import { area, distance, project, validOutline, type Point } from '../solver/geometry.ts'
 import { limits, settingsIssue } from '../solver/limits.ts'
-import { experimentRanges, isExperiment, type NumericExperimentKey } from '../solver/experiments.ts'
+import {
+  experimentRanges,
+  isExperiment,
+  type ExperimentSettings,
+  type NumericExperimentKey,
+} from '../solver/experiments.ts'
 import { maxDoorWidth, type Plan, type Room, type Settings } from '../solver/model.ts'
 import { siteAt } from '../solver/sites.ts'
 import { icons } from '../presets/rooms.ts'
@@ -105,7 +110,7 @@ export function validPlan(value: unknown): value is Plan {
   return validSites(outline, xy)
 }
 
-function validExperiments(value: unknown, rooms: number) {
+export function validExperiments(value: unknown, rooms: number): value is ExperimentSettings {
   if (
     !record(value) ||
     !Array.isArray(value.enabled) ||

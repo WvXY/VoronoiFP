@@ -149,6 +149,10 @@ Use the moon or sun in the header to switch between dark and light. The adjacent
 
 Open **Floor plan → Parameters → Experiments** or **Experimental → Floor plan experiments** (the flask). Search by name or description, filter by effect, or choose **Enabled** to review just the active switches. Changes stay in the dialog until **Apply to Floor plan**. The footer tells you if applying will start a new timeline or refit walls. **Turn all off** keeps your tuning for later. Select any result in Parameters to reopen its settings.
 
+Choose **Edit** on any experiment, even when it’s off. **Apply to Floor plan** saves its values without turning it on. **Restore defaults** resets that experiment’s controls in the draft and leaves the switches alone. Aisle width and the test room, when shown, are shared with other live checks.
+
+To reuse settings, enter a **Preset name** and choose **Save preset**. Select a saved name to load it into the draft. Saving or deleting a preset affects this browser immediately, independently of applying or cancelling the project draft. Presets are separate for each experiment and never change its switch. If a saved room cannot be matched in another plan, the current selection is kept and a warning appears.
+
 Everything starts off. Switches and controls persist in autosave, named copies and editable JSON. They are independent of the browser’s **Study menu** and temporary study inputs. In **Studies**, a check mark identifies an experiment enabled in Floor plan. The **Floor plan** switch toggles live checks immediately; optimization and finish changes open a review first. The settings button beside it opens that experiment without changing it. Neither action applies the Experimental draft.
 
 **Optimization & finish** changes the real run:

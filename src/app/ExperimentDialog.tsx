@@ -16,6 +16,7 @@ import {
 } from '../solver/experiments.ts'
 import type { Plan } from '../solver/model.ts'
 import { available, labels, type ProjectExperiment } from './experimentCatalog.ts'
+import { ExperimentPresets } from './ExperimentPresets.tsx'
 
 const filters = ['All', 'Solver & finish', 'Live checks', 'Enabled'] as const
 type Filter = (typeof filters)[number]
@@ -100,21 +101,28 @@ export function ExperimentDialog({ plan, initial, apply, close, target, toggle }
     const on = enabled(draft, id)
     return (
       <div key={id} className="experiment-option" data-enabled={on}>
-        <label className="experiment-toggle">
+        <div className="experiment-toggle">
           <Icon size={18} aria-hidden="true" />
           <span>{title}</span>
-          <input
-            className="toggle"
-            type="checkbox"
-            role="switch"
-            aria-label={title}
-            aria-describedby={`about-${id}`}
-            checked={on}
-            onChange={() => set((old) => toggleExperiment(old, id))}
-          />
+          {!focused && (
+            <button aria-label={`Edit ${title} settings`} onClick={() => focus(id)}>
+              Edit
+            </button>
+          )}
+          <label>
+            <input
+              className="toggle"
+              type="checkbox"
+              role="switch"
+              aria-label={title}
+              aria-describedby={`about-${id}`}
+              checked={on}
+              onChange={() => set((old) => toggleExperiment(old, id))}
+            />
+          </label>
           <small id={`about-${id}`}>{description}</small>
-        </label>
-        {on && controls.length > 0 && (
+        </div>
+        {(on || focused) && controls.length > 0 && (
           <div className="experiment-config">
             {id === 'fields' && (
               <>
@@ -148,11 +156,12 @@ export function ExperimentDialog({ plan, initial, apply, close, target, toggle }
             ? 'Measure the displayed step without changing the layout or loss.'
             : 'Change how rooms move or how walls are fitted.'}
         </p>
-        {checks && items.some(({ id }) => enabled(draft, id)) && (
+        {checks && (focused || items.some(({ id }) => enabled(draft, id))) && (
           <div className="experiment-config shared-checks">
-            <strong>Shared settings</strong>
+            <strong>Shared live check settings</strong>
             {numeric('aisle')}
-            {items.some((item) => 'testRoom' in item && enabled(draft, item.id)) && roomPicker(false)}
+            {items.some((item) => 'testRoom' in item && (focused || enabled(draft, item.id))) &&
+              roomPicker(false)}
           </div>
         )}
         <div className="experiment-grid">{items.map(card)}</div>
@@ -166,7 +175,15 @@ export function ExperimentDialog({ plan, initial, apply, close, target, toggle }
       close={close}
     >
       <p className="settings-scope">
-        Saved with <strong>{plan.name}</strong>. Study previews stay separate.
+        {focused && !enabled(draft, focused) ? (
+          <>
+            This experiment is <strong>off</strong>. Apply settings now and enable it later.
+          </>
+        ) : (
+          <>
+            Saved with <strong>{plan.name}</strong>. Study previews stay separate.
+          </>
+        )}
       </p>
       {focused ? (
         <button className="experiment-back" onClick={showAll}>
@@ -209,6 +226,7 @@ export function ExperimentDialog({ plan, initial, apply, close, target, toggle }
       <div className="settings-scroll experiment-list" key={focused ?? `${filter}:${term}`}>
         {group(false)}
         {group(true)}
+        {focused && <ExperimentPresets id={focused} rooms={plan.rooms} draft={draft} change={set} />}
         {!shown.length && (
           <div className="experiment-empty">
             <p role="status">{term ? 'No matching experiments.' : 'No experiments enabled.'}</p>
