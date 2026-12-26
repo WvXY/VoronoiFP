@@ -67,6 +67,17 @@
   padding: 6px 10px;
   pointer-events: none;
 }
+.tool-hint span + span {
+  display: none;
+}
+@media (pointer: coarse) {
+  .tool-hint span:first-child {
+    display: none;
+  }
+  .tool-hint span + span {
+    display: inline;
+  }
+}
 button.focus-toggle {
   top: 25px;
   left: 22px;
@@ -112,6 +123,18 @@ button.focus-toggle {
   width: 44px;
   height: 30px;
   font-variant-numeric: tabular-nums;
+}
+@media (pointer: coarse) {
+  .zoom button.icon,
+  .zoom-val {
+    width: 40px;
+    height: 40px;
+  }
+  @container stage (width < 365px) {
+    .ruler {
+      display: none;
+    }
+  }
 }
 .ruler {
   bottom: 122px;
@@ -343,16 +366,48 @@ button.focus-toggle {
     left: 14px;
   }
 }
-@container stage (width < 385px) {
+/* Keep the tool names on touch screens where hover titles aren't available. */
+@container stage (310px <= width < 675px) and (height >= 450px) {
+  .toolbar {
+    top: 12px;
+    gap: 2px;
+    padding: 4px;
+  }
+  .toolbar .tool,
+  .toolbar .layer-btn {
+    flex-direction: column;
+    gap: 3px;
+    height: 44px;
+    width: clamp(50px, 15cqw, 66px);
+    font-size: 11px;
+    padding: 0;
+  }
+  .toolbar .tool:nth-child(3) {
+    min-width: 64px;
+  }
+  .tool span,
+  .layer-btn span {
+    display: inline;
+  }
+  .layer-btn svg:last-child {
+    display: none;
+  }
+  .tool-hint {
+    top: 72px;
+  }
+}
+@container stage (width < 675px) {
+  .toolbar .layer-menu {
+    right: 0;
+    left: auto;
+  }
+}
+@container stage (width < 435px) {
   .north {
     display: none;
   }
-  .toolbar .tool {
-    width: 34px;
-  }
-  .toolbar .layer-menu {
-    left: -115px;
-  }
+}
+@container stage (width < 385px) {
   .transport {
     padding-inline: 8px;
   }

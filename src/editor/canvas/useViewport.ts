@@ -1,14 +1,15 @@
-import { useLayoutEffect, useRef, useState, type MouseEvent } from 'react'
-import { bounds, clamp, type Point } from '../../solver/geometry.ts'
-const origin = { x: 0, y: 0 }
+import { useLayoutEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react'
+import { bounds, type Point } from '../../solver/geometry.ts'
+import { initialView, navigate, touchNavigation } from './navigation.ts'
 
 // Freeze the fitted boundary passed by the caller during a drag. Pointer
 // coordinates are always converted using the frame where the drag began.
 export function useViewport(outline: Point[], dimensions: boolean) {
   const canvas = useRef<SVGSVGElement>(null)
-  const [size, resize] = useState({ w: 800, h: 640 }),
-    [pan, setPan] = useState(origin),
-    [zoom, setZoom] = useState(1)
+  const [size, resize] = useState({ w: 800, h: 640 })
+  const [view, setView] = useState(initialView)
+  const { pan, zoom } = view
+  const [touches] = useState(touchNavigation)
   // Match the toolbar and playback dock layouts in canvas.css. In portrait
   // the timeline sits above the buttons, not in the same row.
   const portrait = size.w < 500
@@ -22,30 +23,37 @@ export function useViewport(outline: Point[], dimensions: boolean) {
       Math.max(100, size.w - dim - (portrait ? 42 : 92)) / box.width,
       Math.max(80, size.h - top - bottom - dim - 26) / box.height,
     ) * zoom
+  const origin = { x: (size.w + dim) / 2, y: (size.h + top - bottom + dim) / 2 }
   const center = {
-    x: (size.w + dim) / 2 - (box.x + box.width / 2) * scale + pan.x,
-    y: (size.h + top - bottom + dim) / 2 - (box.y + box.height / 2) * scale + pan.y,
+    x: origin.x - (box.x + box.width / 2) * scale + pan.x,
+    y: origin.y - (box.y + box.height / 2) * scale + pan.y,
   }
-  const fit = () => {
-    setZoom(1)
-    setPan(origin)
-  }
+  const fit = () => setView(initialView)
+  const setPan = (pan: Point) => setView((view) => ({ ...view, pan }))
   function point(e: MouseEvent, c = center, k = scale) {
     const rect = canvas.current!.getBoundingClientRect()
     return { x: (e.clientX - rect.x - c.x) / k, y: (e.clientY - rect.y - c.y) / k }
   }
-  function zoomAt(factor: number, x = size.w / 2, y = (size.h + top - bottom) / 2) {
-    const value = clamp(factor * zoom, 0.3, 5),
-      r = value / zoom
-    const dx = x - (size.w + dim) / 2,
-      dy = y - (size.h + top - bottom + dim) / 2
-    setPan({ x: pan.x * r + dx * (1 - r), y: pan.y * r + dy * (1 - r) })
-    setZoom(value)
+  function offset(e: MouseEvent) {
+    const rect = canvas.current!.getBoundingClientRect()
+    return { x: e.clientX - rect.x - origin.x, y: e.clientY - rect.y - origin.y }
+  }
+  function zoomAt(factor: number, anchor = { x: 0, y: 0 }) {
+    setView((view) => navigate(view, factor, anchor))
+  }
+  function touch(e: PointerEvent) {
+    if (e.pointerType !== 'touch') return
+    if (e.type === 'pointermove') {
+      const next = touches.move(e.pointerId, offset(e))
+      if (next) setView(next)
+    } else {
+      touches.contact(e.pointerId, e.type === 'pointerdown' ? offset(e) : null, view)
+    }
   }
   useLayoutEffect(() => {
     const ob = new ResizeObserver(([e]) => resize({ w: e.contentRect.width, h: e.contentRect.height }))
     ob.observe(canvas.current!)
     return () => ob.disconnect()
   }, [])
-  return { canvas, pan, setPan, zoom, zoomAt, center, scale, point, fit }
+  return { canvas, pan, setPan, zoom, zoomAt, touches, touch, offset, center, scale, point, fit }
 }

@@ -1,9 +1,20 @@
+import { useState } from 'react'
 import { limits } from '../../solver/limits.ts'
 import { LockKeyhole, LockKeyholeOpen, Plus } from 'lucide-react'
 import { RoomIcon } from '../../shared/ui/RoomIcon.tsx'
 import { Connections } from './Connections.tsx'
 import { RoomEditor } from './RoomEditor.tsx'
 import type { Studio } from '../../useStudio.ts'
+
+const metrics = ['Current', 'Target', 'Difference'] as const
+type Metric = (typeof metrics)[number]
+
+export function roomArea(current: number, target: number, metric: Metric) {
+  if (metric !== 'Difference') return `${(metric === 'Current' ? current : target).toFixed(1)} m²`
+  // Match the precision on the plan, without showing a signed zero.
+  const delta = Number((current - target).toFixed(1))
+  return `${delta > 0 ? '+' : delta < 0 ? '−' : ''}${Math.abs(delta).toFixed(1)} m²`
+}
 
 export function Rooms({
   studio: s,
@@ -18,6 +29,7 @@ export function Rooms({
   hover: (n: number) => void
   highlight: number
 }) {
+  const [metric, setMetric] = useState<Metric>('Current')
   const { plan, scene } = s,
     { rooms } = plan
   if (selected >= 0 && selected <= rooms.length)
@@ -41,6 +53,18 @@ export function Rooms({
             <Plus /> Add
           </button>
         </div>
+        <div className="room-metric" role="group" aria-label="Room areas">
+          {metrics.map((name) => (
+            <button
+              key={name}
+              aria-pressed={metric === name}
+              title={name === 'Difference' ? 'Current area minus target area' : `${name} area`}
+              onClick={() => setMetric(name)}
+            >
+              {name}
+            </button>
+          ))}
+        </div>
         <div className="room-rows">
           {rooms.map((r, i) => (
             <div
@@ -52,12 +76,15 @@ export function Rooms({
               onFocus={() => hover(i)}
               onBlur={() => hover(-1)}
             >
-              <button onClick={() => select(i)} title={`Edit ${r.name} · Target ${r.target.toFixed(1)} m²`}>
+              <button
+                onClick={() => select(i)}
+                title={`Edit ${r.name} · Current ${scene.areas[i].toFixed(1)} m² · Target ${r.target.toFixed(1)} m²`}
+              >
                 <i style={{ backgroundColor: r.color }}>
                   <RoomIcon icon={r.icon} />
                 </i>
                 <span>{r.name}</span>
-                <span className="value">{scene.areas[i].toFixed(1)} m²</span>
+                <span className="value">{roomArea(scene.areas[i], r.target, metric)}</span>
               </button>
               <button
                 className={'icon lock' + (r.locked ? ' locked' : '')}

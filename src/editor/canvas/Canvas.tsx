@@ -37,7 +37,7 @@ export function Canvas({
     hover,
     fitKey,
   )
-  const { canvas, zoomAt, center, scale } = camera
+  const { canvas, zoomAt, offset, center, scale } = camera
   // Anchor the dot grid to the drawing origin, not the screen, while zooming.
   const spacing = scale * 2 ** Math.round(Math.log2(20 / scale))
   return (
@@ -61,8 +61,9 @@ export function Canvas({
         height="100%"
         style={{ cursor }}
         onWheel={(e) => {
-          const rect = e.currentTarget.getBoundingClientRect()
-          zoomAt(Math.exp(-e.deltaY * 0.0015), e.clientX - rect.x, e.clientY - rect.y)
+          if (e.ctrlKey || e.metaKey) return
+          const delta = e.deltaY * (e.deltaMode === 1 ? 16 : 1)
+          zoomAt(Math.exp(-delta * 0.0015), offset(e))
         }}
         {...handlers}
       >

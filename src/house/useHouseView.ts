@@ -32,6 +32,7 @@ export function useHouseView(source: Source, moving = false) {
     else setOrbit(null)
   }
   function selectSection(mode: Section) {
+    if (mode === section) return
     setSection(mode)
     setOrbit(null)
   }

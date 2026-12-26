@@ -186,70 +186,77 @@ export default function BuildingView({
               ))}
             </select>
           </label>
-          <button
-            className="ray-toggle"
-            aria-label="Ray tracing"
-            aria-pressed={scene.rayTracing}
-            disabled={look === 'blueprint'}
-            title={
-              look === 'blueprint'
-                ? 'Ray tracing is unavailable in Blueprint'
-                : 'Ray tracing · refine the view when the camera stops'
-            }
-            onClick={() => {
-              setRayTracing((on) => !on)
-              if (walking) focusView()
-            }}
-          >
-            <ScanLine />
-            <span>Ray tracing</span>
-          </button>
-          <button
-            className="lamp-toggle"
-            aria-label="Building lights"
-            title={
-              lampGain(look)
-                ? lights
-                  ? 'Turn off building lights'
-                  : 'Turn on building lights'
-                : 'Lighting is visible in Daylight, Golden hour and Night'
-            }
-            aria-pressed={lights}
-            disabled={!lampGain(look)}
-            onClick={() => switchLights((on) => !on)}
-          >
-            {lights ? <Lightbulb /> : <LightbulbOff />}
-          </button>
-          <button
-            className="site-toggle"
-            onClick={view.toggleSurroundings}
-            title="Show surroundings"
-            aria-label="Show surroundings"
-            aria-pressed={view.surroundings}
-          >
-            <Trees />
-          </button>
-          <button onClick={view.reset} title="Reset view (0)" aria-label="Reset view">
-            <RotateCcw />
-            <span>Reset view</span>
-          </button>
-          <button
-            className="house-export-open"
-            aria-haspopup="dialog"
-            aria-label="Export 3D model or render image"
-            title="Export 3D model or render image"
-            onClick={() => {
-              walk.stop()
-              playback?.pause()
-              setExporting(true)
-            }}
-          >
-            <Download />
-            <span>Export &amp; render</span>
-          </button>
-          <button aria-label={fullscreenLabel} title={fullscreenLabel} onClick={toggleFullscreen}>
-            {fullscreen ? <Minimize /> : <Maximize />}
-          </button>
+          <div className="scene-buttons">
+            <button
+              className="ray-toggle"
+              aria-label="Ray tracing"
+              aria-pressed={scene.rayTracing}
+              disabled={look === 'blueprint'}
+              title={
+                look === 'blueprint'
+                  ? 'Ray tracing is unavailable in Blueprint'
+                  : 'Ray tracing · refine the view when the camera stops'
+              }
+              onClick={() => {
+                setRayTracing((on) => !on)
+                if (walking) focusView()
+              }}
+            >
+              <ScanLine />
+              <span>Ray tracing</span>
+            </button>
+            <button
+              className="lamp-toggle"
+              aria-label="Building lights"
+              title={
+                lampGain(look)
+                  ? lights
+                    ? 'Turn off building lights'
+                    : 'Turn on building lights'
+                  : 'Lighting is visible in Daylight, Golden hour and Night'
+              }
+              aria-pressed={lights}
+              disabled={!lampGain(look)}
+              onClick={() => switchLights((on) => !on)}
+            >
+              {lights ? <Lightbulb /> : <LightbulbOff />}
+            </button>
+            <button
+              className="site-toggle"
+              onClick={view.toggleSurroundings}
+              title="Show surroundings"
+              aria-label="Show surroundings"
+              aria-pressed={view.surroundings}
+            >
+              <Trees />
+            </button>
+            <button
+              className="house-reset"
+              onClick={view.reset}
+              title="Reset view (0)"
+              aria-label="Reset view"
+            >
+              <RotateCcw />
+              <span>Reset view</span>
+            </button>
+            <button
+              className="house-export-open"
+              aria-haspopup="dialog"
+              aria-label="Export 3D model or render image"
+              title="Export 3D model or render image"
+              onClick={() => {
+                walk.stop()
+                playback?.pause()
+                setExporting(true)
+              }}
+            >
+              <Download />
+              <span>Export &amp; render</span>
+            </button>
+            <button aria-label={fullscreenLabel} title={fullscreenLabel} onClick={toggleFullscreen}>
+              {fullscreen ? <Minimize /> : <Maximize />}
+            </button>
+          </div>
         </div>
       </header>
       <section className="house-stage" style={{ background: `linear-gradient(${sky}, ${horizon} 54%)` }}>
@@ -261,92 +268,106 @@ export default function BuildingView({
             {furnitureChoice}
           </>
         ) : (
-          <div className="house-zoom floating">
-            <button aria-label="Zoom in" onClick={view.zoomIn}>
+          <div className="house-zoom floating" role="group" aria-label="Orbit zoom">
+            <button
+              aria-label="Zoom in"
+              title="Zoom in (+)"
+              disabled={camera.distance <= 2}
+              onClick={view.zoomIn}
+            >
               <Plus />
             </button>
-            <button aria-label="Zoom out" onClick={view.zoomOut}>
+            <button
+              aria-label="Zoom out"
+              title="Zoom out (−)"
+              disabled={camera.distance >= view.cameraProps.limit}
+              onClick={view.zoomOut}
+            >
               <Minus />
             </button>
           </div>
         )}
-        {!walking && (
-          <div className="house-tools floating" role="group" aria-label="Building layers">
-            {sections.map(([mode, Icon]) => (
-              <button key={mode} aria-pressed={section === mode} onClick={() => view.selectSection(mode)}>
-                <Icon />
-                {mode === 'Roof' ? 'Exterior' : mode}
-              </button>
-            ))}
-            <i className="divider" />
-            {section === 'Roof' ? (
-              <div className="roof-controls">
-                <label className="roof-choice">
-                  <span>Roof</span>
-                  <select
-                    aria-label="Roof style"
-                    value={view.roofChoice}
-                    onChange={(e) => view.selectRoof(e.target.value as RoofChoice)}
-                  >
-                    <option value="Auto">Auto · {roofLabels[house.roof.recommended]}</option>
-                    {Object.entries(roofLabels).map(([value, label]) => (
-                      <option key={value} value={value}>
-                        {label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                {roof !== 'Flat' && (
+        <div className="house-dock">
+          {!walking && (
+            <div className="house-tools floating" role="group" aria-label="Building layers">
+              {sections.map(([mode, Icon]) => (
+                <button key={mode} aria-pressed={section === mode} onClick={() => view.selectSection(mode)}>
+                  <Icon />
+                  {mode === 'Roof' ? 'Exterior' : mode}
+                </button>
+              ))}
+              <i className="divider" />
+              {section === 'Roof' ? (
+                <div className="roof-controls">
                   <label className="roof-choice">
-                    <span>Pitch</span>
+                    <span>Roof</span>
                     <select
-                      aria-label="Roof pitch"
-                      value={view.pitch}
-                      onChange={(e) => view.setPitch(e.target.value as Pitch)}
+                      aria-label="Roof style"
+                      value={view.roofChoice}
+                      onChange={(e) => view.selectRoof(e.target.value as RoofChoice)}
                     >
-                      {pitches.map((p) => (
-                        <option key={p} value={p}>
-                          {p}
+                      <option value="Auto">Auto · {roofLabels[house.roof.recommended]}</option>
+                      {Object.entries(roofLabels).map(([value, label]) => (
+                        <option key={value} value={value}>
+                          {label}
                         </option>
                       ))}
                     </select>
                   </label>
-                )}
-              </div>
-            ) : (
-              <>
-                <button
-                  aria-pressed={furnished}
-                  aria-label="Furniture"
-                  title="Show furniture"
-                  onClick={view.toggleFurniture}
-                >
-                  <Sofa />
-                  <span>Furniture</span>
-                </button>
-                {furnitureChoice}
-                <button
-                  title="Rearrange furniture for this preview"
-                  aria-label="Rearrange furniture"
-                  disabled={!furnished || !house.pieces.length}
-                  onClick={view.rearrange}
-                >
-                  <Shuffle />
-                </button>
-                {view.variant > 0 && (
+                  {roof !== 'Flat' && (
+                    <label className="roof-choice">
+                      <span>Pitch</span>
+                      <select
+                        aria-label="Roof pitch"
+                        value={view.pitch}
+                        onChange={(e) => view.setPitch(e.target.value as Pitch)}
+                      >
+                        {pitches.map((p) => (
+                          <option key={p} value={p}>
+                            {p}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+                </div>
+              ) : (
+                <>
                   <button
-                    title="Restore original furniture"
-                    aria-label="Restore original furniture"
-                    onClick={view.restoreFurniture}
+                    aria-pressed={furnished}
+                    aria-label="Furniture"
+                    title="Show furniture"
+                    onClick={view.toggleFurniture}
                   >
-                    <RotateCcw />
+                    <Sofa />
+                    <span>Furniture</span>
                   </button>
-                )}
-              </>
-            )}
-          </div>
-        )}
-        {playback && <OptimizationPlayback playback={playback} focusView={focusView} scrub={setScrubbing} />}
+                  {furnitureChoice}
+                  <button
+                    title="Rearrange furniture for this preview"
+                    aria-label="Rearrange furniture"
+                    disabled={!furnished || !house.pieces.length}
+                    onClick={view.rearrange}
+                  >
+                    <Shuffle />
+                  </button>
+                  {view.variant > 0 && (
+                    <button
+                      title="Restore original furniture"
+                      aria-label="Restore original furniture"
+                      onClick={view.restoreFurniture}
+                    >
+                      <RotateCcw />
+                    </button>
+                  )}
+                </>
+              )}
+            </div>
+          )}
+          {playback && (
+            <OptimizationPlayback playback={playback} focusView={focusView} scrub={setScrubbing} />
+          )}
+        </div>
         <p id="house-hint" className="floating">
           {walking ? (
             <>

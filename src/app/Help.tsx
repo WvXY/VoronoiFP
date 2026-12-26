@@ -28,8 +28,9 @@ export function Help({ close }: { close: () => void }) {
           graph to request shared walls, then preview the starting layout and choose Create &amp; optimize.
         </p>
         <p>
-          <b>Shape a room.</b> Click a room to change its target area, name, or color. Drag the room or a
-          shared wall to move its generating sites. Lock sites to keep them in place.
+          <b>Shape a room.</b> In Rooms, switch between Current, Target and Difference. A positive difference
+          means the room is larger than its target. Click a room to change its target area, name or color.
+          Drag a room or shared wall to move its sites. Lock sites to keep them in place.
         </p>
         <p>
           <b>Edit geometry.</b> Choose the boundary tool (B) to drag corners or click edges to add corners.
@@ -64,8 +65,9 @@ export function Help({ close }: { close: () => void }) {
           layout, or Off to see the raw Voronoi walls.
         </p>
         <p>
-          <b>Navigate.</b> Scroll to zoom, H to pan, V to select, 0 to fit. On desktop, use the arrows in the
-          top left of the canvas to hide or restore both side panels. Selecting a room brings the panels back.
+          <b>Navigate.</b> Pinch to zoom or slide two fingers to pan in any tool. Use the wheel or + and − to
+          zoom, H to pan, V to select and 0 to fit. On desktop, use the arrows in the top left of the canvas
+          to hide or restore both side panels. Selecting a room brings the panels back.
         </p>
         <p>
           <b>Save and reuse.</b> Ctrl/⌘+S keeps a named copy under Saved plans, separate from autosave. Export

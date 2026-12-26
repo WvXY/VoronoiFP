@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { dragCorner, pickFeature, pickSite, press } from '../src/editor/canvas/interaction.ts'
+import { initialView, maxZoom, minZoom, navigate, touchNavigation } from '../src/editor/canvas/navigation.ts'
 import { addSite, deleteSite, movableSites, translateSites } from '../src/layout/siteEdits.ts'
 import { rectangle } from '../src/plans.ts'
 import { validPlan } from '../src/project/format.ts'
@@ -10,6 +11,54 @@ import { defaults, evaluate } from '../src/solver/optimize.ts'
 const plan = { ...rectangle('Pair', 8, 4, 2), owner: [0, 1], xy: [2, 2, 6, 2] }
 const scene = evaluate(plan, defaults)
 const locked = { ...plan, rooms: [{ ...plan.rooms[0], locked: true }, plan.rooms[1]] }
+
+test('zoom keeps the drawing under the cursor even at the limits', () => {
+  const view = { zoom: 2, pan: { x: 40, y: -10 } }
+  const at = { x: -60, y: 10 }
+  for (const [factor, expected] of [
+    [0.01, minZoom],
+    [1.5, 3],
+    [10, maxZoom],
+  ]) {
+    const { pan, zoom } = navigate(view, factor, at)
+    assert.equal(zoom, expected)
+    assert.equal((at.x - pan.x) / zoom, (at.x - view.pan.x) / view.zoom)
+    assert.equal((at.y - pan.y) / zoom, (at.y - view.pan.y) / view.zoom)
+  }
+})
+
+test('pinch follows both fingers and two-finger pan does not drift at the zoom limit', () => {
+  for (const zoom of [1, maxZoom]) {
+    const touches = touchNavigation()
+    const view = { ...initialView, zoom }
+    touches.contact(1, { x: -40, y: 20 }, view)
+    assert.equal(touches.move(1, { x: -50, y: 20 }), undefined)
+    touches.contact(2, { x: 50, y: 20 }, view)
+    touches.move(2, { x: 70, y: 40 })
+    assert.deepEqual(touches.move(1, { x: -30, y: 40 }), { zoom, pan: { x: 20, y: 20 } })
+    if (zoom === 1) {
+      // Double the span about the new midpoint, keeping the same point underneath it.
+      touches.move(1, { x: -80, y: 40 })
+      assert.deepEqual(touches.move(2, { x: 120, y: 40 }), { zoom: 2, pan: { x: 20, y: 0 } })
+    }
+  }
+})
+
+test('extra and cancelled touches re-anchor or end the gesture without resuming an edit', () => {
+  const touches = touchNavigation()
+  const point = { x: 20, y: 30 }
+  for (const id of [1, 2, 3]) touches.contact(id, point, initialView)
+  assert.equal(touches.move(2, point), undefined)
+  touches.contact(3, null, initialView)
+  assert.deepEqual(touches.move(2, point), initialView)
+  touches.contact(1, null, initialView)
+  touches.contact(1, null, initialView) // Lost capture after pointerup.
+  assert.equal(touches.size, 1)
+  assert.equal(touches.move(2, point), undefined)
+  touches.clear()
+  assert.equal(touches.size, 0)
+  assert.equal(touches.move(1, point), undefined)
+})
 
 test('select distinguishes walls, rooms and empty space at the current zoom', () => {
   const p = { x: 4.05, y: 2 }

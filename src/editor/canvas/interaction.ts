@@ -23,13 +23,14 @@ export function pickSite(plan: Plan, p: Point, scale: number) {
 
 export type Gesture =
   | { mode: 'pan'; deselect: boolean }
+  | { mode: 'insert'; plan: Plan }
   | { mode: 'outline'; index: number; plan: Plan }
   | { mode: 'move'; ids: number[]; selectOnClick?: number }
 
-type Press = Gesture | { mode: 'insert'; plan: Plan } | { mode: 'clear-corner' } | null
+type Press = Gesture | { mode: 'clear-corner' } | null
 
 // Decide the gesture before capturing the pointer. Splitting an edge starts
-// a drag on the inserted vertex, but adding a generator commits immediately.
+// a drag on the inserted vertex. A new site waits for a completed tap.
 export function press(plan: Plan, scene: Layout, tool: Tool, p: Point, scale: number): Press {
   if (tool === 'pan') return { mode: 'pan', deselect: false }
   if (tool === 'outline') {

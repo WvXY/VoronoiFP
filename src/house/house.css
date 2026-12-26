@@ -93,6 +93,9 @@
   justify-content: flex-end;
   gap: 8px;
 }
+.scene-buttons {
+  display: contents;
+}
 .render-choice {
   position: relative;
   display: flex;
@@ -232,34 +235,46 @@
 .house-zoom button + button {
   border-top: var(--line);
 }
-.house-tools,
-#house-hint {
+/* Leave gaps transparent to drag gestures. The timeline shares the bottom
+   row when there's room, otherwise it sits above the actual layer controls. */
+.house-dock {
   position: absolute;
-  inset-inline: 0;
-  margin-inline: auto;
-  width: max-content;
-  max-width: calc(100% - 2 * var(--inset));
+  bottom: var(--bottom);
+  inset-inline: var(--inset);
+  display: flex;
+  flex-flow: row wrap-reverse;
+  justify-content: center;
+  align-items: center;
+  gap: 8px 12px;
+  pointer-events: none;
+}
+.house-dock > * {
+  max-width: 100%;
+  pointer-events: auto;
 }
 .house-tools {
-  bottom: var(--bottom);
   padding: 5px;
   flex-wrap: wrap;
   justify-content: center;
 }
 .house-playback {
-  position: absolute;
-  inset-inline: 0;
-  margin-inline: auto;
-  bottom: var(--bottom);
-  width: min(460px, 100% - 2 * var(--inset));
+  position: relative;
+  width: 460px;
   padding: 7px;
   display: flex;
   align-items: center;
   gap: 5px;
   font-variant-numeric: tabular-nums;
 }
-.house-tools ~ .house-playback {
-  bottom: calc(var(--bottom) + 58px);
+@container (width > 875px) {
+  .house-dock:has(.house-tools) {
+    inset-inline: calc(var(--inset) + 56px);
+  }
+}
+@container (width <= 875px) {
+  .house-zoom {
+    inset: var(--top) auto auto var(--inset);
+  }
 }
 .house-playback button {
   padding: 0;
@@ -325,14 +340,8 @@
   .house-stage:has(.house-playback) > .interior-choice {
     bottom: calc(var(--bottom) + 62px);
   }
-  .house-stage:has(.house-playback) .house-zoom {
-    bottom: calc(var(--bottom) + 119px);
-  }
 }
 @container (max-width: 510px) {
-  .house-tools ~ .house-playback {
-    bottom: calc(var(--bottom) + 100px);
-  }
   .house-playback {
     gap: 2px;
     padding: 5px;
@@ -343,9 +352,6 @@
   }
   .house-progress > span > span:first-child {
     display: none;
-  }
-  .house-stage:has(.house-playback) .house-zoom {
-    bottom: calc(var(--bottom) + 159px);
   }
 }
 @container (max-width: 360px) {
@@ -386,7 +392,12 @@
   cursor: pointer;
 }
 #house-hint {
+  position: absolute;
   top: var(--top);
+  inset-inline: 0;
+  margin-inline: auto;
+  width: max-content;
+  max-width: calc(100% - 2 * var(--inset));
   padding: 8px 14px;
   border-radius: 20px;
   font-size: 12px;
@@ -495,15 +506,12 @@
   }
 }
 @media (max-width: 875px) {
-  .house-zoom {
-    bottom: calc(var(--bottom) + 58px);
-  }
   #house-hint span,
   .house-actions button span {
     display: none;
   }
 }
-@media (max-width: 730px) {
+@media (max-width: 790px) {
   .building-view {
     --inset: 10px;
   }
@@ -607,47 +615,58 @@
     width: 100%;
     height: 1px;
   }
-  .house-zoom {
-    bottom: calc(var(--bottom) + 100px);
+}
+/* Give the style selector its full name and group scene actions separately
+   from view actions instead of squeezing every button into one phone row. */
+@media (max-width: 550px) {
+  .house-header,
+  .house-header.floating {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 4px 10px;
+    flex: none;
   }
-  .house-header .house-modes svg {
-    display: none;
+  .house-header.floating {
+    width: min(420px, 100% - 2 * var(--inset));
   }
-  .house-modes button {
+  .building-view[data-fullscreen] .house-stage {
+    --top: calc(max(var(--inset), env(safe-area-inset-top)) + 106px);
+  }
+  .house-actions {
+    display: contents;
+  }
+  .house-actions .render-choice,
+  .house-actions .render-choice select {
+    width: 100%;
+    min-width: 0;
+    height: 40px;
+  }
+  .house-header .house-modes button {
+    font-size: 12px;
+    padding-inline: clamp(6px, 2.5vw, 14px);
+  }
+  .scene-buttons {
+    grid-column: 1 / -1;
+    display: flex;
+    gap: 3px;
+  }
+  .scene-buttons button {
+    min-width: 40px;
+    height: 40px;
     font-size: 12px;
   }
-  .house-actions button,
-  .house-modes button {
-    padding-inline: 5px;
-  }
-  .house-actions .render-choice select {
-    max-width: 110px;
+  .scene-buttons .house-reset {
+    margin-left: auto;
   }
 }
-@media (max-width: 415px) {
-  .house-actions .render-choice i {
-    display: none;
-  }
-  .house-actions .render-choice select {
-    padding-left: 4px;
-    max-width: 85px;
+@media (365px <= width <= 550px) {
+  .house-header .scene-buttons .ray-toggle span {
+    display: inline;
   }
 }
-@media (max-width: 375px) {
-  .house-actions .render-choice select {
-    max-width: 65px;
-  }
-  .house-header {
-    padding-inline: 4px;
-  }
-}
-@media (max-width: 340px) {
-  .house-actions,
-  .house-header {
-    gap: 0;
-  }
-  .house-actions button {
-    padding-inline: 3px;
+@media (460px <= width <= 550px) {
+  .house-header:not(.floating) .house-export-open span {
+    display: inline;
   }
 }
 @media (max-height: 480px) {
@@ -676,7 +695,7 @@
   }
 }
 @container (max-height: 260px) {
-  .house-zoom {
-    inset: var(--top) auto auto var(--inset);
+  .house-map svg {
+    max-height: max(24px, 100cqh - 170px);
   }
 }

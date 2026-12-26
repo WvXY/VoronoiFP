@@ -22,7 +22,19 @@ test('the opening editor connects its navigation, inspectors and playback contro
   }
   assert.match(html, /<summary>Wall finish<span>90° · At end<\/span>/)
   assert.match(html, /aria-label="Lock Living Room sites" aria-pressed="false"/)
+  assert.match(html, /aria-label="Room areas".*aria-pressed="true"[^>]*>Current<.*>Target<.*>Difference</s)
+  assert.match(html, /aria-label="Zoom in" aria-keyshortcuts="Plus ="/)
+  assert.match(html, /aria-label="Zoom out" aria-keyshortcuts="-"/)
   assert.equal(html.match(/class="room-row"/g).length, html.match(/aria-label="Connect /g).length)
+})
+
+test('room area comparisons show a signed difference and no misleading negative zero', async () => {
+  const { roomArea } = await load('editor/rooms/Rooms')
+  assert.equal(roomArea(12.14, 10, 'Current'), '12.1 m²')
+  assert.equal(roomArea(12.14, 10, 'Target'), '10.0 m²')
+  assert.equal(roomArea(12.14, 10, 'Difference'), '+2.1 m²')
+  assert.equal(roomArea(10, 12.14, 'Difference'), '−2.1 m²')
+  assert.equal(roomArea(9.96, 10, 'Difference'), '0.0 m²')
 })
 
 test('all workspaces keep the same tab order, icons and appearance control', async (t) => {
@@ -92,7 +104,11 @@ test('only editor-backed tours offer the optimization timeline, speed and loop c
   const playback = { cursor: 7, end: 50, speed: 0.5, running: true, loop: true }
   assert.doesNotMatch(render(BuildingView, { source }), /3D optimization playback/)
   const html = render(BuildingView, { source, playback })
-  assert.match(html, /aria-label="3D optimization playback"/)
+  assert.match(html, /aria-label="Orbit zoom"/)
+  assert.match(
+    html,
+    /class="house-dock".*aria-label="Building layers".*aria-label="3D optimization playback"/s,
+  )
   assert.match(html, /aria-label="Pause floor plan"/)
   assert.match(html, /aria-label="3D iteration"[^>]+max="50"[^>]+value="7"/)
   assert.match(html, /aria-label="Loop optimization" aria-pressed="true"/)

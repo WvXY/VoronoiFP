@@ -12,16 +12,25 @@ export function Popover({
 }) {
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    const click = (e: PointerEvent) => {
-      if (!ref.current?.parentElement?.contains(e.target as Node)) close()
+    const outside = (e: PointerEvent | FocusEvent) => {
+      const group = ref.current?.parentElement
+      if (group && !group.contains(e.target as Node)) close()
     }
     const key = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') close()
+      if (e.key !== 'Escape' || e.defaultPrevented) return
+      // Dismiss only the menu, not the editor tool or room beneath it.
+      e.preventDefault()
+      e.stopPropagation()
+      const trigger = ref.current?.previousElementSibling
+      if (trigger instanceof HTMLButtonElement) trigger.focus({ preventScroll: true })
+      close()
     }
-    document.addEventListener('pointerdown', click)
+    document.addEventListener('pointerdown', outside)
+    document.addEventListener('focusin', outside)
     document.addEventListener('keydown', key)
     return () => {
-      document.removeEventListener('pointerdown', click)
+      document.removeEventListener('pointerdown', outside)
+      document.removeEventListener('focusin', outside)
       document.removeEventListener('keydown', key)
     }
   }, [close])

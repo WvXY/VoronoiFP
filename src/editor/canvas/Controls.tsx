@@ -14,6 +14,7 @@ import { Popover } from '../../shared/ui/overlays.tsx'
 import type { Layers } from '../../shared/drawing/Drawing.tsx'
 import type { useViewport } from './useViewport.ts'
 import { tools, type Tool } from './interaction.ts'
+import { minZoom, maxZoom, zoomStep } from './navigation.ts'
 
 export type { Tool }
 const options: Record<keyof Layers, string> = {
@@ -103,9 +104,16 @@ export function Toolbar({ tool, choose, showLayers, update, open, show }: Toolba
       </div>
       {(tool === 'sites' || tool === 'outline') && !open && (
         <div className="tool-hint">
-          {tool === 'sites'
-            ? 'Click a room to add a site · Drag to move · Double-click to remove'
-            : 'Drag corners · Click an edge to split · Double-click a corner to remove'}
+          <span>
+            {tool === 'sites'
+              ? 'Click a room to add a site · Drag to move · Double-click to remove'
+              : 'Drag corners · Click an edge to split · Double-click a corner to remove'}
+          </span>
+          <span>
+            {tool === 'sites'
+              ? 'Tap to add · Drag to move · Double-tap to remove'
+              : 'Drag corners · Tap an edge to split · Double-tap a corner to remove'}
+          </span>
         </div>
       )}
     </>
@@ -152,13 +160,32 @@ export function ViewportControls({
         {ruler} m
       </div>
       <div className="zoom floating">
-        <button className="icon" title="Zoom out" aria-label="Zoom out" onClick={() => zoomAt(1 / 1.2)}>
+        <button
+          className="icon"
+          title="Zoom out (−)"
+          aria-label="Zoom out"
+          aria-keyshortcuts="-"
+          disabled={zoom <= minZoom}
+          onClick={() => zoomAt(1 / zoomStep)}
+        >
           <Minus />
         </button>
-        <button className="zoom-val" title="Reset zoom" onClick={fit}>
+        <button
+          className="zoom-val"
+          title="Reset zoom and position (0)"
+          aria-label={`Zoom ${Math.round(zoom * 100)}% · Reset view`}
+          onClick={fit}
+        >
           {Math.round(zoom * 100)}%
         </button>
-        <button className="icon" title="Zoom in" aria-label="Zoom in" onClick={() => zoomAt(1.2)}>
+        <button
+          className="icon"
+          title="Zoom in (+)"
+          aria-label="Zoom in"
+          aria-keyshortcuts="Plus ="
+          disabled={zoom >= maxZoom}
+          onClick={() => zoomAt(zoomStep)}
+        >
           <Plus />
         </button>
         <i className="divider" />
