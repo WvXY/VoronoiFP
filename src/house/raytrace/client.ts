@@ -3,6 +3,7 @@ import type { FrameSize } from '../lighting.ts'
 import { sceneLoader, type Scene } from '../render.ts'
 import { pack } from '../upload.ts'
 import type { Geometry, View } from './trace.ts'
+import type { RaySettings } from './quality.ts'
 
 export type Upload = Omit<Geometry, 'field' | 'floor'> & Partial<Pick<Geometry, 'field' | 'floor'>>
 export type Request = { upload: Upload } | { id: number; view?: View }
@@ -16,7 +17,7 @@ function read(canvas: HTMLCanvasElement) {
 
 // A preview keeps its worker and BVH while the user navigates. An export
 // owns a separate job so a resize can never interrupt a high-resolution PNG.
-export function rayRenderer(ultraAtlas?: ImageData) {
+export function rayRenderer(quality?: RaySettings, ultraAtlas?: ImageData) {
   let worker: Worker | undefined, prepare: ReturnType<typeof sceneLoader>
   let current = 0
   function dispose() {
@@ -65,7 +66,7 @@ export function rayRenderer(ultraAtlas?: ImageData) {
       look: scene.look,
       lights: scene.lights !== false,
       preview,
-      ultra: !!ultraAtlas,
+      quality,
     }
     let abort: () => void
     const pixels = await new Promise<Uint8ClampedArray<ArrayBuffer>>((resolve, reject) => {

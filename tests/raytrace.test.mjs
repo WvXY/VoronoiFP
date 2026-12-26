@@ -2,6 +2,8 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { bvh } from '../src/house/raytrace/bvh.ts'
 import { tracer } from '../src/house/raytrace/trace.ts'
+import { raySettings } from '../src/house/raytrace/quality.ts'
+import { samples } from '../src/house/raytrace/samples.ts'
 import { filtered, mipmaps } from '../src/house/raytrace/textures.ts'
 import { mesh } from '../src/house/mesh.ts'
 import { pack } from '../src/house/upload.ts'
@@ -131,9 +133,36 @@ test('orbit and walk rays reproduce raster camera framing and PNG samples cover 
   assert.ok(still.some((v, i) => i % 4 === 3 && v > 0 && v < 255))
 })
 
+test('custom ray counts cover the pixel evenly without changing the live preview', () => {
+  const sun = [-0.52, 0.45, 0.77]
+  const settings = raySettings('standard')
+  assert.deepEqual(settings, { textureSize: 2048, samplesPerPixel: 4, contactShadows: false })
+  for (let n = 1; n <= 64; n++) {
+    const quality = raySettings({ ...settings, samplesPerPixel: n, contactShadows: true })
+    const pattern = samples(sun, false, quality)
+    assert.equal(pattern.length, n)
+    for (const axis of ['dx', 'dy']) {
+      const strata = pattern.map((p) => Math.floor(p[axis] * n)).sort((a, b) => a - b)
+      assert.deepEqual(
+        strata,
+        Array.from({ length: n }, (_, i) => i),
+      )
+    }
+    assert.ok(pattern.every((s) => s.ambient))
+    assert.deepEqual(samples(sun, true, quality), samples(sun, true, settings))
+  }
+  for (const [input, expected] of [
+    [0, 1],
+    [5.6, 6],
+    [999, 64],
+    [NaN, 4],
+  ])
+    assert.equal(raySettings({ ...settings, samplesPerPixel: input }).samplesPerPixel, expected)
+})
+
 test('Ultra resolves sixteenth-pixel edges and adds local shadows outside the sun path', () => {
   const standard = { preview: false }
-  const ultra = { ...standard, ultra: true }
+  const ultra = { ...standard, quality: raySettings('ultra') }
   const edge = mesh()
   const x = 2 / (5 * focal(camera) * 16) // One sixteenth of a pixel right of center at depth 1.
   edge.face(
@@ -148,6 +177,9 @@ test('Ultra resolves sixteenth-pixel edges and adds local shadows outside the su
   )
   assert.equal(middle(edge, standard)[3], 128)
   assert.equal(middle(edge, ultra)[3], Math.round((255 * 9) / 16))
+  const custom = { ...standard, quality: { ...raySettings(), samplesPerPixel: 7 } }
+  assert.equal(middle(edge, custom)[3], Math.round((255 * 4) / 7))
+  assert.equal(middle(edge, { ...custom, preview: true })[3], 255)
 
   const m = mesh()
   wall(m, -0.2, 0xa0a0a0)
@@ -156,6 +188,10 @@ test('Ultra resolves sixteenth-pixel edges and adds local shadows outside the su
   m.block({ center: { x: 0.15, y: -0.1 }, cos: 1, sin: 0, w: 0.2, h: 0.2 }, 0, 3, 0)
   assert.deepEqual(middle(m, standard), normal)
   assert.ok(middle(m, ultra)[0] < clear[0] - 3)
+  const shadowsOff = { ...standard, quality: { ...ultra.quality, contactShadows: false } }
+  assert.deepEqual(middle(m, shadowsOff), clear, 'contact shadows can be disabled with 4K textures')
+  const shadowsOn = { ...standard, quality: { ...ultra.quality, textureSize: 2048 } }
+  assert.deepEqual(middle(m, shadowsOn), middle(m, ultra), 'contact shadows work with 2K textures')
   assert.deepEqual(render(m, ultra), render(m, ultra), 'contact shadows are reproducible')
 })
 
@@ -194,7 +230,7 @@ test('worker cancels a partial preview and renders a replacement without a secon
   send({ id: 1 })
   t.mock.timers.tick(10)
   assert.equal(replies.length, 1)
-  const replacement = { ...view, preview: false, ultra: true, look: 'golden' }
+  const replacement = { ...view, preview: false, quality: raySettings('ultra'), look: 'golden' }
   send({ id: 2, view: replacement })
   t.mock.timers.tick(10)
   const last = replies.at(-1)

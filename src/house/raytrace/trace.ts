@@ -7,6 +7,7 @@ import { smooth } from '../procedural/noise.ts'
 import { diffuser, isGlass } from '../mesh.ts'
 import { add, bvh, dot, normal, unit, type Vec } from './bvh.ts'
 import { samples, type Sample } from './samples.ts'
+import { raySettings, type RaySettings } from './quality.ts'
 import { filtered, mipmaps } from './textures.ts'
 
 export type Geometry = {
@@ -23,7 +24,7 @@ export type View = FrameSize & {
   look: Look
   lights: boolean
   preview: boolean
-  ultra?: boolean
+  quality?: RaySettings
 }
 
 type Color = number[]
@@ -38,14 +39,17 @@ const mix = (a: Color, b: Color, t: number) => [
 export function tracer({ mesh, center, size, floor, materials, field, flatTop }: Geometry) {
   const { cast, attribute, texel, texturePoint, span } = bvh(mesh, materials)
   const finishes = materials && mipmaps(materials)
-  return function frame({ width, height, camera, look, lights, preview, ultra = false }: View) {
-    const floorLevels = ultra && mipmaps(floor)
+  return function frame({ width, height, camera, look, lights, preview, quality }: View) {
+    const settings = raySettings(preview ? 'standard' : quality)
+    const highRes = settings.textureSize === 4096
+    const floorLevels = highRes && mipmaps(floor)
     const env = lighting[look],
       gain = lights ? lampGain(look) : 0
     const sky = rgb(env.sky),
       horizon = rgb(env.horizon),
       ground = rgb(env.ground)
-    const pattern = samples(env.sun, preview, ultra)
+    const pattern = samples(env.sun, preview, settings)
+    const linear = highRes || pattern.length > 4
     const { sinYaw, cosYaw, sinPitch, cosPitch } = viewAxes(camera)
     const forward = { x: sinYaw * cosPitch, y: -cosYaw * cosPitch, z: -sinPitch }
     const right = { x: cosYaw, y: sinYaw, z: 0 }
@@ -73,7 +77,7 @@ export function tracer({ mesh, center, size, floor, materials, field, flatTop }:
       const edge = Math.max(Math.abs(u - 0.5), Math.abs(v - 0.5))
       // Approximate the projected sample area at grazing angles, so distant
       // roof courses and planks don't shimmer or turn into moiré patterns.
-      const footprint = (sampleScale * hit.distance) / (ultra ? Math.sqrt(Math.max(0.04, -dot(n, ray))) : 1)
+      const footprint = (sampleScale * hit.distance) / (highRes ? Math.sqrt(Math.max(0.04, -dot(n, ray))) : 1)
       let color: Color
       if (floorHit) {
         if (floorLevels) {
@@ -89,7 +93,7 @@ export function tracer({ mesh, center, size, floor, materials, field, flatTop }:
       } else color = [attribute(hit, 3), attribute(hit, 4), attribute(hit, 5)]
       if (tile && finishes) {
         const pixels = repeat[tile] ? (footprint * span) / repeat[tile] : 1
-        if (ultra && tile < surface.tree) {
+        if (highRes && tile < surface.tree) {
           const { x, y } = texturePoint(hit)
           const rgb = filtered(finishes, x, y, pixels)
           for (let c = 0; c < 3; c++) color[c] *= rgb[c] / 204
@@ -189,17 +193,17 @@ export function tracer({ mesh, center, size, floor, materials, field, flatTop }:
             const color = shade(eye, ray, sample)
             if (!color) continue
             // Approximate linear-light accumulation for bright, thin details.
-            r += ultra ? color[0] * color[0] : color[0]
-            g += ultra ? color[1] * color[1] : color[1]
-            b += ultra ? color[2] * color[2] : color[2]
+            r += linear ? color[0] * color[0] : color[0]
+            g += linear ? color[1] * color[1] : color[1]
+            b += linear ? color[2] * color[2] : color[2]
             count++
           }
           // Misses leave the shared panorama visible. ImageData uses straight alpha.
           const i = (row * width + col) * 4
           if (!count) continue
-          pixels[i] = 255 * (ultra ? Math.sqrt(r / count) : r / count)
-          pixels[i + 1] = 255 * (ultra ? Math.sqrt(g / count) : g / count)
-          pixels[i + 2] = 255 * (ultra ? Math.sqrt(b / count) : b / count)
+          pixels[i] = 255 * (linear ? Math.sqrt(r / count) : r / count)
+          pixels[i + 1] = 255 * (linear ? Math.sqrt(g / count) : g / count)
+          pixels[i + 2] = 255 * (linear ? Math.sqrt(b / count) : b / count)
           pixels[i + 3] = (255 * count) / pattern.length
         }
     }

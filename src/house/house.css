@@ -480,6 +480,22 @@
   color: var(--toolbar-text);
   cursor: pointer;
 }
+.house-export .ray-quality {
+  display: grid;
+  gap: 14px;
+}
+.house-export .ray-samples {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 6px;
+}
+.house-export .ray-samples strong {
+  font-variant-numeric: tabular-nums;
+}
+.house-export .ray-samples input {
+  grid-column: 1 / -1;
+}
 .house-export progress {
   width: 100%;
   height: 8px;

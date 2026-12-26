@@ -4,6 +4,7 @@ import { environment, ultraEnvironment } from '../environment.ts'
 import { lighting, type FrameSize } from '../lighting.ts'
 import type { Capture, Scene } from '../render.ts'
 import { rayRenderer } from '../raytrace/client.ts'
+import { raySettings, type RayQuality } from '../raytrace/quality.ts'
 
 // Keep the composition in portrait as well as landscape, and cap the largest
 // multisampled frame at the pixel count of a 4K UHD still.
@@ -55,8 +56,6 @@ function backdrop(ctx: CanvasRenderingContext2D, scene: Scene, sky?: HTMLCanvasE
   ctx.restore()
 }
 
-export type RayQuality = 'standard' | 'ultra'
-
 export async function imageFile(
   scene: Scene & { rayQuality?: RayQuality },
   size: FrameSize,
@@ -66,8 +65,9 @@ export async function imageFile(
 ) {
   signal.throwIfAborted()
   const trace = scene.rayTracing && scene.look !== 'blueprint'
-  const ultra = trace && scene.rayQuality === 'ultra' ? await ultraEnvironment(signal) : null
-  const sky = scene.house.site && hasPanorama(scene.look) ? (ultra ?? (await environment()))?.sky : null
+  const settings = raySettings(scene.rayQuality)
+  const highRes = trace && settings.textureSize === 4096 ? await ultraEnvironment(signal) : null
+  const sky = scene.house.site && hasPanorama(scene.look) ? (highRes ?? (await environment()))?.sky : null
   signal.throwIfAborted()
   const canvas = document.createElement('canvas')
   canvas.width = size.width
@@ -76,7 +76,7 @@ export async function imageFile(
   if (!ctx) throw new Error('Could not create the render canvas. Try a smaller resolution.')
   backdrop(ctx, scene, sky)
   if (trace) {
-    const rays = rayRenderer(ultra?.materials)
+    const rays = rayRenderer(settings, highRes?.materials)
     try {
       const image = await rays.draw({ ...scene, moving: false }, size, signal, false, progress)
       signal.throwIfAborted()

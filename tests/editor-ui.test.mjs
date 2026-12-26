@@ -144,6 +144,26 @@ test('the 3D export dialog offers model and image output for the active layer', 
   }
 })
 
+test('ray quality controls show preset and custom settings and lock during a render', async () => {
+  const { RayQualityControls } = await load('house/RayQualityControls')
+  const controls = (value, busy = false) => render(RayQualityControls, { value, busy, change: assert.fail })
+  const standard = controls('standard')
+  assert.match(
+    standard,
+    /Ray tracing quality.*value="standard" selected="".*Texture resolution.*value="2048" selected=""/s,
+  )
+  assert.match(standard, /Samples per pixel.*type="range"[^>]+min="1"[^>]+max="64"[^>]+value="4"/s)
+  assert.doesNotMatch(standard, /checked=""|disabled=""/)
+  const ultra = controls('ultra')
+  assert.match(
+    ultra,
+    /value="ultra" selected="".*value="4096" selected="".*value="16".*checked="".*Soft contact shadows/s,
+  )
+  const custom = controls({ textureSize: 2048, samplesPerPixel: 23, contactShadows: true }, true)
+  assert.match(custom, /value="custom" selected="".*value="2048" selected="".*value="23".*checked=""/s)
+  assert.equal(custom.match(/disabled=""/g).length, 4)
+})
+
 test('exterior shows a footprint recommendation, shape overrides and pitch on raised roofs', async () => {
   const { default: BuildingView } = await load('house/HouseView')
   const plan = rectangle('Narrow', 18, 6, 3)

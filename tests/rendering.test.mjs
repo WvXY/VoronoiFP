@@ -647,7 +647,7 @@ test('Ultra PNG owns a cancellable texture bake and transfers full-detail floor 
   assert.deepEqual(requests, [2, 2])
   assert.deepEqual(uploads, [[4096, 4096, 4096, true]])
   assert.deepEqual(progress, [100])
-  assert.equal(views[0].ultra, true)
+  assert.deepEqual(views[0].quality, { textureSize: 4096, samplesPerPixel: 16, contactShadows: true })
   assert.equal(views[0].preview, false)
   assert.equal(cancelled, 3, 'both export workers released')
   for (const override of [{ rayTracing: false }, { look: 'blueprint' }]) {
@@ -656,6 +656,12 @@ test('Ultra PNG owns a cancellable texture bake and transfers full-detail floor 
     assert.equal(raster.mock.callCount(), 1)
   }
   assert.equal(requests.length, 2, 'no Ultra bake for Blueprint or raster output')
+
+  const custom = { textureSize: 4096, samplesPerPixel: 7, contactShadows: false }
+  await imageFile({ ...scene, rayQuality: custom }, size, null, signal)
+  assert.deepEqual(requests, [2, 2, 2])
+  assert.deepEqual(uploads[1], [4096, 4096, 4096, true])
+  assert.deepEqual(views[1].quality, custom)
 })
 
 test('unsupported adapters, shader failures and cancellation are recoverable without leaking a device', async (t) => {
