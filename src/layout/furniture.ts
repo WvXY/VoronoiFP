@@ -1,14 +1,14 @@
 import { random } from '../solver/seeding.ts'
-import { distance } from '../solver/geometry.ts'
+import { distance, type Point } from '../solver/geometry.ts'
 import { backsToWall, items, type Item } from './catalog.ts'
 import { midpoint, wallThickness, type Space, type Span } from './space.ts'
 import { along, backGap, fits, landing, offset, overlap, routes, type Box } from './walkways.ts'
+import { refineFurniture, workZone, type Candidate, type Pieces, type Placement } from './refineFurniture.ts'
 
 export { items, maxItems, suggested, type Item } from './catalog.ts'
+export type { Placement }
 
-export type Placement = Box & { item: Item }
-type Candidate = Placement & { quality: number }
-type Layout = { pieces: (Placement | null)[]; score: number }
+type Layout = { pieces: Pieces; score: number }
 
 // Catch the last few centimetres of a drag or keyboard nudge. All placement
 // checks run on the snapped footprint, not on the pointer's original position.
@@ -17,41 +17,20 @@ export function snapBack(space: Space, piece: Placement): Placement {
   return gap <= 0.035 ? { ...piece, center: offset(piece, 0, -gap) } : piece
 }
 
-// Prefer room for an occupant, an open cabinet or a pulled-out chair. These
-// zones can share floor space; unlike a footprint they are not hard obstacles.
-const workingDepth: Partial<Record<Item, number>> = {
-  wardrobe: 0.8,
-  fridge: 0.8,
-  shelf: 0.75,
-  counter: 0.85,
-  sink: 0.7,
-  toilet: 0.65,
-  washer: 0.75,
-  bench: 0.55,
-  sofa: 0.45,
-  armchair: 0.45,
-  chair: -0.6,
-}
-function workZone(p: Placement): Box | undefined {
-  const depth = workingDepth[p.item]
-  if (!depth) return
-  const { w, cos, sin } = p
-  return { w, cos, sin, center: offset(p, 0, (Math.sign(depth) * p.h + depth) / 2), h: Math.abs(depth) }
-}
-
 // Generate useful relative positions rather than relying on a grid to happen
 // to put a nightstand by a pillow or a chair in front of the desk.
 function companions(
   item: Item,
-  placed: Placement[],
+  pieces: Pieces,
   gap: number,
   seats: number,
-  offer: (box: Placement, quality: number) => void,
+  offer: (box: Placement, quality: number, group: number) => void,
 ) {
   const { w, h } = items[item]
-  for (const anchor of placed) {
+  for (const [i, anchor] of pieces.entries()) {
+    if (!anchor) continue
     // Quarter turns in the anchor's local frame also work on diagonal walls.
-    function add(x: number, y: number, turn = 0, quality = 3) {
+    const add = (x: number, y: number, turn = 0, quality = 3) => {
       const { cos, sin } = anchor
       const axis =
         turn === 0
@@ -59,7 +38,7 @@ function companions(
           : turn === 2
             ? { cos: -cos, sin: -sin }
             : { cos: -turn * sin, sin: turn * cos }
-      offer({ center: offset(anchor, x, y), w, h, item, ...axis }, quality)
+      offer({ center: offset(anchor, x, y), w, h, item, ...axis }, quality, anchor.group ?? i)
     }
     const front = (anchor.h + h) / 2 + gap
     const end = (anchor.w + h) / 2 + gap
@@ -188,10 +167,11 @@ export function furnish(
     candidates.set(item, result)
     return result
   }
-  function choices(item: Item, placed: Placement[], limit: number) {
+  function choices(item: Item, pieces: Pieces, limit: number) {
+    const placed = pieces.filter((p) => p !== null)
     const relative: Candidate[] = []
-    companions(item, placed, gap, seats, (p, quality) => {
-      if (allowed(p)) relative.push(candidate(p, quality))
+    companions(item, pieces, gap, seats, (p, quality, group) => {
+      if (allowed(p)) relative.push({ ...candidate(p, quality), group })
     })
     const zones = placed.map(workZone)
     const picked: Candidate[] = []
@@ -217,8 +197,7 @@ export function furnish(
   requested.forEach((item, index) => {
     const next: Layout[] = []
     for (const state of beam) {
-      const placed = state.pieces.filter((p): p is Placement => !!p)
-      for (const p of choices(item, placed, 10).slice(0, 5)) {
+      for (const p of choices(item, state.pieces, 10).slice(0, 5)) {
         next.push({ pieces: [...state.pieces, p], score: state.score + (index === 0 ? 30 : 12) + p.quality })
       }
       next.push({ pieces: [...state.pieces, null], score: state.score })
@@ -227,29 +206,50 @@ export function furnish(
   })
   // Prefer a complete set with an aisle. If all shortlisted sets block a
   // route, remove lower-priority pieces instead of drawing through them.
-  function pathsFor(pieces: Layout['pieces']) {
+  function pathsFor(pieces: Pieces) {
     return routes(
       space,
       gates,
-      pieces.filter((p): p is Placement => !!p),
+      pieces.filter((p) => p !== null),
       aisle,
     )
   }
+  function finish(pieces: Pieces, paths: Point[][] | null) {
+    const result = paths
+      ? refineFurniture(pieces, paths, {
+          space,
+          gap,
+          approaches,
+          variant,
+          allowed,
+          pathsFor,
+          insert: (index, trial) => choices(requested[index], trial, 3),
+        })
+      : { pieces, paths }
+    // Group indices and beam scores are not part of a manual or 3D placement.
+    return {
+      pieces: result.pieces.map((p) => {
+        if (!p) return null
+        const { group: _group, quality: _quality, ...placement } = p
+        return placement
+      }),
+      paths: result.paths,
+    }
+  }
   for (const state of beam) {
     const paths = pathsFor(state.pieces)
-    if (paths) return { pieces: state.pieces, paths }
+    if (paths) return finish(state.pieces, paths)
   }
   const original = beam[0].pieces
   let paths = pathsFor([])
-  if (!paths) return { pieces: original, paths: null }
+  if (!paths) return finish(original, null)
   // Repack around the route when a whole group blocks the doors. Keep useful
   // pieces even if an earlier, larger one won't fit anywhere along the aisle.
-  const pieces: Layout['pieces'] = []
+  const pieces: Pieces = []
   for (const item of requested) {
     // A detour can move the anchor: regenerate chair/seat positions against
     // the new table or sofa instead of reusing stale companion coordinates.
-    const placed = pieces.filter((p): p is Placement => !!p)
-    const found = choices(item, placed, 12).find((p) => {
+    const found = choices(item, pieces, 12).find((p) => {
       const next = pathsFor([...pieces, p])
       if (!next) return false
       paths = next
@@ -257,5 +257,5 @@ export function furnish(
     })
     pieces.push(found ?? null)
   }
-  return { pieces, paths }
+  return finish(pieces, paths)
 }

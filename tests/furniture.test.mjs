@@ -10,8 +10,8 @@ import { backGap, fits, offset, overlap, landing, routes } from '../src/experime
 import { assess, defaultBrief } from '../src/experimental/checks.ts'
 import { finishedLayout } from '../src/experimental/search.ts'
 
-function suite(height = 5, rotation = 0) {
-  const p = rectangle('Two rooms', 12, height, 2)
+function suite(height = 5, rotation = 0, width = 6) {
+  const p = rectangle('Two rooms', width * 2, height, 2)
   const rotate = ({ x, y }) => ({
     x: x * Math.cos(rotation) - y * Math.sin(rotation),
     y: x * Math.sin(rotation) + y * Math.cos(rotation),
@@ -19,7 +19,7 @@ function suite(height = 5, rotation = 0) {
   const plan = {
     ...p,
     owner: [0, 1],
-    xy: [3, 9].flatMap((x) => Object.values(rotate({ x, y: height / 2 }))),
+    xy: [width / 2, (3 * width) / 2].flatMap((x) => Object.values(rotate({ x, y: height / 2 }))),
     outline: p.outline.map(rotate),
   }
   const scene = evaluate(plan, defaults),
@@ -86,6 +86,54 @@ test('the bed follows an oblique wall with nightstands at both sides of its head
     assert.ok(Math.abs(delta - (p.h - bed.h) / 2) < 1e-6)
   }
   for (const p of result.pieces) assert.ok(fits(space, p, 0.35))
+})
+
+test('sliding the bed and both nightstands along the wall makes room for a wardrobe', () => {
+  const { space, doors } = suite(2.8, 0, 5)
+  const set = ['bed', 'nightstand', 'nightstand', 'wardrobe']
+  const place = () => furnish(space, set, [doors[0]], 1, 0.35, 0.75)
+  const result = place()
+  assert.deepEqual(place(), result)
+  const { pieces } = result
+  assert.deepEqual(
+    pieces.map((p) => p?.item),
+    set,
+  )
+  const [bed, left, right] = pieces
+  // None of the original five samples on this wall fit all four pieces.
+  assert.ok(bed.center.x < 2.5)
+  for (const [side, stand] of [
+    [-1, left],
+    [1, right],
+  ]) {
+    const expected = offset(bed, side * ((bed.w + stand.w) / 2 + 0.35), (stand.h - bed.h) / 2)
+    assert.ok(Math.hypot(stand.center.x - expected.x, stand.center.y - expected.y) < 1e-7)
+  }
+  for (const [i, p] of pieces.entries()) {
+    assert.ok(Math.abs(backGap(space, p)) < 1e-7)
+    assert.ok(fits(space, p, 0.35))
+    assert.ok(!overlap(landing(space, doors[0], 1), p))
+    assert.ok(!pieces.slice(0, i).some((q) => overlap(p, q, 0.35)))
+  }
+})
+
+test('refinement clears chair pull-outs without losing the through route or moving seats off the table', () => {
+  const { space, doors } = suite(3.5)
+  const set = ['utensils', 'chair', 'chair', 'chair', 'chair']
+  const { pieces, paths } = furnish(space, set, doors, 1, 0.35, 0.75)
+  const [table, ...chairs] = pieces
+  assert.ok(pieces.every(Boolean))
+  for (const chair of chairs) {
+    const zone = { ...chair, h: 0.6, center: offset(chair, 0, -(chair.h + 0.6) / 2) }
+    assert.ok(fits(space, zone))
+    assert.ok(!pieces.some((p) => p !== chair && overlap(zone, p)))
+    const front = offset(chair, 0, chair.h / 2 + 0.35)
+    assert.ok(Math.abs(front.x - table.center.x) <= table.w / 2 + 1e-7)
+    assert.ok(Math.abs(front.y - table.center.y) <= table.h / 2 + 1e-7)
+  }
+  const gates = doors.map((d) => landing(space, d, 1))
+  assert.equal(paths.length, 1)
+  assert.deepEqual(paths, routes(space, gates, pieces, 0.75))
 })
 
 test('rearranging one room changes the placement deterministically and preserves desk-chair orientation', () => {
