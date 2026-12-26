@@ -20,8 +20,9 @@ export function building(
   interior: Interior = defaultInterior,
   cutouts = true,
   backdrop = true,
+  moving = false,
 ) {
-  const model = mesh()
+  const model = mesh(moving)
   const { block, face, slab } = model
   const { walls, center, box, plan, style } = house
   const residential = style.floor === 'wood'
@@ -81,7 +82,7 @@ export function building(
           for (const side of [-1, 1]) {
             block(part(wall, side * (gap / 2 - 0.068), 0, 0.023, 0.085), sill + 0.06, lintel - 0.06, 0x202f34)
           }
-          if (residential && gap > 1.4) {
+          if (!moving && residential && gap > 1.4) {
             // Gathered linen panels leave the center and transom clear.
             block(part(wall, 0, h / 2 + 0.045, gap + 0.19, 0.035), lintel + 0.035, lintel + 0.064, 0x524638)
             for (const side of [-1, 1])
@@ -206,7 +207,7 @@ export function building(
       }
     }
   }
-  if (cutouts) {
+  if (cutouts && !moving) {
     if (furnished && !cut) hangPrints(model, house, interior)
     windowGardens(model, house)
   }

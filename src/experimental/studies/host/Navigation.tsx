@@ -5,6 +5,7 @@ import {
   Boxes,
   ChevronRight,
   LayoutGrid,
+  Route,
   PencilLine,
   RotateCcw,
   SlidersHorizontal,
@@ -22,28 +23,41 @@ import {
 
 type TabsProps = {
   source: string
-  studying: boolean
+  tab: 'layouts' | 'studies' | 'maze'
   busy: boolean
   count: number
   onLayouts: () => void
   onStudies: () => void
+  onMaze: () => void
   onManage: () => void
 }
-export function WorkspaceTabs({ source, studying, busy, count, onLayouts, onStudies, onManage }: TabsProps) {
+export function WorkspaceTabs({
+  source,
+  tab,
+  busy,
+  count,
+  onLayouts,
+  onStudies,
+  onMaze,
+  onManage,
+}: TabsProps) {
   return (
     <nav className="study-tabs" aria-label="Experimental workspace">
-      <button aria-pressed={!studying} onClick={onLayouts}>
+      <button aria-pressed={tab === 'layouts'} onClick={onLayouts}>
         <LayoutGrid />
         Layouts
       </button>
-      <button aria-pressed={studying} disabled={busy} onClick={onStudies}>
+      <button aria-pressed={tab === 'studies'} disabled={busy} onClick={onStudies}>
         <Boxes />
         Studies <span>{count}</span>
+      </button>
+      <button aria-pressed={tab === 'maze'} disabled={busy} onClick={onMaze}>
+        <Route /> Maze
       </button>
       <span className="study-source">{source}</span>
       <button className="study-manage" onClick={onManage} aria-label="Manage studies">
         <SlidersHorizontal />
-        Manage
+        <span className="manage-label">Manage</span>
       </button>
     </nav>
   )

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { Source } from '../house/model.ts'
 import type { Workspace } from '../shared/ui/WorkspaceSwitch.tsx'
 import type { DoorLayout, Plan } from '../solver/optimize.ts'
@@ -7,18 +7,31 @@ import type { Panel } from './Navigation.tsx'
 import type { Menu } from './useProjectCommands.ts'
 
 export function useWorkspace(studio: Studio) {
-  // A tour snapshots the displayed view, not necessarily the saved editor plan.
+  // Only the editor has a shared timeline. Other sources capture a preview.
+  const { plan, scene, pause, setPresentation } = studio
+  const editorSource = useMemo(() => ({ plan, scene }), [plan, scene])
   const capture = useRef<() => Source>(null)
+  const mazeWalk = useRef<() => void>(null)
+  const [openMaze, setOpenMaze] = useState(() => globalThis.location?.hash === '#maze')
   const [tour, setTour] = useState<Source | null>(() =>
-    globalThis.location?.hash === '#3d' ? { plan: studio.plan, scene: studio.scene } : null,
+    globalThis.location?.hash === '#3d' ? editorSource : null,
   )
   const [page, setPage] = useState<Exclude<Workspace, '3d'>>(() => {
     const hash = globalThis.location?.hash
-    return hash === '#experimental' ? 'experimental' : hash === '#doors' ? 'doors' : 'editor'
+    return openMaze || hash === '#experimental' ? 'experimental' : hash === '#doors' ? 'doors' : 'editor'
   })
   const active: Workspace = tour ? '3d' : page
+  const liveTour = active === '3d' && page === 'editor'
+  useLayoutEffect(() => {
+    if (!liveTour) return
+    setPresentation('loop')
+    return () => {
+      pause()
+      setPresentation(null)
+    }
+  }, [liveTour, pause, setPresentation])
   useEffect(() => {
-    if (['#experimental', '#doors', '#3d'].includes(location.hash))
+    if (['#experimental', '#maze', '#doors', '#3d'].includes(location.hash))
       window.history.replaceState(window.history.state, '', location.pathname + location.search)
   }, [])
   const [menu, open] = useState<Menu>(null)
@@ -76,18 +89,22 @@ export function useWorkspace(studio: Studio) {
   })
 
   function edit() {
+    setOpenMaze(false)
     setTour(null)
     setPage('editor')
   }
   function visit(target: Workspace) {
     if (active === target) return
-    studio.pause()
+    // A run already in progress can continue straight into the viewer.
+    if (target !== '3d' || page !== 'editor') studio.pause()
     close()
     if (target === '3d') {
-      setTour(capture.current?.() ?? { plan: studio.plan, scene: studio.scene })
+      if (page === 'experimental' && mazeWalk.current) return mazeWalk.current()
+      setTour(capture.current?.() ?? editorSource)
       return
     }
     select(-1)
+    setOpenMaze(false)
     setTour(null)
     setPage(target)
   }
@@ -104,8 +121,10 @@ export function useWorkspace(studio: Studio) {
   return {
     active,
     page,
-    tour,
+    tour: liveTour ? editorSource : tour,
     capture,
+    mazeWalk,
+    openMaze,
     returnToPlan: () => setTour(null),
     navigation: {
       edit,

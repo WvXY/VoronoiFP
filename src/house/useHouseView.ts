@@ -1,12 +1,12 @@
 import { useMemo, useState, type KeyboardEvent } from 'react'
 import { home, look, zoom, type Camera } from './camera.ts'
-import { buildHouse, clearance, radius, type Section, type Source } from './model.ts'
+import { buildHouse, type Section, type Source } from './model.ts'
 import { withPitch, type Pitch, type RoofChoice } from './roof.ts'
 import { useWalk } from './useWalk.ts'
 
 const movement = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'])
 
-export function useHouseView(source: Source) {
+export function useHouseView(source: Source, moving = false) {
   const [variant, shuffle] = useState(0)
   const [surroundings, landscape] = useState(true)
   const model = useMemo(() => buildHouse(source, variant, true), [source, variant])
@@ -22,7 +22,7 @@ export function useHouseView(source: Source) {
   const [furnished, furnish] = useState(true)
   const [aspect, resize] = useState(1)
   const [orbit, setOrbit] = useState<Camera | null>(null)
-  const walk = useWalk(house, furnished)
+  const walk = useWalk(house, furnished, moving)
   const walking = !!walk.visitor
   const fit = useMemo(() => home(house, section, aspect, roof), [house, section, aspect, roof])
   const camera = walk.visitor ?? orbit ?? fit
@@ -43,7 +43,14 @@ export function useHouseView(source: Source) {
     setOrbit(zoom(camera, factor, limit))
   }
   function onKeyDown(e: KeyboardEvent) {
-    if (e.target instanceof HTMLSelectElement || e.ctrlKey || e.metaKey || e.altKey) return
+    if (
+      e.target instanceof HTMLSelectElement ||
+      e.target instanceof HTMLInputElement ||
+      e.ctrlKey ||
+      e.metaKey ||
+      e.altKey
+    )
+      return
     if (e.code === 'Digit0') reset()
     if (!walking && ['Minus', 'Equal'].includes(e.code)) zoomBy(e.code === 'Minus' ? 1.18 : 0.85)
     if (!movement.has(e.code)) return
@@ -85,9 +92,6 @@ export function useHouseView(source: Source) {
     toggleSurroundings: () => {
       walk.stop()
       if (!walk.visitor) setOrbit(camera)
-      // Don't strand a visitor inside a newly visible tree or bench.
-      else if (!surroundings && model.site && clearance(walk.visitor.point, model.site.blockers) < radius)
-        walk.enter()
       landscape(!surroundings)
     },
     toggleFurniture: () => furnish(!furnished),

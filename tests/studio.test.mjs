@@ -2,7 +2,13 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { moveHistory, record } from '../src/editor/state/history.ts'
 import { createProject, updateWallFinish } from '../src/editor/state/project.ts'
-import { appendBatch, checkpoint, replayTo, seekTarget } from '../src/editor/state/timeline.ts'
+import {
+  appendBatch,
+  checkpoint,
+  playbackTarget,
+  replayTo,
+  seekTarget,
+} from '../src/editor/state/timeline.ts'
 import { rectangle } from '../src/plans.ts'
 import { defaults, evaluate, optimizer, planAt } from '../src/solver/optimize.ts'
 import { straighten } from '../src/solver/straighten.ts'
@@ -31,6 +37,29 @@ test('seeking replays recorded frames and requests only unrecorded targets', () 
   assert.equal(resume.moments, doc.moments)
   assert.deepEqual(resume.plan.owner, [0, 1])
   assert.deepEqual(optimizer(resume.plan, resume.settings, resume.start, resume.moments)(), advance())
+})
+
+test('looping replays existing frames without resuming the solver or wrapping a seek', () => {
+  const options = { ...settings, iterations: 3 }
+  const advance = optimizer(plan, options)
+  const partial = appendBatch(createProject(plan, options), {
+    frames: [advance(), advance()],
+    moments: advance.moments,
+  })
+  assert.equal(playbackTarget(replayTo(partial, 0), null, 12, true), 2)
+  assert.equal(playbackTarget(partial, null, 12, true), 3)
+  assert.equal(playbackTarget(partial, 2, 1, true), null)
+  const end = appendBatch(partial, { frames: [advance()], moments: advance.moments })
+  assert.equal(playbackTarget(end, 3, 1, true), null)
+  assert.equal(playbackTarget(end, null, 1, false), null)
+  let doc = end
+  for (const target of [0, 1, 2, 3, 0, 1]) {
+    const next = playbackTarget(doc, null, 1, true)
+    assert.equal(next, target)
+    doc = replayTo(doc, next)
+    assert.equal(doc.frames, end.frames)
+    assert.equal(doc.moments, end.moments)
+  }
 })
 
 test('a non-finite loss rejects the whole batch without advancing the checkpoint', () => {

@@ -24,7 +24,12 @@
   padding: 0 11px;
   color: var(--toolbar-text);
 }
-.study-tabs button span {
+@media (max-width: 470px) {
+  .study-tabs .study-manage .manage-label {
+    display: none;
+  }
+}
+.study-tabs button span:not(.manage-label) {
   font-size: 11px;
   opacity: 0.85;
 }

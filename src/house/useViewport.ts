@@ -41,6 +41,7 @@ function useScene(props: ViewportProps) {
     props.roof,
     props.look,
     props.lights,
+    props.moving,
   ])
 
   useLayoutEffect(() => {

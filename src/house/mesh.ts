@@ -46,7 +46,21 @@ export function* strips(ring: Point[], cuts: number[] = []) {
   }
 }
 
-export function mesh() {
+type Vertex = [Point, number]
+
+// A strip can taper to a point. Measure twice the area in 3D, since even
+// a full-height wall has zero area in plan. Coordinates are in metres.
+function collapsed([a, az]: Vertex, [b, bz]: Vertex, [c, cz]: Vertex) {
+  const ux = b.x - a.x,
+    uy = b.y - a.y,
+    uz = bz - az
+  const vx = c.x - a.x,
+    vy = c.y - a.y,
+    vz = cz - az
+  return Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) < 1e-12
+}
+
+export function mesh(moving = false) {
   const solid: number[] = [],
     glass: number[] = []
   const lights: Lamp[] = []
@@ -61,7 +75,7 @@ export function mesh() {
     materials: number[] = [],
     uv: number[] = []
   function face(
-    points: [Point, number][],
+    points: Vertex[],
     color: number,
     shade: number,
     opacity = 1,
@@ -100,6 +114,7 @@ export function mesh() {
       )
     }
     for (let i = 2; i < points.length; i++) {
+      if (collapsed(points[0], points[i - 1], points[i])) continue
       // One bit per opposite edge. Hide the fan's internal diagonals and
       // the artificial seams between trapezoids on the textured floor.
       if (buffer === solid) {
@@ -174,7 +189,8 @@ export function mesh() {
     outer = material,
   ) {
     if (high <= low || box.w <= 0 || box.h <= 0) return
-    const r = Math.min(rounding, box.w / 2, box.h / 2)
+    // Keep footprints but omit small bevels while the plan is moving.
+    const r = moving ? 0 : Math.min(rounding, box.w / 2, box.h / 2)
     const corners = [
       [-1, -1],
       [1, -1],

@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useMemo, useState, type ReactNode, type Ref } from 'react'
 import { studies } from './registry.ts'
 import { StudyManager, StudyNavigation, WorkspaceTabs, type FloorPlanLink } from './host/Navigation.tsx'
 import { readHidden, writeHidden } from './host/preferences.ts'
@@ -8,22 +8,33 @@ import { useStudySession } from './host/useStudySession.ts'
 import type { StudyProps, StudyView } from './types.ts'
 import './studies.css'
 
+const Maze = lazy(() => import('../maze/index.ts'))
+
 type Props = Pick<StudyProps, 'brief' | 'settings' | 'room' | 'selectRoom' | 'alternatives' | 'seed'> & {
   view: StudyView
   editLayout: NonNullable<StudyProps['editLayout']>
   busy: boolean
   floorPlan?: FloorPlanLink
+  openMaze?: boolean
+  mazeWalk?: Ref<() => void>
   children: ReactNode
 }
 
-// Keep the layout workspace available even with every study removed.
-export function Studies(props: Props) {
-  return studies.length ? <StudyWorkspace {...props} /> : props.children
-}
-
-function StudyWorkspace({ children, view, busy, editLayout, floorPlan, ...source }: Props) {
+// Maze is independent of the removable study registry and shared study layers.
+export function Studies({
+  children,
+  view,
+  busy,
+  editLayout,
+  floorPlan,
+  openMaze = false,
+  mazeWalk,
+  ...source
+}: Props) {
   const [manage, open] = useState(false)
-  const [studying, enter] = useState(false)
+  const [tab, show] = useState<'layouts' | 'studies' | 'maze'>(openMaze ? 'maze' : 'layouts')
+  const [visited, loadMaze] = useState(openMaze)
+  const studying = tab === 'studies'
   const [id, choose] = useState('')
   const [hidden, setHidden] = useState(() => readHidden())
   const [style, setStyle] = useState(() => readMenu())
@@ -41,7 +52,7 @@ function StudyWorkspace({ children, view, busy, editLayout, floorPlan, ...source
     ...layers,
     editLayout(plan) {
       editLayout(plan)
-      enter(false)
+      show('layouts')
     },
   }
 
@@ -52,7 +63,7 @@ function StudyWorkspace({ children, view, busy, editLayout, floorPlan, ...source
   function configure(next: string[]) {
     const removed = visible.filter((s) => next.includes(s.id))
     if (removed.length) remove(removed)
-    if (studies.every((s) => next.includes(s.id))) enter(false)
+    if (studying && studies.every((s) => next.includes(s.id))) show('layouts')
     setHidden(next)
     saveVisibility(writeHidden(next))
   }
@@ -62,14 +73,18 @@ function StudyWorkspace({ children, view, busy, editLayout, floorPlan, ...source
         count={visible.length}
         source={`${view.plan.name} · ${view.title}`}
         busy={busy}
-        studying={studying && !!active}
-        onLayouts={() => enter(false)}
-        onStudies={() => (active ? enter(true) : open(true))}
+        tab={tab}
+        onLayouts={() => show('layouts')}
+        onStudies={() => (active ? show('studies') : open(true))}
+        onMaze={() => {
+          loadMaze(true)
+          show('maze')
+        }}
         onManage={() => open(true)}
       />
       {active && (
         <main className="studies" hidden={!studying}>
-          <StudyNavigation {...{ visible, active, choose, clear, floorPlan }} edit={() => enter(false)} />
+          <StudyNavigation {...{ visible, active, choose, clear, floorPlan }} edit={() => show('layouts')} />
           {visible.map((entry) => (
             <StudySlot
               key={`${entry.id}:${revision}`}
@@ -80,7 +95,12 @@ function StudyWorkspace({ children, view, busy, editLayout, floorPlan, ...source
           ))}
         </main>
       )}
-      {(!studying || !active) && children}
+      {tab === 'layouts' && children}
+      {visited && (
+        <Suspense fallback={<p role="status">Opening maze…</p>}>
+          <Maze plan={view.plan} visible={tab === 'maze'} suspended={manage} walkRef={mazeWalk} />
+        </Suspense>
+      )}
       {manage && (
         <StudyManager
           studies={ordered}

@@ -44,5 +44,14 @@ async function createEnvironment() {
 let pending: Promise<Awaited<ReturnType<typeof createEnvironment>> | null> | undefined
 export function environment() {
   if (typeof document === 'undefined' || typeof ImageData === 'undefined') return Promise.resolve(null)
-  return (pending ??= createEnvironment().catch(() => null))
+  if (!pending) {
+    pending = createEnvironment()
+      .catch(() => null)
+      .then((result) => {
+        // Keep any usable texture for this draw, but let the next request retry.
+        if (!result?.materials || !result.sky) pending = undefined
+        return result
+      })
+  }
+  return pending
 }

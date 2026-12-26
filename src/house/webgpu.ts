@@ -1,5 +1,5 @@
 import type { Camera } from './camera.ts'
-import { lightSize, type LightField } from './lamps.ts'
+import type { LightField } from './lamps.ts'
 import { frameUniforms, lighting, renderSize, type FrameSize, type Look } from './lighting.ts'
 import { positionFloats, vertexFloats, type Mesh } from './mesh.ts'
 import { pack, stride, uvOffset } from './upload.ts'
@@ -137,11 +137,7 @@ function sceneRenderer(
     size: cameraData.data.byteLength,
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
   })
-  const lightMap = device.createTexture({
-    size: [lightSize, lightSize],
-    format: 'rgba8unorm',
-    usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
-  })
+  let lightMap: GPUTexture
   let ceiling = 0
   const render = GPUTextureUsage.RENDER_ATTACHMENT
   const shadow = device
@@ -183,11 +179,21 @@ function sceneRenderer(
     roofHeight: number,
     field: LightField | null,
   ) {
+    const resizeLight = field && lightMap?.width !== field.resolution
     if (field) {
+      const { resolution } = field
+      if (resizeLight) {
+        lightMap?.destroy()
+        lightMap = device.createTexture({
+          size: [resolution, resolution],
+          format: 'rgba8unorm',
+          usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
+        })
+      }
       ceiling = field.ceiling
-      device.queue.writeTexture({ texture: lightMap }, field.pixels, { bytesPerRow: 4 * lightSize }, [
-        lightSize,
-        lightSize,
+      device.queue.writeTexture({ texture: lightMap }, field.pixels, { bytesPerRow: 4 * resolution }, [
+        resolution,
+        resolution,
       ])
     }
     const upload = pack(mesh, !!finishes)
@@ -204,7 +210,7 @@ function sceneRenderer(
     cameraData.atlas(center, size, roofHeight)
     shadowLook = undefined
     if (!image) return
-    if (!floor || floor.width !== image.width || floor.height !== image.height) {
+    if (resizeLight || !floor || floor.width !== image.width || floor.height !== image.height) {
       floor?.destroy()
       const mipLevelCount = 1 + Math.floor(Math.log2(Math.max(image.width, image.height)))
       floor = atlas(image, mipLevelCount)

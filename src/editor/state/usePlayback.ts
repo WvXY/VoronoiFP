@@ -1,11 +1,12 @@
 import { useCallback, useLayoutEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import type { Batch } from '../../solver/optimize.ts'
 import type { Project } from './project.ts'
-import { appendBatch, checkpoint, replayTo, seekTarget } from './timeline.ts'
+import { appendBatch, checkpoint, playbackTarget, replayTo, seekTarget } from './timeline.ts'
 
 export function usePlayback(doc: Project, setDoc: Dispatch<SetStateAction<Project>>) {
   const [running, play] = useState(false)
   const [speed, setSpeed] = useState(1)
+  const [presentation, setPresentation] = useState<'once' | 'loop' | null>(null)
   const [goal, setGoal] = useState<number | null>(null)
   const [error, setError] = useState('')
   const { settings } = doc
@@ -44,7 +45,6 @@ export function usePlayback(doc: Project, setDoc: Dispatch<SetStateAction<Projec
   }, [doc])
   useLayoutEffect(() => {
     if (!running) return
-    const end = goal ?? settings.iterations
     let snapshot = current.current
     let worker: Worker | undefined,
       timer = 0,
@@ -76,24 +76,28 @@ export function usePlayback(doc: Project, setDoc: Dispatch<SetStateAction<Projec
 
     // Replay recorded frames before asking the solver for one batch at a time.
     function tick(now: number) {
-      if (snapshot.cursor >= end) {
+      // Batch expensive 3D rebuilds, not camera motion or solver iterations.
+      if (presentation && now - last < 80) {
+        timer = requestAnimationFrame(tick)
+        return
+      }
+      remaining = Math.min(presentation ? 32 : 16, remaining + (now - last) * speed * 0.03)
+      last = now
+      const target = playbackTarget(snapshot, goal, remaining, presentation === 'loop')
+      if (target === null) {
         pause()
         return
       }
-      remaining = Math.min(16, remaining + (now - last) * speed * 0.03)
-      last = now
-      const size = Math.min(end - snapshot.cursor, goal !== null ? 20 : Math.floor(remaining))
-      if (!busy && size > 0) {
-        if (snapshot.cursor + 1 < snapshot.frames.length) {
-          const next = replayTo(snapshot, snapshot.cursor + size)
-          remaining -= next.cursor - snapshot.cursor
-          snapshot = next
+      if (!busy && target !== snapshot.cursor) {
+        const steps = target - snapshot.cursor
+        remaining = steps < 0 ? 0 : remaining - steps
+        if (target < snapshot.frames.length) {
+          snapshot = replayTo(snapshot, target)
           setDoc(snapshot)
         } else {
           worker ??= startWorker()
-          remaining -= size
           busy = true
-          worker.postMessage({ steps: size })
+          worker.postMessage({ steps })
         }
       }
       timer = requestAnimationFrame(tick)
@@ -106,7 +110,19 @@ export function usePlayback(doc: Project, setDoc: Dispatch<SetStateAction<Projec
         worker.terminate()
       }
     }
-  }, [running, speed, settings, goal, pause, setDoc])
+  }, [running, speed, settings, goal, pause, setDoc, presentation])
 
-  return { pause, start, toggle, running, seek, speed, setSpeed, error, clearError: () => setError('') }
+  return {
+    pause,
+    start,
+    toggle,
+    running,
+    seek,
+    speed,
+    setSpeed,
+    presentation,
+    setPresentation,
+    error,
+    clearError: () => setError(''),
+  }
 }

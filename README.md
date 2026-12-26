@@ -35,7 +35,7 @@ These are schematic layouts, not construction or code-compliance drawings. See [
 ## Contents
 
 - **Use the app:** [New boundary](#start-from-a-new-boundary) · [Working with plans](#working-with-plans) · [Save and export](#save-and-export) · [Doors](#optimize-doors-with-flowportals) · [3D](#explore-in-3d) · [Keyboard shortcuts](#keyboard-shortcuts) · [Appearance](#appearance)
-- **Go further:** [Experiments in Floor plan](#try-experiments-in-floor-plan) · [Experimental workspace](#experimental-workspace-not-part-of-the-2024-paper) · [Interactive paper guide](#interactive-paper-guide) · [Solver and limitations](#solver-and-limitations)
+- **Go further:** [Experiments in Floor plan](#try-experiments-in-floor-plan) · [Experimental workspace](#experimental-workspace-not-part-of-the-2024-paper) · [Living Maze](#living-maze) · [Interactive paper guide](#interactive-paper-guide) · [Solver and limitations](#solver-and-limitations)
 - **Develop:** [Run and test](#run-and-test) · [Project structure](#project-structure) · [Cloudflare Pages](#cloudflare-pages) · [Reference](#reference) · [Contributing](#contributing) · [License](#license)
 
 ## Start from a new boundary
@@ -114,6 +114,7 @@ Select the **3D** tab after **Floor plan** or **Doors** to explore the displayed
 - **Orbit:** Drag to rotate, Shift-drag to pan, and scroll or pinch to zoom. Switch to **Walls** to lift the roof or **Cutaway** to lower the walls. In either view, toggle furniture, shuffle its placement or restore the original arrangement. The automatic fit groups seats around tables, aligns appliances and favors space for opening cabinets, pulling out chairs and walking between doors.
 - **Furniture style:** With furniture visible in **Walls**, **Cutaway** or **Walk**, choose **Nordic**, **Mid-century**, **Loft** or **Japandi**. These change silhouettes, materials, rug patterns and framed artwork without moving pieces or changing their collision footprints. Full walls show prints on clear stretches away from glazing, doorways and tall cabinets. Tabletop accents follow their furniture; window boxes on residential facades follow the surroundings toggle.
 - **Walk:** Move with WASD or the on-screen arrows. Drag or use the keyboard arrows to look around. Walls, windows and visible furniture block movement. Use the map or room menu to jump to a clear spot, even in an unconnected room.
+- **Walk through an optimization:** Open **Floor plan → 3D → Walk** and press **Optimize** (or **Replay** at the end). If the optimizer is already running, it continues when you enter 3D. Try **0.25×** to watch partitions move, doorways appear and furniture refit. Use **Space** with the view focused to pause or resume. Rewind to see the biggest changes near the start, or drag the iteration slider. Loop is on by default in 3D; switch it off to stop at the last iteration. The camera stays in place unless something moves into it, in which case it shifts to a clear spot. Pause for full detail. The same controls work in Orbit, especially **Cutaway**. Exporting or leaving 3D pauses the shared Floor plan timeline at the displayed iteration. Doors and Experimental previews remain snapshots.
 - **Export & render → 3D model:** Download the current layer as a GLB (glTF 2.0) file in metres, with furniture as shown, glazing and embedded procedural finishes. Choose **Exterior** to keep the roof or **Cutaway** to expose the rooms. With surroundings visible you can include a bounded lot and landscaping. With the bulb on, the file includes emissive fixtures and standard `KHR_lights_punctual` point lights. The sky and sun stay in the viewer.
 - **Export & render → Render image:** Choose a style and pixel dimensions, then **Render PNG**. The still keeps the current orbit or walk camera, aspect ratio and surroundings, without the controls or FPS badge. The largest option is capped at the pixel count of a 4K UHD frame. Both exports are created locally.
 - **Fullscreen:** Use the expand button next to **Export & render** to fill the screen (or the browser window where fullscreen is unavailable). The controls float over the scene. Use the same button or **Esc** to exit without changing the camera.
@@ -134,6 +135,7 @@ This is a single-storey schematic model. It uses the footprint and displayed par
 | Floor plan, Experimental | `Ctrl`/`⌘` + `Z`, add `Shift` to redo | Undo or redo                                |
 | Doors                    | `Ctrl`/`⌘` + `Enter`                  | Optimize doors                              |
 | Doors                    | `Space`, `←` / `→`                    | Play or pause, step through trials          |
+| 3D from Floor plan       | `Space`                               | Play or pause with the view focused         |
 | 3D                       | `W` `A` `S` `D`                       | Move in Walk                                |
 | 3D                       | Arrow keys                            | Turn the camera                             |
 | 3D                       | `+` / `−`, `0`                        | Zoom in Orbit, reset the view               |
@@ -165,6 +167,16 @@ Changing a position or weight solver starts a fresh timeline from the **visible*
 [Experimental roadmap and demo](ROADMAP.md) · [Edit or remove studies](src/experimental/studies/README.md)
 
 Select **Experimental** in the header. This pauses playback and opens a working copy of the displayed frame. **Floor plan** discards the temporary workspace. **Apply layout** transfers the selected sites, ownership, room targets, locks and connections as one undoable edit, using the editor’s own settings. Manual furniture, study layers and search settings are not saved with the project.
+
+### Living Maze
+
+Choose **Experimental → Maze** (or open the app with `#maze`). Try **First person → Night with flashlight → Every 8s → Play**. The teal arrow is you, purple arrows are stairs, and the orange flag is the exit on the top floor. The maze is a temporary game, not an edit to the floor plan.
+
+- **Generate:** Choose **Voronoi** or **Grid**, a boundary, a target of 16–120 cells per floor, one to four floors and a seed. **Plan** uses the current Layouts outline, including concave shapes. Draw or import your own in **New plan** first. The actual count can vary at the boundary. If the outline is too narrow, change the density or shape. Use the dice for a different seed. On small screens open the sliders button for settings.
+- **Play:** Tap an adjacent teal cell on the map or use the arrow keys. In **First person**, move with WASD, drag or use left/right arrows to turn, or hold the on-screen controls. The main **3D** button also enters first person while Maze is selected. Use **E** or **Use stairs** on a landing. Previewing another floor on the map does not move you. **Space** pauses or resumes with the board focused. Restart restores the starting walls. The finish shows elapsed time, moves, distance, cells visited, shifts and the original shortest route in moves.
+- **Explore:** **Fog of war** shows visited cells and their open neighbors. The eye on the map shows current sight lines. **Solution** reveals the route from your position, including the route on each floor, and gives turn hints in first person. Fog and Solution are mutually exclusive.
+- **Living walls:** Choose **Shift walls** or an interval of 4, 8, 15 or 30 seconds of play. A shift exchanges two passages on your floor without cutting off the exit. It leaves your cell and standing space alone. If no safe exchange exists, move to a different cell. **Manual** stops automatic shifts.
+- **Optimize difficulty:** Choose Easy, Balanced or Hard. A worker compares the starting layout with up to 12 other passage layouts on the same cells, targeting 0, 50 or 100 respectively. The score combines route length, decisions, dead ends and sampled sight distance. It is a game heuristic, not a prediction of human performance. The result starts a fresh run. The seed controls the initial cell pattern and carving; the separate passage seed identifies a selected carving on that pattern.
 
 ### Edit a draft
 

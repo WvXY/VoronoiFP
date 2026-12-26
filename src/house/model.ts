@@ -153,14 +153,16 @@ export function buildHouse(source: Source, variant = 0, surroundings = false) {
 
 // Choose an actual free patch, not a polygon centroid (which can be in a
 // cupboard, a hole, or even a different room). Face into the longest clear view.
-export function viewpoint(house: House, id: number, furnished: boolean) {
+export function viewpoint(house: House, id: number, furnished: boolean, quick = false) {
   const space = house.rooms[id]
   const obstacles = furnished ? house.obstacles : house.barriers
   const { x, y, width, height } = space.box
   const points = space.starts.slice()
-  for (let j = 1; j < 12; j++)
-    for (let i = 1; i < 12; i++) {
-      const p = { x: x + (i * width) / 12, y: y + (j * height) / 12 }
+  // During playback only find a safe landing; aim on demand when jumping.
+  const divisions = quick ? 4 : 12
+  for (let j = 1; j < divisions; j++)
+    for (let i = 1; i < divisions; i++) {
+      const p = { x: x + (i * width) / divisions, y: y + (j * height) / divisions }
       if (space.within(p)) points.push(p)
     }
   let point: Point | undefined,
@@ -173,6 +175,7 @@ export function viewpoint(house: House, id: number, furnished: boolean) {
     }
   }
   if (!point) return null
+  if (quick) return { point, yaw: 0 }
   let yaw = 0,
     score = 0
   for (let i = 0; i < 24; i++) {
@@ -189,21 +192,49 @@ export function viewpoint(house: House, id: number, furnished: boolean) {
   return { point, yaw }
 }
 
-// Substep even on a slow frame and slide along walls instead of tunnelling.
-export function walk(house: House, start: Point, dx: number, dy: number, furnished: boolean) {
+function canStand(house: House, p: Point, furnished: boolean) {
   const { box, site } = house
   // Keep the same range when the site is hidden mid-walk.
   const margin = 9
-  function clear(p: Point) {
-    return (
-      p.x > box.x - margin &&
-      p.x < box.x + box.width + margin &&
-      p.y > box.y - margin &&
-      p.y < box.y + box.height + margin &&
-      (!site || clearance(p, site.blockers) >= radius) &&
-      clearance(p, furnished ? house.obstacles : house.barriers) >= radius
-    )
+  return (
+    p.x > box.x - margin &&
+    p.x < box.x + box.width + margin &&
+    p.y > box.y - margin &&
+    p.y < box.y + box.height + margin &&
+    (!site || clearance(p, site.blockers) >= radius) &&
+    clearance(p, furnished ? house.obstacles : house.barriers) >= radius
+  )
+}
+
+// A moving partition or newly fitted piece can cover a stationary visitor.
+// Stay in world coordinates, preferring a small push on the same side of the facade.
+export function recoverPosition(
+  house: House,
+  point: Point,
+  furnished: boolean,
+  starts: ReturnType<typeof viewpoint>[],
+) {
+  if (canStand(house, point, furnished)) return point
+  const indoors = inside(point, house.plan.outline)
+  for (let step = 1; step <= 32; step++) {
+    const d = step * 0.05
+    for (let i = 0; i < 24; i++) {
+      const angle = (i * Math.PI) / 12
+      const p = { x: point.x + d * Math.cos(angle), y: point.y + d * Math.sin(angle) }
+      if (canStand(house, p, furnished) && inside(p, house.plan.outline) === indoors) return p
+    }
   }
+  let nearest: Point | undefined
+  for (const at of starts) {
+    if (!at || !canStand(house, at.point, furnished)) continue
+    if (!nearest || distance(at.point, point) < distance(nearest, point)) nearest = at.point
+  }
+  return nearest
+}
+
+// Substep even on a slow frame and slide along walls instead of tunnelling.
+export function walk(house: House, start: Point, dx: number, dy: number, furnished: boolean) {
+  const clear = (p: Point) => canStand(house, p, furnished)
   const steps = Math.ceil(Math.hypot(dx, dy) / (radius / 2))
   let p = start
   for (let i = 0; i < steps; i++) {

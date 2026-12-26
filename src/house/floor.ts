@@ -27,13 +27,14 @@ export function floorTexture(
   furnished: boolean,
   interior: Interior = defaultInterior,
   materials: HTMLCanvasElement | null = null,
+  moving = false,
 ) {
   const { rug, stripe } = interiors[interior]
   const { plan, scene, box, center, pieces, style } = house
   const wood = style.floor === 'wood'
   const size = Math.max(box.width, box.height) + (house.site ? 24 : 8)
   const image = document.createElement('canvas')
-  const pixels = (image.width = image.height = 2048)
+  const pixels = (image.width = image.height = moving ? 512 : 2048)
   const c = image.getContext('2d')!
   const scale = pixels / size
   c.fillStyle = house.site ? '#91a56b' : '#e3e8e4'
@@ -178,7 +179,7 @@ export function floorTexture(
     c.save()
     local(b)
     c.fillStyle = wall ? '#44302466' : '#44302430'
-    c.shadowBlur = scale * (wall ? 0.23 : 0.13)
+    c.shadowBlur = moving ? 0 : scale * (wall ? 0.23 : 0.13)
     c.shadowColor = '#3424178c'
     c.shadowOffsetX = scale * (wall ? 0.11 : 0.055)
     c.shadowOffsetY = scale * (wall ? 0.14 : 0.065)

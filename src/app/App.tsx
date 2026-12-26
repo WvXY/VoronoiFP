@@ -77,6 +77,8 @@ export function App() {
             ) : (
               <Experimental
                 {...{ plan, scene, capture }}
+                mazeWalk={workspace.mazeWalk}
+                openMaze={workspace.openMaze}
                 settings={studio.doc.settings}
                 floorPlan={{
                   options: studio.doc.settings.experiments,
@@ -91,7 +93,28 @@ export function App() {
       )}
       {tour && (
         <LazyPanel name="3D" close={workspace.returnToPlan}>
-          <BuildingView source={tour} back={workspace.returnToPlan} />
+          <BuildingView
+            source={tour}
+            back={workspace.returnToPlan}
+            playback={
+              page === 'editor'
+                ? {
+                    cursor: studio.doc.cursor,
+                    end: studio.doc.settings.iterations,
+                    running: studio.running,
+                    toggle: studio.toggle,
+                    pause: studio.pause,
+                    seek: studio.seek,
+                    speed: studio.speed,
+                    setSpeed: studio.setSpeed,
+                    loop: studio.presentation === 'loop',
+                    toggleLoop: () =>
+                      studio.setPresentation(studio.presentation === 'loop' ? 'once' : 'loop'),
+                    error: studio.error,
+                  }
+                : undefined
+            }
+          />
         </LazyPanel>
       )}
       <Learn pause={studio.pause} {...navigation} />

@@ -37,6 +37,7 @@ export type Scene = {
   camera: Camera
   look: Look
   lights?: boolean
+  moving?: boolean
 }
 
 export type Capture = (scene: Scene, output: CanvasRenderingContext2D) => void
@@ -75,18 +76,20 @@ export function sceneRenderer(driver: Driver, materials: HTMLCanvasElement | nul
   let size = 0
   return {
     draw(scene: Scene, target?: FrameSize) {
-      const { house, section, furnished, interior, roof, camera, look } = scene
+      const { house, section, furnished, interior, roof, camera, look, moving } = scene
       if (
         !previous ||
         previous.house !== house ||
+        previous.moving !== moving ||
         previous.section !== section ||
         previous.furnished !== furnished ||
         previous.roof !== roof ||
         previous.interior !== interior
       ) {
-        const mesh = building(house, section, furnished, roof, interior, !!materials)
+        const mesh = building(house, section, furnished, roof, interior, !!materials, true, moving)
         const repaint =
           !previous ||
+          previous.moving !== moving ||
           // A pitch change replaces only the roof profile. Keep the floor
           // atlas, which depends on walls, surroundings and furnishings.
           previous.house.walls !== house.walls ||
@@ -95,10 +98,11 @@ export function sceneRenderer(driver: Driver, materials: HTMLCanvasElement | nul
           previous.interior !== interior ||
           covered(previous.section) !== covered(section)
         const atlas = repaint
-          ? floorTexture(house, section === 'Walk' ? 'Roof' : section, furnished, interior, materials)
+          ? floorTexture(house, section === 'Walk' ? 'Roof' : section, furnished, interior, materials, moving)
           : null
         if (atlas) size = atlas.size
-        const field = repaint ? bakeLights(mesh.lights, house, size) : null
+        // Sample the same lamps and wall occlusion on a coarser grid in motion.
+        const field = repaint ? bakeLights(mesh.lights, house, size, moving ? 64 : undefined) : null
         driver.load(
           mesh,
           atlas?.image ?? null,

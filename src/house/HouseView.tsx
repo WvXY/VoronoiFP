@@ -31,6 +31,7 @@ import { useFullscreen } from './useFullscreen.ts'
 import { useHouseView } from './useHouseView.ts'
 import { Viewport } from './Viewport.tsx'
 import { WalkControls } from './Walk.tsx'
+import { OptimizationPlayback, type Playback } from './OptimizationPlayback.tsx'
 
 const sections = [
   ['Roof', Roof],
@@ -60,20 +61,31 @@ export function FurnitureStyle({ value, change }: { value: Interior; change: (na
   )
 }
 
-export default function BuildingView({ source, back }: { source: Source; back: () => void }) {
+export default function BuildingView({
+  source,
+  back,
+  playback,
+}: {
+  source: Source
+  back: () => void
+  playback?: Playback
+}) {
   const workspace = useRef<HTMLElement>(null)
   const { fullscreen, toggleFullscreen } = useFullscreen(workspace)
   const fullscreenLabel = fullscreen ? 'Exit fullscreen' : 'Enter fullscreen'
-  useLayoutEffect(() => {
-    workspace.current?.querySelector<HTMLCanvasElement>('canvas.house-canvas')?.focus()
-  }, [])
+  function focusView() {
+    workspace.current?.querySelector<HTMLCanvasElement>('canvas.house-canvas')?.focus({ preventScroll: true })
+  }
+  useLayoutEffect(focusView, [])
   const capture = useRef<Capture | null>(null)
   const [exporting, setExporting] = useState(false)
   const [look, chooseLook] = useState<Look>('daylight')
   const [lights, switchLights] = useState(true)
   const [interior, chooseInterior] = useState<Interior>(defaultInterior)
   const { sky, horizon, ground } = lighting[look]
-  const view = useHouseView(source)
+  const [scrubbing, setScrubbing] = useState(false)
+  const moving = !exporting && (!!playback?.running || scrubbing)
+  const view = useHouseView(source, moving)
   const { house, section, roof, furnished, walk, walking } = view
   const { camera } = view.cameraProps
   const scene: Scene = {
@@ -85,6 +97,7 @@ export default function BuildingView({ source, back }: { source: Source; back: (
     camera,
     look,
     lights,
+    moving,
   }
   const panorama = view.surroundings && hasPanorama(look)
   const furnitureChoice = furnished && house.pieces.length > 0 && (
@@ -92,7 +105,7 @@ export default function BuildingView({ source, back }: { source: Source; back: (
       value={interior}
       change={(next) => {
         chooseInterior(next)
-        if (walking) workspace.current?.querySelector<HTMLCanvasElement>('canvas.house-canvas')?.focus()
+        if (walking) focusView()
       }}
     />
   )
@@ -105,7 +118,10 @@ export default function BuildingView({ source, back }: { source: Source; back: (
       data-fullscreen={fullscreen || undefined}
       onKeyDown={(e) => {
         if (exporting) return
-        if (e.key === 'Escape') {
+        if (playback && e.code === 'Space' && e.target instanceof HTMLCanvasElement) {
+          e.preventDefault()
+          if (!e.repeat) playback.toggle()
+        } else if (e.key === 'Escape') {
           if (e.repeat) return
           if (fullscreen) toggleFullscreen()
           else if (walking) walk.exit()
@@ -137,7 +153,10 @@ export default function BuildingView({ source, back }: { source: Source; back: (
             aria-pressed={walking}
             disabled={!walk.start}
             title={walk.start ? 'Explore at eye level' : 'No clear space to stand'}
-            onClick={view.startWalk}
+            onClick={() => {
+              view.startWalk()
+              focusView()
+            }}
           >
             <Footprints />
             Walk
@@ -154,8 +173,7 @@ export default function BuildingView({ source, back }: { source: Source; back: (
               value={look}
               onChange={(e) => {
                 chooseLook(e.target.value as Look)
-                if (walking)
-                  workspace.current?.querySelector<HTMLCanvasElement>('canvas.house-canvas')?.focus()
+                if (walking) focusView()
               }}
             >
               {looks.map((key) => (
@@ -201,6 +219,7 @@ export default function BuildingView({ source, back }: { source: Source; back: (
             title="Export 3D model or render image"
             onClick={() => {
               walk.stop()
+              playback?.pause()
               setExporting(true)
             }}
           >
@@ -306,10 +325,12 @@ export default function BuildingView({ source, back }: { source: Source; back: (
             )}
           </div>
         )}
+        {playback && <OptimizationPlayback playback={playback} focusView={focusView} scrub={setScrubbing} />}
         <p id="house-hint" className="floating">
           {walking ? (
             <>
-              <span>WASD to move · Arrow keys or drag to look · </span>Choose a room on the map to jump
+              <span>WASD to move · Arrows or drag to look · </span>
+              {playback ? 'Space to play or pause' : 'Choose a room on the map to jump'}
             </>
           ) : (
             <>

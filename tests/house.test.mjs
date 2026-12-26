@@ -7,7 +7,15 @@ import { surface } from '../src/house/materials.ts'
 import { gallery } from '../src/house/decor.ts'
 import { fits, offset, overlap } from '../src/layout/walkways.ts'
 import { drive, eye, home, look, pan, zoom } from '../src/house/camera.ts'
-import { buildHouse, ceiling, clearance, radius, viewpoint, walk } from '../src/house/model.ts'
+import {
+  buildHouse,
+  ceiling,
+  clearance,
+  radius,
+  recoverPosition,
+  viewpoint,
+  walk,
+} from '../src/house/model.ts'
 import { rasterize } from '../src/house/software.ts'
 import { example, preset, rectangle } from '../src/plans.ts'
 import { area, distance, inside } from '../src/solver/geometry.ts'
@@ -34,6 +42,38 @@ test('a walker can cross a requested doorway, but not a solid wall, window or un
   assert.ok(walk(pair([]), start, 5, 0, false).x < 4 - radius)
   assert.ok(walk(house, { x: 2, y: 1 }, 0, 1.5, true).y < 1.75)
   near(walk(house, { x: 2, y: 1 }, 0, 1.5, false).y, 2.5)
+})
+
+test('a changing layout leaves a clear visitor alone and pushes one out of a moving wall', () => {
+  const open = pair()
+  const closed = pair([])
+  const inDoor = { x: 4, y: 2 }
+  assert.equal(recoverPosition(open, inDoor, false, []), inDoor)
+  const safe = recoverPosition(closed, inDoor, false, [])
+  assert.ok(distance(safe, inDoor) <= 0.31)
+  assert.ok(clearance(safe, closed.barriers) >= radius)
+  assert.equal(recoverPosition(closed, safe, false, []), safe)
+  const covered = { ...closed, obstacles: [{ center: inDoor, cos: 1, sin: 0, w: 4, h: 4 }] }
+  const near = { point: { x: 1.5, y: 2 } },
+    far = { point: { x: 7, y: 2 } }
+  assert.equal(recoverPosition(covered, inDoor, true, [null, far, near]), near.point)
+  assert.equal(recoverPosition(covered, inDoor, true, []), undefined)
+})
+
+test('walking a recorded optimization forward and backward stays clear of moving furniture and walls', () => {
+  const { plan: base, frames } = example()
+  let point
+  for (const index of [0, 4, 10, 24, 44, 64, 10, 0]) {
+    const plan = planAt(base, frames[index])
+    const house = buildHouse({ plan, scene: evaluate(plan, defaults) }, 0, true)
+    const starts = house.rooms.map((_, id) => viewpoint(house, id, true, true))
+    point ??= starts.find(Boolean).point
+    point = recoverPosition(house, point, true, starts)
+    assert.ok(point && clearance(point, house.obstacles) >= radius)
+    assert.ok(clearance(point, house.site.blockers) >= radius)
+    point = walk(house, point, 0.15, 0.25, true)
+    assert.ok(clearance(point, house.obstacles) >= radius)
+  }
 })
 
 test('use the selected preview furniture and door criteria without changing its input', () => {

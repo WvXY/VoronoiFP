@@ -1,6 +1,6 @@
 import type { Point } from '../solver/geometry.ts'
 import type { Camera } from './camera.ts'
-import { lightSize, type LightField } from './lamps.ts'
+import type { LightField } from './lamps.ts'
 import { frameUniforms, lighting, renderSize, type FrameSize, type Look } from './lighting.ts'
 import { positionFloats, tintFloats, vertexFloats, type Mesh } from './mesh.ts'
 import { pack, stride, uvOffset } from './upload.ts'
@@ -251,8 +251,8 @@ export function webgl(canvas: HTMLCanvasElement, materials: HTMLCanvasElement | 
           gl.TEXTURE_2D,
           0,
           gl.RGBA,
-          lightSize,
-          lightSize,
+          field.resolution,
+          field.resolution,
           0,
           gl.RGBA,
           gl.UNSIGNED_BYTE,

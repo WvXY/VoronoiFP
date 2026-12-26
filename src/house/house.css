@@ -235,6 +235,116 @@
   flex-wrap: wrap;
   justify-content: center;
 }
+.house-playback {
+  position: absolute;
+  inset-inline: 0;
+  margin-inline: auto;
+  bottom: var(--bottom);
+  width: min(460px, 100% - 2 * var(--inset));
+  padding: 7px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-variant-numeric: tabular-nums;
+}
+.house-tools ~ .house-playback {
+  bottom: calc(var(--bottom) + 58px);
+}
+.house-playback button {
+  padding: 0;
+  width: 35px;
+  flex: none;
+  color: inherit;
+}
+.house-playback button.dock-primary {
+  width: 104px;
+  color: #281408;
+}
+.house-playback button:not(.dock-primary):hover {
+  background: #ffffff24;
+}
+.house-playback button[aria-pressed='true'] {
+  color: #ff975e;
+  background: #ff814921;
+}
+.house-playback select {
+  height: 34px;
+  color-scheme: dark;
+  color: inherit;
+  background: #393e47;
+  border-radius: 8px;
+  padding-inline: 6px;
+  border: none;
+  font-size: 12px;
+  cursor: pointer;
+}
+.house-playback [role='alert'] {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  padding: 8px 12px;
+  font-size: 12px;
+  border-radius: 10px;
+  background: #762f22;
+}
+.house-progress {
+  flex: 1;
+  min-width: 0;
+  padding-inline: 6px;
+  --accent: #ff8953;
+  --track-bg: #626874;
+}
+.house-progress > span {
+  display: flex;
+  justify-content: space-between;
+  color: var(--dock-muted);
+  font-size: 11px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+.house-progress b {
+  color: white;
+}
+.house-progress input[type='range'] {
+  margin: 2px 0 0;
+}
+@container (max-width: 820px) {
+  .house-stage:has(.house-playback) .house-pad,
+  .house-stage:has(.house-playback) > .interior-choice {
+    bottom: calc(var(--bottom) + 62px);
+  }
+  .house-stage:has(.house-playback) .house-zoom {
+    bottom: calc(var(--bottom) + 119px);
+  }
+}
+@container (max-width: 510px) {
+  .house-tools ~ .house-playback {
+    bottom: calc(var(--bottom) + 100px);
+  }
+  .house-playback {
+    gap: 2px;
+    padding: 5px;
+  }
+  .house-playback button.dock-primary {
+    width: 90px;
+    font-size: 12px;
+  }
+  .house-progress > span > span:first-child {
+    display: none;
+  }
+  .house-stage:has(.house-playback) .house-zoom {
+    bottom: calc(var(--bottom) + 159px);
+  }
+}
+@container (max-width: 360px) {
+  .house-playback button.dock-primary {
+    width: 36px;
+  }
+  .house-playback button.dock-primary span {
+    display: none;
+  }
+}
 .house-tools button[aria-pressed='true'] {
   color: var(--active-text);
   background: var(--active-soft);

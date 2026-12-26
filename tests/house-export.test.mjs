@@ -88,6 +88,15 @@ test('GLB is self-contained, Y-up in metres, with independent UVs, floor, cutout
   assert.equal(glass.attributes.TEXCOORD_0, undefined)
 })
 
+test('GLB keeps only the eight real triangles of a triangular slab', async () => {
+  const m = mesh()
+  m.slab([origin, { x: 14, y: 12 }, { x: 12, y: 15 }], 0, 1, 0xffffff)
+  const file = await glb(m, 'Slab', origin, 8, assert.fail, new AbortController().signal)
+  const { doc } = parse(await file.arrayBuffer())
+  const { POSITION } = doc.meshes[0].primitives[0].attributes
+  assert.equal(doc.accessors[POSITION].count, 8 * 3)
+})
+
 test('model export honors the layer, roof and furniture without the camera horizon or changes to the site', () => {
   const plan = rectangle('Studio', 12, 8, 3)
   const house = buildHouse({ plan, scene: evaluate(plan, defaults) }, 0, true)

@@ -55,21 +55,21 @@ export function ceilingLights(model: Mesh, house: House, covered: boolean) {
 // bounded by each light's footprint and is independent of camera motion.
 export const lightSize = 512
 export type LightField = ReturnType<typeof bakeLights>
-export function bakeLights(lamps: Lamp[], house: House, size: number) {
+export function bakeLights(lamps: Lamp[], house: House, size: number, resolution = lightSize) {
   const {
     center,
     barriers,
     style: { ceiling },
   } = house
-  const pixels = new Uint8Array(lightSize * lightSize * 4)
-  const scale = lightSize / size
+  const pixels = new Uint8Array(resolution * resolution * 4)
+  const scale = resolution / size
   for (const { at, z, range, power } of lamps) {
-    const cx = (at.x - center.x) * scale + lightSize / 2 - 0.5
-    const cy = (at.y - center.y) * scale + lightSize / 2 - 0.5
+    const cx = (at.x - center.x) * scale + resolution / 2 - 0.5
+    const cy = (at.y - center.y) * scale + resolution / 2 - 0.5
     const left = Math.max(0, Math.ceil(cx - range * scale)),
-      right = Math.min(lightSize - 1, cx + range * scale)
+      right = Math.min(resolution - 1, cx + range * scale)
     const top = Math.max(0, Math.ceil(cy - range * scale)),
-      bottom = Math.min(lightSize - 1, cy + range * scale)
+      bottom = Math.min(resolution - 1, cy + range * scale)
     const dz2 = [0, 1, 2, 3].map((i) => ((i * ceiling) / 3 - z) ** 2)
     const r2 = range * range
     // Intersect rays with nearby finite wall spans in the wall's local frame.
@@ -95,7 +95,7 @@ export function bakeLights(lamps: Lamp[], house: House, size: number) {
           const hit = wall.u + ((dx * wall.cos + dy * wall.sin) * wall.d) / v
           if (Math.abs(hit) <= wall.half) continue pixel
         }
-        const index = (y * lightSize + x) * 4
+        const index = (y * resolution + x) * 4
         for (let c = 0; c < 4; c++) {
           const q = d2 + dz2[c],
             fade = Math.max(0, 1 - q / r2)
@@ -105,14 +105,14 @@ export function bakeLights(lamps: Lamp[], house: House, size: number) {
       }
     }
   }
-  return { pixels, ceiling }
+  return { pixels, ceiling, resolution }
 }
 
 export function illumination(field: LightField, u: number, v: number, z: number) {
   if (u < 0 || v < 0 || u >= 1 || v >= 1 || z > field.ceiling + 0.001) return 0
   const level = Math.max(0, Math.min(3, (3 * z) / field.ceiling))
   const band = Math.min(2, Math.floor(level))
-  const i = 4 * (Math.floor(v * lightSize) * lightSize + Math.floor(u * lightSize)) + band
-  const { pixels } = field
+  const { pixels, resolution } = field
+  const i = 4 * (Math.floor(v * resolution) * resolution + Math.floor(u * resolution)) + band
   return (pixels[i] + (pixels[i + 1] - pixels[i]) * (level - band)) / 170
 }

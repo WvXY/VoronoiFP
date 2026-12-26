@@ -38,6 +38,7 @@ test('all workspaces keep the same tab order, icons and appearance control', asy
     ['Doors', '#doors', App],
     ['3D', '#3d', App],
     ['Experimental', '#experimental', App],
+    ['Experimental', '#maze', App],
     ['Learn', '#sites', Guide],
   ]) {
     globalThis.location = { hash }
@@ -81,6 +82,22 @@ test('3D is a building workspace with orbit and walk controls, not a modal', asy
     html,
     /<section class="house-stage"[^>]*>.*<canvas.*aria-label="Building layers".*<\/section>/s,
   )
+})
+
+test('only editor-backed tours offer the optimization timeline, speed and loop controls', async () => {
+  const { default: BuildingView } = await load('house/HouseView')
+  const plan = rectangle('Studio', 8, 6, 2)
+  const source = { plan, scene: evaluate(plan, defaults) }
+  const playback = { cursor: 7, end: 50, speed: 0.5, running: true, loop: true }
+  assert.doesNotMatch(render(BuildingView, { source }), /3D optimization playback/)
+  const html = render(BuildingView, { source, playback })
+  assert.match(html, /aria-label="3D optimization playback"/)
+  assert.match(html, /aria-label="Pause floor plan"/)
+  assert.match(html, /aria-label="3D iteration"[^>]+max="50"[^>]+value="7"/)
+  assert.match(html, /aria-label="Loop optimization" aria-pressed="true"/)
+  assert.match(html, /aria-label="Optimization speed".*value="0.5" selected=""/s)
+  const end = render(BuildingView, { source, playback: { ...playback, cursor: 50, running: false } })
+  assert.match(end, /aria-label="Replay floor plan"/)
 })
 
 test('the 3D export dialog offers model and image output for the active layer', async () => {

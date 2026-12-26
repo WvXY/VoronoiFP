@@ -71,6 +71,25 @@ test('GPU upload keeps opaque triangles before glass, dropping fan diagonals fro
   for (let i = 6; i < 18; i++) assert.deepEqual(edges(i), [255, 255, 255])
 })
 
+test('collapsed fan triangles leave no vertices or attributes, but vertical faces survive', () => {
+  const m = mesh()
+  const wall = [
+    [{ x: 0, y: 0 }, 0],
+    [{ x: 1, y: 0 }, 1],
+    [{ x: 2, y: 0 }, 2],
+    [{ x: 0, y: 0 }, 2],
+  ]
+  const coords = wall.map(([p, z]) => ({ x: p.x, y: z }))
+  m.face(wall, 0xffffff, 1, 1, surface.timber, coords)
+  m.face(wall, 0xffffff, 1, 0.4)
+  assert.deepEqual(m.materials, [surface.timber])
+  assert.equal(m.outlines.length, 1)
+  assert.deepEqual(m.uv, [0, 0, 2, 2, 0, 2])
+  const upload = pack(m)
+  assert.equal(upload.opaque, 3)
+  assert.equal(upload.panes, 3)
+})
+
 test('material IDs and local coordinates stay aligned through the packed mesh and software cutouts', () => {
   const model = mesh()
   const quad = [
@@ -387,6 +406,35 @@ test('moving and changing styles reuse uploaded geometry, floor mipmaps and cach
   assert.equal(log.unconfigured, 1)
 })
 
+test('moving layouts reuse preview textures and restore full detail when paused on the same frame', async (t) => {
+  const { canvas, log } = recordingDevice(t)
+  const engine = await renderer(canvas, 'WebGPU', new AbortController().signal, assert.fail)
+  const scene = {
+    house,
+    camera,
+    section: 'Walk',
+    roof: 'Flat',
+    furnished: true,
+    interior: 'Nordic',
+    look: 'daylight',
+    moving: true,
+  }
+  engine.draw(scene)
+  const preview = log.textures.filter((t) => t.width === 64 || t.mipLevelCount === 10)
+  assert.equal(preview.length, 2)
+  const next = { ...scene, house: buildHouse({ plan, scene: house.scene }, 1) }
+  engine.draw(next)
+  assert.ok(preview.every((t) => !t.dead))
+  assert.equal(log.lights, 2)
+  engine.draw({ ...next, camera: look(camera, 10, 0) })
+  assert.equal(log.uploads, 2, 'camera motion alone must not rebuild the house')
+  engine.draw({ ...next, moving: false })
+  assert.ok(preview.every((t) => t.dead))
+  assert.ok(log.textures.some((t) => t.mipLevelCount === 12 && !t.dead))
+  assert.equal(log.lights, 3)
+  engine.dispose()
+})
+
 test('WebGPU renders at an explicit output resolution and then restores the live view without reloading geometry', async (t) => {
   const { canvas, log } = recordingDevice(t)
   const engine = await renderer(canvas, 'WebGPU', new AbortController().signal, assert.fail)
@@ -409,6 +457,39 @@ test('WebGPU renders at an explicit output resolution and then restores the live
   assert.equal(log.uploads, 1)
   assert.equal(log.floors, 1)
   engine.dispose()
+})
+
+test('failed or incomplete texture bakes can be retried while ongoing and successful bakes are shared', async (t) => {
+  // Isolate the module cache from the renderer tests that use a real atlas.
+  const { environment } = await import('../src/house/environment.ts?retry')
+  let attempts = 0
+  globals(t, {
+    Worker: class {
+      postMessage() {
+        attempts++
+        const row = (width) => new Uint8ClampedArray(width * 4)
+        this.onmessage({ data: { materials: row(4 * cell), sky: row(skyWidth) } })
+      }
+      terminate() {}
+    },
+    ImageData: class {},
+    document: {
+      createElement: () => ({
+        getContext() {
+          if (attempts === 1) throw new Error('Canvas unavailable')
+          return attempts === 2 && this.width === 4 * cell ? null : { putImageData() {} }
+        },
+      }),
+    },
+  })
+  const first = environment()
+  assert.equal(environment(), first)
+  assert.equal(await first, null)
+  assert.equal((await environment()).materials, null)
+  const retry = environment()
+  assert.ok((await retry).materials)
+  assert.equal(environment(), retry)
+  assert.equal(attempts, 3)
 })
 
 test('the landscaped viewer uploads one material atlas and reuses it across camera and geometry changes', async (t) => {

@@ -17,6 +17,8 @@ export default function Experimental({
   scene: initialScene,
   settings: initialSettings,
   floorPlan,
+  openMaze,
+  mazeWalk,
   capture,
   apply,
 }: {
@@ -24,6 +26,8 @@ export default function Experimental({
   scene: Layout
   settings: Settings
   floorPlan?: FloorPlanLink
+  openMaze?: boolean
+  mazeWalk?: Ref<() => void>
   capture: Ref<() => Source>
   apply: (p: Plan) => void
 }) {
@@ -42,6 +46,8 @@ export default function Experimental({
 
   return (
     <Studies
+      openMaze={openMaze}
+      mazeWalk={mazeWalk}
       floorPlan={floorPlan}
       view={view}
       editLayout={layouts.edit}
