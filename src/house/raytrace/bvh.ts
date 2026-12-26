@@ -1,4 +1,4 @@
-import { cell, inset, span, surface } from '../materials.ts'
+import { atlasLayout, cell as baseCell, surface } from '../materials.ts'
 import { isGlass } from '../mesh.ts'
 import { stride, uvOffset } from '../upload.ts'
 
@@ -119,12 +119,17 @@ export function bvh(buffer: ArrayBuffer, materials?: ImageData) {
     const j = triangle.i + offset
     return data[j] * (1 - u - v) + data[j + step] * u + data[j + 2 * step] * v
   }
-  function texel(hit: Hit, level = 0) {
+  const { cell, inset, span, width } = atlasLayout(materials ? materials.width / (4 * baseCell) : 1)
+  function texturePoint(hit: Hit) {
     const { tile } = hit.triangle
     const local = (s: number) => (tile >= surface.tree ? Math.min(1, Math.max(s, 0)) : s - Math.floor(s))
     const x = (tile % 4) * cell + inset + span * local(attribute(hit, uvOffset / 4))
     const y = Math.floor(tile / 4) * cell + inset + span * local(attribute(hit, uvOffset / 4 + 1))
-    return 4 * ((y >> level) * ((cell * 4) >> level) + (x >> level))
+    return { x, y }
+  }
+  function texel(hit: Hit, level = 0) {
+    const { x, y } = texturePoint(hit)
+    return 4 * ((y >> level) * (width >> level) + (x >> level))
   }
   function cast(origin: Vec, direction: Vec, near = 0.0001, far = Infinity, shadow = false) {
     const inv = { x: inverse(direction.x), y: inverse(direction.y), z: inverse(direction.z) }
@@ -164,5 +169,5 @@ export function bvh(buffer: ArrayBuffer, materials?: ImageData) {
     }
     return result
   }
-  return { cast, attribute, texel }
+  return { cast, attribute, texel, texturePoint, span }
 }

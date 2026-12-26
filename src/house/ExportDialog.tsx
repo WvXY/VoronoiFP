@@ -5,7 +5,7 @@ import { filename } from '../project/export.ts'
 import { Modal } from '../shared/ui/overlays.tsx'
 import { lighting, looks, type Look } from './lighting.ts'
 import type { Capture, Scene } from './render.ts'
-import { imageFile, imageSize } from './export/image.ts'
+import { imageFile, imageSize, type RayQuality } from './export/image.ts'
 
 type Props = {
   scene: Scene
@@ -20,6 +20,7 @@ export function ExportDialog({ scene, aspect, capture, close }: Props) {
   const [edge, setEdge] = useState(1920)
   const [look, setLook] = useState(scene.look)
   const [trace, setTrace] = useState(!!scene.rayTracing)
+  const [quality, setQuality] = useState<RayQuality>('standard')
   const rayTracing = trace && look !== 'blueprint'
   const [progress, setProgress] = useState(0)
   const [busy, setBusy] = useState(false)
@@ -31,6 +32,7 @@ export function ExportDialog({ scene, aspect, capture, close }: Props) {
     if (!busy) return image ? 'Render PNG' : 'Download GLB'
     if (!image) return 'Preparing model…'
     if (!rayTracing) return 'Rendering…'
+    if (progress < 0) return 'Preparing Ultra textures…'
     return progress === 100 ? 'Encoding PNG…' : `Ray tracing ${progress}%`
   }
   function choose(isImage: boolean) {
@@ -44,12 +46,12 @@ export function ExportDialog({ scene, aspect, capture, close }: Props) {
     job.current = controller
     setError('')
     setBusy(true)
-    setProgress(0)
+    setProgress(rayTracing && quality === 'ultra' ? -1 : 0)
     try {
       const name = `${scene.house.plan.name} ${layer}`
       if (image) {
         const file = await imageFile(
-          { ...scene, look, rayTracing },
+          { ...scene, look, rayTracing, rayQuality: quality },
           imageSize(aspect, edge),
           capture.current,
           signal,
@@ -134,7 +136,29 @@ export function ExportDialog({ scene, aspect, capture, close }: Props) {
                 ? '(unavailable in Blueprint)'
                 : '· reflections and detailed shadows (slower)'}
             </label>
-            {busy && rayTracing && <progress aria-label="Ray tracing" max="100" value={progress} />}
+            {rayTracing && (
+              <label>
+                Ray tracing quality
+                <select
+                  className="field"
+                  disabled={busy}
+                  value={quality}
+                  onChange={(e) => setQuality(e.target.value as RayQuality)}
+                >
+                  <option value="standard">Standard · 4 samples per pixel</option>
+                  <option value="ultra">Ultra · 4K textures, 16 samples per pixel</option>
+                </select>
+              </label>
+            )}
+            {rayTracing && quality === 'ultra' && (
+              <p>
+                Ultra adds finer material detail and soft contact shadows. Large images can take several
+                minutes and use more memory.
+              </p>
+            )}
+            {busy && rayTracing && (
+              <progress aria-label="Ray tracing" max="100" value={progress < 0 ? undefined : progress} />
+            )}
           </>
         ) : (
           <>

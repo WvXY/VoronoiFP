@@ -1,4 +1,4 @@
-// Four by four generated atlas. Each 512 px cell has a wrapped 8 px gutter
+// Four by four generated atlas. Each 512 px viewer cell has a wrapped 8 px gutter
 // for bilinear filtering. Surface colors are relative to neutral gray (0.8);
 // flooring, prints and alpha-tested plant cutouts keep their original colors.
 export const surface = {
@@ -23,6 +23,12 @@ export const surface = {
 export const cell = 512,
   inset = 8,
   span = cell - 2 * inset
+
+// Ultra stills double the texel density, including the filtering gutters.
+// The packed UVs and metres per repeat are independent of this scale.
+export function atlasLayout(scale: number) {
+  return { cell: cell * scale, inset: inset * scale, span: span * scale, width: 4 * cell * scale }
+}
 export const skyWidth = 1200,
   skyHeight = 756,
   horizon = 0.935

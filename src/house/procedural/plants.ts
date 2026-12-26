@@ -5,8 +5,9 @@ import { mix, tau } from './noise.ts'
 // Grow a plant once in the alpha-tested cell used by both the color and
 // shadow passes. Layering leaves from the shaded crown to the sunlit tips
 // keeps the cutout legible even when it is reduced to a small mip level.
-export function plant(id: number, seed: number) {
-  const data = new Uint8ClampedArray(span * span * 4)
+export function plant(id: number, seed: number, scale = 1) {
+  const width = span * scale
+  const data = new Uint8ClampedArray(width * width * 4)
   const rng = random(seed),
     mid = span / 2
   const range = (r: number) => r * (2 * rng() - 1)
@@ -14,14 +15,19 @@ export function plant(id: number, seed: number) {
   // An oriented elliptical brush with a soft one-texel edge. A narrow brush
   // draws a blade, a broad one a leaf or petal. No browser canvas required.
   function leaf(cx: number, cy: number, r: number, w: number, angle: number, color: number, shade: number) {
+    // Scale only the brush, not the seeded branch and leaf placement.
+    cx = (cx + 0.5) * scale - 0.5
+    cy = (cy + 0.5) * scale - 0.5
+    r *= scale
+    w *= scale
     const c = Math.cos(angle),
       s = Math.sin(angle)
     const rx = Math.abs(c * r) + Math.abs(s * w) + 1,
       ry = Math.abs(s * r) + Math.abs(c * w) + 1
     const x0 = Math.max(0, Math.floor(cx - rx)),
-      x1 = Math.min(span, cx + rx)
+      x1 = Math.min(width, cx + rx)
     const y0 = Math.max(0, Math.floor(cy - ry)),
-      y1 = Math.min(span, cy + ry)
+      y1 = Math.min(width, cy + ry)
     for (let y = y0; y < y1; y++)
       for (let x = x0; x < x1; x++) {
         const dx = x - cx,
@@ -30,7 +36,7 @@ export function plant(id: number, seed: number) {
           v = (dy * c - dx * s) / w
         const edge = (1 - u * u - v * v) * w + 0.5
         if (edge <= 0) continue
-        const i = (y * span + x) * 4,
+        const i = (y * width + x) * 4,
           alpha = Math.min(1, edge)
         const lit = shade * (1 - 0.15 * v - 0.09 * u)
         const opacity = alpha + ((1 - alpha) * data[i + 3]) / 255

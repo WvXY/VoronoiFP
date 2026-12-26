@@ -3,19 +3,22 @@ import { roomAt } from '../solver/straighten.ts'
 import { path, roomPath } from '../wallPaths.ts'
 import type { House, Section } from './model.ts'
 import { defaultInterior, interiors, type Interior } from './interiors.ts'
-import { cell, inset, repeat, span, surface } from './materials.ts'
+import { atlasLayout, cell, repeat, surface } from './materials.ts'
 import { paintSite } from './site.ts'
 
 // The floor painter and GLB exporter both need the interior of the cell,
 // without the filtering gutters used by the viewer's atlas sampler.
-export function materialTile(materials: HTMLCanvasElement, id: number) {
+export type MaterialAtlas = HTMLCanvasElement | ImageData
+export function materialTile(materials: MaterialAtlas, id: number) {
+  const { cell: pitch, inset, span } = atlasLayout(materials.width / (4 * cell))
   const tile = document.createElement('canvas')
   tile.width = tile.height = span
   const ctx = tile.getContext('2d')
   if (!ctx) throw new Error('Cannot create a material canvas.')
-  const x = (id % 4) * cell + inset,
-    y = Math.floor(id / 4) * cell + inset
-  ctx.drawImage(materials, x, y, span, span, 0, 0, span, span)
+  const x = (id % 4) * pitch + inset,
+    y = Math.floor(id / 4) * pitch + inset
+  if ('data' in materials) ctx.putImageData(materials, -x, -y, x, y, span, span)
+  else ctx.drawImage(materials, x, y, span, span, 0, 0, span, span)
   return tile
 }
 
@@ -26,7 +29,7 @@ export function floorTexture(
   section: Section,
   furnished: boolean,
   interior: Interior = defaultInterior,
-  materials: HTMLCanvasElement | null = null,
+  materials: MaterialAtlas | null = null,
   moving = false,
 ) {
   const { rug, stripe } = interiors[interior]
@@ -34,7 +37,7 @@ export function floorTexture(
   const wood = style.floor === 'wood'
   const size = Math.max(box.width, box.height) + (house.site ? 24 : 8)
   const image = document.createElement('canvas')
-  const pixels = (image.width = image.height = moving ? 512 : 2048)
+  const pixels = (image.width = image.height = moving ? 512 : (materials?.width ?? 2048))
   const c = image.getContext('2d')!
   const scale = pixels / size
   c.fillStyle = house.site ? '#91a56b' : '#e3e8e4'
@@ -60,8 +63,9 @@ export function floorTexture(
   // Crop once per floor, not once per room. Matrix units are real metres.
   function pattern(id: number, metres: number, fallback: string) {
     if (!materials) return fallback
-    const fill = c.createPattern(materialTile(materials, id), 'repeat')
-    const factor = metres / span
+    const tile = materialTile(materials, id)
+    const fill = c.createPattern(tile, 'repeat')
+    const factor = metres / tile.width
     fill?.setTransform({ a: factor, b: 0, c: 0, d: factor, e: 0, f: 0 })
     return fill ?? fallback
   }

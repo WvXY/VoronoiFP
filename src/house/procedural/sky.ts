@@ -1,10 +1,13 @@
 import { random } from '../../solver/seeding.ts'
-import { skyWidth as width, skyHeight as height, horizon, cell, inset, span, surface } from '../materials.ts'
+import { skyWidth, skyHeight, horizon, atlasLayout, surface } from '../materials.ts'
 import { mix, noise, smooth } from './noise.ts'
 
 // Every horizontal frequency is an integer. The cloud banks and successive
 // ridgelines wrap together when the camera turns through north.
-export function panorama(seed: number, materials: Uint8ClampedArray) {
+export function panorama(seed: number, materials: Uint8ClampedArray, scale = 1) {
+  const width = skyWidth * scale,
+    height = skyHeight * scale
+  const { cell, inset, span } = atlasLayout(scale)
   const pixels = new Uint8ClampedArray(4 * width * height)
   const clouds = noise(width, height, 8, 13, 6, seed + 723)
   const far = noise(width, 1, 4, 1, 5, seed + 141)
@@ -18,7 +21,7 @@ export function panorama(seed: number, materials: Uint8ClampedArray) {
       const i = y * width + x
       const f = clouds[i],
         cover = opacity * smooth(0.06, 0.56, f)
-      const light = 212 + 38 * smooth(0.04, 0.61, clouds[Math.max(0, y - 9) * width + x])
+      const light = 212 + 38 * smooth(0.04, 0.61, clouds[Math.max(0, y - 9 * scale) * width + x])
       let r = mix(66 + 152 * haze, light, cover),
         g = mix(139 + 91 * haze, light + 7, cover),
         b = mix(197 + 44 * haze, 255, cover)
@@ -62,7 +65,10 @@ export function panorama(seed: number, materials: Uint8ClampedArray) {
     const id = thin ? surface.cypress : surface.tree
     const left = (id % 4) * cell + inset,
       top = Math.floor(id / 4) * cell + inset
-    const h = Math.max(12, Math.round(32 + 22 * trees[center] + 23 * near[center] + rng() * 23))
+    const h = Math.max(
+      12 * scale,
+      Math.round(scale * (32 + 22 * trees[center] + 23 * near[center] + rng() * 23)),
+    )
     const w = Math.round(h * (thin ? 0.38 : 1.25)),
       shade = 0.26 + rng() * 0.2
     for (let y = 0; y < h; y++)

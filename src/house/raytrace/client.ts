@@ -16,7 +16,7 @@ function read(canvas: HTMLCanvasElement) {
 
 // A preview keeps its worker and BVH while the user navigates. An export
 // owns a separate job so a resize can never interrupt a high-resolution PNG.
-export function rayRenderer() {
+export function rayRenderer(ultraAtlas?: ImageData) {
   let worker: Worker | undefined, prepare: ReturnType<typeof sceneLoader>
   let current = 0
   function dispose() {
@@ -32,9 +32,9 @@ export function rayRenderer() {
   ) {
     signal.throwIfAborted()
     if (!worker) {
-      const materials = (await environment())?.materials ?? null
+      const materials = ultraAtlas ?? (await environment())?.materials ?? null
       signal.throwIfAborted()
-      let atlas = materials ? read(materials) : undefined
+      let atlas = materials && 'data' in materials ? materials : materials ? read(materials) : undefined
       worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })
       prepare = sceneLoader((mesh, image, size, center, flatTop, field) => {
         const { bytes } = pack(mesh, !!materials)
@@ -65,6 +65,7 @@ export function rayRenderer() {
       look: scene.look,
       lights: scene.lights !== false,
       preview,
+      ultra: !!ultraAtlas,
     }
     let abort: () => void
     const pixels = await new Promise<Uint8ClampedArray<ArrayBuffer>>((resolve, reject) => {

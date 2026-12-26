@@ -16,8 +16,10 @@ import { noise } from '../src/house/procedural/noise.ts'
 const { materials, sky } = generate(2917)
 const width = 4 * cell
 const atlas = new Uint32Array(materials.buffer)
-function texel(id, x, y) {
-  return (Math.floor(id / 4) * cell + y + inset) * width + (id % 4) * cell + x + inset
+function texel(id, x, y, scale = 1) {
+  const top = (Math.floor(id / 4) * cell + inset) * scale
+  const left = ((id % 4) * cell + inset) * scale
+  return (top + y) * width * scale + left + x
 }
 
 test('noise is deterministic, seeded, and wraps in both axes', () => {
@@ -76,6 +78,30 @@ test('atlas gutters wrap repeating materials but never wrap foliage across its o
         }
       }
   }
+})
+
+test('Ultra regenerates sub-texel detail and doubles gutters, cutouts and panorama', () => {
+  const high = generate(2917, 2)
+  assert.equal(high.materials.length, 4096 * 4096 * 4)
+  assert.equal(high.sky.length, 4 * sky.length)
+  const pixels = new Uint32Array(high.materials.buffer)
+  const at = (id, x, y) => pixels[texel(id, x, y, 2)]
+  let detail = 0
+  for (let y = 0; y < 2 * span; y += 2) {
+    if (at(surface.timber, 80, y) !== at(surface.timber, 81, y)) detail++
+    assert.equal(at(surface.timber, -16, y), at(surface.timber, 2 * span - 16, y))
+    assert.equal(at(surface.tree, -16, y), at(surface.tree, 0, y))
+  }
+  assert.ok(detail > span / 2, 'new texels contain native grain, not duplicated pixels')
+  // A crown and trunk stay in the same place in both generated silhouettes.
+  let changed = 0
+  for (let y = 0; y < span; y++)
+    for (let x = 0; x < span; x++) {
+      const a = materials[4 * texel(surface.tree, x, y) + 3]
+      const b = high.materials[4 * texel(surface.tree, 2 * x, 2 * y, 2) + 3]
+      if (a >= 107 !== b >= 107) changed++
+    }
+  assert.ok(changed < 0.04 * span * span)
 })
 
 test('generated sky wraps horizontally and graduates from blue sky to green terrain', () => {

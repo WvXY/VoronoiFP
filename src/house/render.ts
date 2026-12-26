@@ -1,7 +1,7 @@
 import type { Point } from '../solver/geometry.ts'
 import { building } from './building.ts'
 import type { Camera } from './camera.ts'
-import { floorTexture } from './floor.ts'
+import { floorTexture, type MaterialAtlas } from './floor.ts'
 import type { FrameSize, Look } from './lighting.ts'
 import { bakeLights, type LightField } from './lamps.ts'
 import type { Interior } from './interiors.ts'
@@ -84,7 +84,7 @@ export function sceneRenderer(driver: Driver, materials: HTMLCanvasElement | nul
 }
 
 // Raster and ray-traced frames share the same geometry, atlas and lamp rules.
-export function sceneLoader(load: Driver['load'], materials: HTMLCanvasElement | null) {
+export function sceneLoader(load: Driver['load'], materials: MaterialAtlas | null) {
   let previous: Scene | undefined
   let size = 0
   return (scene: Scene) => {

@@ -1,6 +1,6 @@
 import { png } from '../../project/download.ts'
 import { goldenFilter, hasPanorama, skyLayout } from '../backdrop.ts'
-import { environment } from '../environment.ts'
+import { environment, ultraEnvironment } from '../environment.ts'
 import { lighting, type FrameSize } from '../lighting.ts'
 import type { Capture, Scene } from '../render.ts'
 import { rayRenderer } from '../raytrace/client.ts'
@@ -55,14 +55,19 @@ function backdrop(ctx: CanvasRenderingContext2D, scene: Scene, sky?: HTMLCanvasE
   ctx.restore()
 }
 
+export type RayQuality = 'standard' | 'ultra'
+
 export async function imageFile(
-  scene: Scene,
+  scene: Scene & { rayQuality?: RayQuality },
   size: FrameSize,
   capture: Capture | null,
   signal: AbortSignal,
   progress?: (percent: number) => void,
 ) {
-  const sky = scene.house.site && hasPanorama(scene.look) ? (await environment())?.sky : null
+  signal.throwIfAborted()
+  const trace = scene.rayTracing && scene.look !== 'blueprint'
+  const ultra = trace && scene.rayQuality === 'ultra' ? await ultraEnvironment(signal) : null
+  const sky = scene.house.site && hasPanorama(scene.look) ? (ultra ?? (await environment()))?.sky : null
   signal.throwIfAborted()
   const canvas = document.createElement('canvas')
   canvas.width = size.width
@@ -70,10 +75,10 @@ export async function imageFile(
   const ctx = canvas.getContext('2d')
   if (!ctx) throw new Error('Could not create the render canvas. Try a smaller resolution.')
   backdrop(ctx, scene, sky)
-  if (scene.rayTracing && scene.look !== 'blueprint') {
-    const rays = rayRenderer()
+  if (trace) {
+    const rays = rayRenderer(ultra?.materials)
     try {
-      const image = await rays.draw(scene, size, signal, false, progress)
+      const image = await rays.draw({ ...scene, moving: false }, size, signal, false, progress)
       signal.throwIfAborted()
       const layer = document.createElement('canvas')
       layer.width = size.width

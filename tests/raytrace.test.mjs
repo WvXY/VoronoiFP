@@ -2,10 +2,11 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { bvh } from '../src/house/raytrace/bvh.ts'
 import { tracer } from '../src/house/raytrace/trace.ts'
+import { filtered, mipmaps } from '../src/house/raytrace/textures.ts'
 import { mesh } from '../src/house/mesh.ts'
 import { pack } from '../src/house/upload.ts'
 import { cell, surface } from '../src/house/materials.ts'
-import { home } from '../src/house/camera.ts'
+import { focal, home } from '../src/house/camera.ts'
 import { buildHouse } from '../src/house/model.ts'
 import { building } from '../src/house/building.ts'
 import { rasterize } from '../src/house/software.ts'
@@ -62,6 +63,21 @@ test('BVH finds the closest visible surface from either side and honors the near
   assert.ok(Math.abs(cast(eye, north, 0.03, 0.4, true).distance - 0.3) < 1e-6)
 })
 
+test('a 4K atlas resolves the same cutout UVs for the camera and sun', () => {
+  const m = mesh()
+  wall(m, -1, 0xffffff, 1, surface.tree)
+  m.uv.fill(0.5)
+  const width = 4096
+  const data = new Uint8ClampedArray(width * width * 4)
+  const { cast } = bvh(pack(m).bytes, { width, height: width, data })
+  const eye = { ...center, z: 1.5 },
+    north = { x: 0, y: -1, z: 0 }
+  assert.equal(cast(eye, north), undefined)
+  data[4 * (2560 * width + 3584) + 3] = 255 // Center of cell (3, 2).
+  assert.equal(cast(eye, north).distance, 1)
+  assert.equal(cast(eye, north, 0.03, 2, true).distance, 1)
+})
+
 test('off-camera geometry casts real shadows without dimming lamps', () => {
   const m = mesh()
   wall(m, -1, 0x808080)
@@ -115,6 +131,43 @@ test('orbit and walk rays reproduce raster camera framing and PNG samples cover 
   assert.ok(still.some((v, i) => i % 4 === 3 && v > 0 && v < 255))
 })
 
+test('Ultra resolves sixteenth-pixel edges and adds local shadows outside the sun path', () => {
+  const standard = { preview: false }
+  const ultra = { ...standard, ultra: true }
+  const edge = mesh()
+  const x = 2 / (5 * focal(camera) * 16) // One sixteenth of a pixel right of center at depth 1.
+  edge.face(
+    [
+      [-2, 0],
+      [x, 0],
+      [x, 3],
+      [-2, 3],
+    ].map(([x, z]) => [{ x, y: -1 }, z]),
+    0xffffff,
+    1,
+  )
+  assert.equal(middle(edge, standard)[3], 128)
+  assert.equal(middle(edge, ultra)[3], Math.round((255 * 9) / 16))
+
+  const m = mesh()
+  wall(m, -0.2, 0xa0a0a0)
+  const clear = middle(m, ultra)
+  const normal = middle(m, standard)
+  m.block({ center: { x: 0.15, y: -0.1 }, cos: 1, sin: 0, w: 0.2, h: 0.2 }, 0, 3, 0)
+  assert.deepEqual(middle(m, standard), normal)
+  assert.ok(middle(m, ultra)[0] < clear[0] - 3)
+  assert.deepEqual(render(m, ultra), render(m, ultra), 'contact shadows are reproducible')
+})
+
+test('Ultra filters between texel centers and mip levels without reading past the floor', () => {
+  const data = new Uint8ClampedArray([0, 0, 0, 255, 200, 0, 0, 255, 0, 160, 0, 255, 200, 160, 0, 255])
+  const levels = mipmaps({ width: 2, height: 2, data })
+  assert.deepEqual(filtered(levels, 1, 1, 1), [100, 80, 0])
+  assert.deepEqual(filtered(levels, -1, 4, 1), [0, 160, 0])
+  assert.deepEqual(filtered(levels, 0.5, 0.5, Math.SQRT2).map(Math.round), [50, 40, 0])
+  assert.deepEqual(filtered(levels, 0, 0, 10), [100, 80, 0])
+})
+
 test('worker cancels a partial preview and renders a replacement without a second upload', async (t) => {
   const replies = []
   const original = Object.getOwnPropertyDescriptor(globalThis, 'self')
@@ -141,7 +194,7 @@ test('worker cancels a partial preview and renders a replacement without a secon
   send({ id: 1 })
   t.mock.timers.tick(10)
   assert.equal(replies.length, 1)
-  const replacement = { ...view, preview: false, look: 'golden' }
+  const replacement = { ...view, preview: false, ultra: true, look: 'golden' }
   send({ id: 2, view: replacement })
   t.mock.timers.tick(10)
   const last = replies.at(-1)

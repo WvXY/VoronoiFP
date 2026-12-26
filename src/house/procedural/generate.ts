@@ -1,4 +1,4 @@
-import { cell, inset, span, surface } from '../materials.ts'
+import { atlasLayout, surface } from '../materials.ts'
 import { prints } from './art.ts'
 import { finishes } from './finishes.ts'
 import { plant } from './plants.ts'
@@ -6,13 +6,17 @@ import { panorama } from './sky.ts'
 
 // The renderer addresses the interior of a cell. Supply the opposite edge
 // in each gutter for repeating finishes, and clamp alpha masks instead.
-export function atlas(seed: number) {
-  const size = 4 * cell
+export function atlas(seed: number, scale = 1) {
+  const { cell, inset, span, width: size } = atlasLayout(scale)
   const atlas = new Uint8ClampedArray(size * size * 4)
-  const finish = finishes(seed)
+  const finish = finishes(seed, scale)
   for (const id of Object.values(surface)) {
     const cutout = id >= surface.tree
-    const tile = cutout ? plant(id, seed + id) : id === surface.prints ? prints(seed) : finish(id)
+    const tile = cutout
+      ? plant(id, seed + id, scale)
+      : id === surface.prints
+        ? prints(seed, scale)
+        : finish(id)
     const left = (id % 4) * cell,
       top = Math.floor(id / 4) * cell
     const sample = (i: number) =>
@@ -29,8 +33,8 @@ export function atlas(seed: number) {
   return atlas
 }
 
-export function generate(seed: number) {
-  const materials = atlas(seed)
-  return { materials, sky: panorama(seed, materials) }
+export function generate(seed: number, scale = 1) {
+  const materials = atlas(seed, scale)
+  return { materials, sky: panorama(seed, materials, scale) }
 }
 export type Pixels = ReturnType<typeof generate>

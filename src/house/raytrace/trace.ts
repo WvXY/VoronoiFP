@@ -2,10 +2,12 @@ import { clamp, type Point } from '../../solver/geometry.ts'
 import { focal, lift, viewAxes, type Camera } from '../camera.ts'
 import { illumination, type LightField } from '../lamps.ts'
 import { lampGain, lighting, rgb, type FrameSize, type Look } from '../lighting.ts'
-import { repeat, span, surface } from '../materials.ts'
+import { repeat, surface } from '../materials.ts'
 import { smooth } from '../procedural/noise.ts'
 import { diffuser, isGlass } from '../mesh.ts'
 import { add, bvh, dot, normal, unit, type Vec } from './bvh.ts'
+import { samples, type Sample } from './samples.ts'
+import { filtered, mipmaps } from './textures.ts'
 
 export type Geometry = {
   mesh: ArrayBuffer
@@ -21,6 +23,7 @@ export type View = FrameSize & {
   look: Look
   lights: boolean
   preview: boolean
+  ultra?: boolean
 }
 
 type Color = number[]
@@ -29,39 +32,20 @@ const mix = (a: Color, b: Color, t: number) => [
   a[1] + t * (b[1] - a[1]),
   a[2] + t * (b[2] - a[2]),
 ]
-// Average repeated finishes over the camera pixel's footprint. A single
-// full-resolution texel would alias badly on distant grass and masonry.
-function mipmaps(atlas: ImageData) {
-  const levels = [atlas.data]
-  for (let width = atlas.width; levels.length < 5; width /= 2) {
-    const src = levels.at(-1)!,
-      next = new Uint8ClampedArray(width * width)
-    const stride = width * 4
-    let i = 0
-    for (let y = 0; y < width; y += 2)
-      for (let x = 0; x < width; x += 2) {
-        const j = y * stride + 4 * x
-        for (let c = j; c < j + 3; c++)
-          next[i++] = (src[c] + src[c + 4] + src[c + stride] + src[c + stride + 4]) / 4
-        i++
-      }
-    levels.push(next)
-  }
-  return levels
-}
 
 // Keep a single acceleration structure across changes to the camera, lights,
 // resolution and time of day. The returned draw function works in row bands.
 export function tracer({ mesh, center, size, floor, materials, field, flatTop }: Geometry) {
-  const { cast, attribute, texel } = bvh(mesh, materials)
+  const { cast, attribute, texel, texturePoint, span } = bvh(mesh, materials)
   const finishes = materials && mipmaps(materials)
-  return function frame({ width, height, camera, look, lights, preview }: View) {
+  return function frame({ width, height, camera, look, lights, preview, ultra = false }: View) {
+    const floorLevels = ultra && mipmaps(floor)
     const env = lighting[look],
       gain = lights ? lampGain(look) : 0
     const sky = rgb(env.sky),
       horizon = rgb(env.horizon),
       ground = rgb(env.ground)
-    const [x, y, z] = env.sun
+    const pattern = samples(env.sun, preview, ultra)
     const { sinYaw, cosYaw, sinPitch, cosPitch } = viewAxes(camera)
     const forward = { x: sinYaw * cosPitch, y: -cosYaw * cosPitch, z: -sinPitch }
     const right = { x: cosYaw, y: sinYaw, z: 0 }
@@ -69,23 +53,10 @@ export function tracer({ mesh, center, size, floor, materials, field, flatTop }:
     const eye = add({ ...camera.point, z: camera.height }, forward, -camera.distance)
     const scale = 2 / (focal(camera) * height),
       middle = ((1 - lift(camera)) * height) / 2
-    // Rotated-grid supersampling also samples a small area of the sun.
-    const samples = (
-      preview
-        ? [[0, 0]]
-        : [
-            [-3, -1],
-            [1, -3],
-            [3, 1],
-            [-1, 3],
-          ]
-    ).map(([dx, dy]) => ({
-      dx: 0.5 + dx / 8,
-      dy: 0.5 + dy / 8,
-      sun: unit({ x: x + dx * 0.003, y: y + dy * 0.003, z }),
-    }))
+    const sampleScale = scale / Math.sqrt(pattern.length)
 
-    function shade(origin: Vec, ray: Vec, sun: Vec, bounce = 0): Color | undefined {
+    function shade(origin: Vec, ray: Vec, sample: Sample, bounce = 0): Color | undefined {
+      const { sun } = sample
       // Camera rays have unit forward depth, so the 3 cm near plane is flat.
       const hit = cast(origin, ray, bounce ? 0.0001 : 0.03)
       if (!hit) return bounce ? mix(horizon, sky, smooth(0, 0.7, ray.z)) : undefined
@@ -100,22 +71,35 @@ export function tracer({ mesh, center, size, floor, materials, field, flatTop }:
         floorHit = opacity === 0
       const outside = floorHit && p.z < -0.195
       const edge = Math.max(Math.abs(u - 0.5), Math.abs(v - 0.5))
+      // Approximate the projected sample area at grazing angles, so distant
+      // roof courses and planks don't shimmer or turn into moiré patterns.
+      const footprint = (sampleScale * hit.distance) / (ultra ? Math.sqrt(Math.max(0.04, -dot(n, ray))) : 1)
       let color: Color
       if (floorHit) {
-        const col = clamp(Math.floor(u * floor.width), 0, floor.width - 1)
-        const row = clamp(Math.floor(v * floor.height), 0, floor.height - 1)
-        const i = 4 * (row * floor.width + col)
-        color = [floor.data[i] / 255, floor.data[i + 1] / 255, floor.data[i + 2] / 255]
+        if (floorLevels) {
+          color = filtered(floorLevels, u * floor.width, v * floor.height, (footprint * floor.width) / size)
+          for (let c = 0; c < 3; c++) color[c] /= 255
+        } else {
+          const col = clamp(Math.floor(u * floor.width), 0, floor.width - 1)
+          const row = clamp(Math.floor(v * floor.height), 0, floor.height - 1)
+          const i = 4 * (row * floor.width + col)
+          color = [floor.data[i] / 255, floor.data[i + 1] / 255, floor.data[i + 2] / 255]
+        }
         if (tile === surface.lawn) color = mix(color, [0.569, 0.647, 0.42], smooth(0.43, 0.5, edge))
       } else color = [attribute(hit, 3), attribute(hit, 4), attribute(hit, 5)]
       if (tile && finishes) {
-        const footprint = scale * hit.distance * span * (preview ? 1 : 0.5)
-        const level = repeat[tile]
-          ? clamp(Math.floor(Math.log2(footprint / repeat[tile])), 0, finishes.length - 1)
-          : 0
-        const i = texel(hit, level),
-          neutral = tile >= surface.tree ? 255 : 204
-        for (let c = 0; c < 3; c++) color[c] *= finishes[level][i + c] / neutral
+        const pixels = repeat[tile] ? (footprint * span) / repeat[tile] : 1
+        if (ultra && tile < surface.tree) {
+          const { x, y } = texturePoint(hit)
+          const rgb = filtered(finishes, x, y, pixels)
+          for (let c = 0; c < 3; c++) color[c] *= rgb[c] / 204
+        } else {
+          // Cutouts must use the same full-resolution texel as the alpha test.
+          const level = clamp(Math.floor(Math.log2(pixels)), 0, finishes.length - 1)
+          const i = texel(hit, level),
+            neutral = tile >= surface.tree ? 255 : 204
+          for (let c = 0; c < 3; c++) color[c] *= finishes[level].data[i + c] / neutral
+        }
       }
 
       // A thin pane transmits the view and reflects actual scene geometry,
@@ -123,8 +107,8 @@ export function tracer({ mesh, center, size, floor, materials, field, flatTop }:
       if (glass && bounce < 2) {
         const direction = unit(ray),
           incidence = -dot(direction, n)
-        const behind = shade(p, direction, sun, bounce + 1)!
-        const reflection = bounce === 0 ? shade(p, add(direction, n, 2 * incidence), sun, 1)! : horizon
+        const behind = shade(p, direction, sample, bounce + 1)!
+        const reflection = bounce === 0 ? shade(p, add(direction, n, 2 * incidence), sample, 1)! : horizon
         const tint = look === 'night' && gain ? mix(color, [1, 0.69, 0.32], Math.min(1, lamp)) : color
         return mix(mix(behind, tint, opacity * 0.32), reflection, 0.18 + 0.72 * (1 - incidence) ** 4)
       }
@@ -133,7 +117,17 @@ export function tracer({ mesh, center, size, floor, materials, field, flatTop }:
       const lit = facing > 0 && !cast(p, sun, 0.0001, Infinity, true)
       const wall = tile === surface.plaster || tile === surface.limestone
       const shadow = wall && (look === 'daylight' || look === 'golden') ? env.shadow * 0.52 : env.shadow
-      const ambient = lit ? 1 : 1 - shadow
+      let ambient = lit ? 1 : 1 - shadow
+      if (!bounce && sample.ambient && tile < surface.tree && !(outside && edge > 0.5)) {
+        // A uniform sphere offset by the normal gives a cosine-weighted
+        // hemisphere. Fade nearby blockers out over 60 cm; ignore glazing.
+        const direction = add(n, sample.ambient, 1)
+        if (dot(direction, direction) > 1e-8) {
+          const nearby = cast(p, unit(direction), 0.0001, 0.6)
+          if (nearby && !isGlass(nearby.triangle.opacity))
+            ambient *= 1 - (lit ? 0.2 : 0.32) * (1 - smooth(0, 0.6, nearby.distance))
+        }
+      }
       const [r, g, b] = color
       const luma = r * 0.2126 + g * 0.7152 + b * 0.0722
       let shaded: Color
@@ -172,7 +166,7 @@ export function tracer({ mesh, center, size, floor, materials, field, flatTop }:
       if (!bounce && floorHit && !outside && look !== 'clay') {
         const direction = unit(ray),
           incidence = -dot(direction, n)
-        const reflection = shade(p, add(direction, n, 2 * incidence), sun, 1)!
+        const reflection = shade(p, add(direction, n, 2 * incidence), sample, 1)!
         return mix(shaded, reflection, 0.045 + 0.18 * (1 - incidence) ** 4)
       }
       return shaded
@@ -185,26 +179,28 @@ export function tracer({ mesh, center, size, floor, materials, field, flatTop }:
             g = 0,
             b = 0,
             count = 0
-          for (const { dx, dy, sun } of samples) {
+          for (const sample of pattern) {
+            const { dx, dy } = sample
             const ray = add(
               add(forward, up, (middle - row - dy) * scale),
               right,
               (col + dx - width / 2) * scale,
             )
-            const color = shade(eye, ray, sun)
+            const color = shade(eye, ray, sample)
             if (!color) continue
-            r += color[0]
-            g += color[1]
-            b += color[2]
+            // Approximate linear-light accumulation for bright, thin details.
+            r += ultra ? color[0] * color[0] : color[0]
+            g += ultra ? color[1] * color[1] : color[1]
+            b += ultra ? color[2] * color[2] : color[2]
             count++
           }
           // Misses leave the shared panorama visible. ImageData uses straight alpha.
           const i = (row * width + col) * 4
           if (!count) continue
-          pixels[i] = (255 * r) / count
-          pixels[i + 1] = (255 * g) / count
-          pixels[i + 2] = (255 * b) / count
-          pixels[i + 3] = (255 * count) / samples.length
+          pixels[i] = 255 * (ultra ? Math.sqrt(r / count) : r / count)
+          pixels[i + 1] = 255 * (ultra ? Math.sqrt(g / count) : g / count)
+          pixels[i + 2] = 255 * (ultra ? Math.sqrt(b / count) : b / count)
+          pixels[i + 3] = (255 * count) / pattern.length
         }
     }
   }

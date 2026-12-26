@@ -1,10 +1,11 @@
 import { random } from '../../solver/seeding.ts'
-import { span } from '../materials.ts'
+import { span as baseSpan } from '../materials.ts'
 import { fract, noise, tau } from './noise.ts'
 
 // Four small linocuts in one cell: a sun over hills, a geometric study,
 // a colonnade and a leafy stem. All coordinates are local to the paper.
-export function prints(seed: number) {
+export function prints(seed: number, scale = 1) {
+  const span = baseSpan * scale
   const data = new Uint8ClampedArray(4 * span * span)
   const rng = random(seed),
     paper = noise(span, span, 65, 65, 3, seed)

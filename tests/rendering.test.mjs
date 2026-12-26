@@ -9,6 +9,7 @@ import { frameUniforms, lighting, looks, renderSize } from '../src/house/lightin
 import { mesh, vertexFloats } from '../src/house/mesh.ts'
 import { cell, surface, skyWidth, skyHeight } from '../src/house/materials.ts'
 import { environment } from '../src/house/environment.ts'
+import { imageFile } from '../src/house/export/image.ts'
 import { buildHouse } from '../src/house/model.ts'
 import { fallback, preferredBackend, renderer } from '../src/house/render.ts'
 import { rasterize, software } from '../src/house/software.ts'
@@ -574,6 +575,87 @@ test('the landscaped viewer uploads one material atlas and reuses it across came
   assert.equal(log.floors, 3, 'only the floor changes')
   assert.equal(log.textures.filter((t) => t.mipLevelCount === 6).length, 1)
   engine.dispose()
+})
+
+test('Ultra PNG owns a cancellable texture bake and transfers full-detail floor and materials', async (t) => {
+  const requests = [],
+    uploads = [],
+    views = [],
+    progress = []
+  let cancelled = 0
+  const canvas = () => {
+    const output = { getContext: () => ctx, toBlob: (done, type) => done(new Blob(['png'], { type })) }
+    const ctx = new Proxy(
+      {
+        canvas: output,
+        createLinearGradient: () => ({ addColorStop() {} }),
+        getImageData: (_, __, width, height) => ({ width, height, data: new Uint8ClampedArray(4) }),
+      },
+      { get: (target, key) => target[key] ?? (() => {}) },
+    )
+    return output
+  }
+  globals(t, {
+    document: { createElement: canvas },
+    Path2D: class {},
+    ImageData: class {
+      constructor(data, width) {
+        Object.assign(this, { data, width })
+      }
+    },
+    Worker: class {
+      postMessage(message, transfer) {
+        if ('seed' in message) {
+          requests.push(message.scale)
+          if (requests.length === 1) return // First job is cancelled while generating textures.
+          this.onmessage({ data: { materials: new Uint8ClampedArray(4), sky: new Uint8ClampedArray(4) } })
+        } else if (message.upload) {
+          const { floor, materials } = message.upload
+          uploads.push([floor.width, floor.height, materials.width, transfer.includes(materials.data.buffer)])
+        } else {
+          views.push(message.view)
+          this.onmessage({ data: { id: message.id, percent: 100, pixels: new Uint8ClampedArray(24) } })
+        }
+      }
+      terminate() {
+        cancelled++
+      }
+    },
+  })
+  const scene = {
+    house,
+    camera,
+    section: 'Cutaway',
+    roof: 'Flat',
+    furnished: false,
+    interior: 'Nordic',
+    look: 'daylight',
+    moving: true,
+    rayTracing: true,
+    rayQuality: 'ultra',
+  }
+  const size = { width: 3, height: 2 }
+  const job = new AbortController()
+  const first = imageFile(scene, size, null, job.signal)
+  job.abort()
+  await assert.rejects(first, { name: 'AbortError' })
+  assert.equal(cancelled, 1)
+  assert.equal(uploads.length, 0)
+  const { signal } = new AbortController()
+  const file = await imageFile(scene, size, null, signal, (p) => progress.push(p))
+  assert.equal(file.type, 'image/png')
+  assert.deepEqual(requests, [2, 2])
+  assert.deepEqual(uploads, [[4096, 4096, 4096, true]])
+  assert.deepEqual(progress, [100])
+  assert.equal(views[0].ultra, true)
+  assert.equal(views[0].preview, false)
+  assert.equal(cancelled, 3, 'both export workers released')
+  for (const override of [{ rayTracing: false }, { look: 'blueprint' }]) {
+    const raster = t.mock.fn()
+    await imageFile({ ...scene, ...override }, size, raster, signal)
+    assert.equal(raster.mock.callCount(), 1)
+  }
+  assert.equal(requests.length, 2, 'no Ultra bake for Blueprint or raster output')
 })
 
 test('unsupported adapters, shader failures and cancellation are recoverable without leaking a device', async (t) => {

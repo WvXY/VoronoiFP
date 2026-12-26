@@ -44,25 +44,30 @@ function roofTile(u: number, v: number, cloud: number, grain: number) {
 
 // Bake the expensive octave sums once. Translate their phases independently
 // for each material, preserving the period of both axes.
-export function finishes(seed: number) {
-  const clouds = noise(span, span, 5, 5, 5, seed + 193)
-  const grit = noise(span, span, 50, 50, 3, seed + 811)
-  const fibers = noise(span, span, 3, 14, 4, seed + 397)
-  const pores = noise(span, span, 12, 110, 3, seed + 593)
+export function finishes(seed: number, scale = 1) {
+  const width = span * scale
+  // Resolve another octave of surface detail for stills. Keep the physical
+  // dimensions of mortar, board gaps and the noise offsets in viewer units.
+  const detail = scale === 1 ? 3 : 4
+  const clouds = noise(width, width, 5, 5, 5, seed + 193)
+  const grit = noise(width, width, 50, 50, detail, seed + 811)
+  const fibers = noise(width, width, 3, 14, 4, seed + 397)
+  const pores = noise(width, width, 12, 110, detail, seed + 593)
   return function finish(id: number) {
-    const data = new Uint8ClampedArray(4 * span * span)
+    const data = new Uint8ClampedArray(4 * width * width)
     const rng = random(seed + 199 * id)
     const wood = id === surface.oak || id === surface.timber
     const base = wood ? fibers : clouds,
       fine = wood ? pores : grit
     const shades = Array.from({ length: 32 }, () => rng() - 0.5)
-    for (let y = 0; y < span; y++)
-      for (let x = 0; x < span; x++) {
-        const i = y * span + x,
-          u = (x + 0.5) / span,
-          v = (y + 0.5) / span
-        const cloud = base[((y + id * 137) % span) * span + ((x + id * 43) % span)],
-          grain = fine[((y + id * 29) % span) * span + ((x + id * 95) % span)],
+    const offset = id * scale
+    for (let y = 0; y < width; y++)
+      for (let x = 0; x < width; x++) {
+        const i = y * width + x,
+          u = (x + 0.5) / width,
+          v = (y + 0.5) / width
+        const cloud = base[((y + offset * 137) % width) * width + ((x + offset * 43) % width)],
+          grain = fine[((y + offset * 29) % width) * width + ((x + offset * 95) % width)],
           speck = rng() - 0.5
         let light = neutral,
           red = 0,
