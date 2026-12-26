@@ -3,6 +3,7 @@ import { goldenFilter, hasPanorama, skyLayout } from '../backdrop.ts'
 import { environment } from '../environment.ts'
 import { lighting, type FrameSize } from '../lighting.ts'
 import type { Capture, Scene } from '../render.ts'
+import { rayRenderer } from '../raytrace/client.ts'
 
 // Keep the composition in portrait as well as landscape, and cap the largest
 // multisampled frame at the pixel count of a 4K UHD still.
@@ -54,7 +55,13 @@ function backdrop(ctx: CanvasRenderingContext2D, scene: Scene, sky?: HTMLCanvasE
   ctx.restore()
 }
 
-export async function imageFile(scene: Scene, size: FrameSize, capture: Capture, signal: AbortSignal) {
+export async function imageFile(
+  scene: Scene,
+  size: FrameSize,
+  capture: Capture | null,
+  signal: AbortSignal,
+  progress?: (percent: number) => void,
+) {
   const sky = scene.house.site && hasPanorama(scene.look) ? (await environment())?.sky : null
   signal.throwIfAborted()
   const canvas = document.createElement('canvas')
@@ -63,6 +70,24 @@ export async function imageFile(scene: Scene, size: FrameSize, capture: Capture,
   const ctx = canvas.getContext('2d')
   if (!ctx) throw new Error('Could not create the render canvas. Try a smaller resolution.')
   backdrop(ctx, scene, sky)
-  capture(scene, ctx)
+  if (scene.rayTracing && scene.look !== 'blueprint') {
+    const rays = rayRenderer()
+    try {
+      const image = await rays.draw(scene, size, signal, false, progress)
+      signal.throwIfAborted()
+      const layer = document.createElement('canvas')
+      layer.width = size.width
+      layer.height = size.height
+      const context = layer.getContext('2d')
+      if (!context) throw new Error('Could not create the ray-traced layer. Try a smaller resolution.')
+      context.putImageData(image, 0, 0)
+      ctx.drawImage(layer, 0, 0)
+    } finally {
+      rays.dispose()
+    }
+  } else {
+    if (!capture) throw new Error('The 3D view is not ready yet. Try again in a moment.')
+    capture(scene, ctx)
+  }
   return png(canvas)
 }

@@ -130,7 +130,9 @@ void main() {
     float seam = abs(fract(world.x*1.65)-.5);
     pixel.rgb *= 1.-.17*(1.-smoothstep(0.,.026+footprint.x,seam));
   }
-  pixel.rgb *= 1.-frame[5].w*(1.-lit);
+  bool wall = tile == 3. || tile == 5.;
+  float shadow = frame[5].w * (wall && sun.w <= 1. ? .52 : 1.);
+  pixel.rgb *= 1.-shadow*(1.-lit);
   float ceiling = frame[6].w;
   if (ceiling > 0. && world.z <= ceiling+.001 && all(greaterThanEqual(uv,vec2(0.))) && all(lessThan(uv,vec2(1.)))) {
     vec4 bands = textureLod(lightMap,uv,0.);

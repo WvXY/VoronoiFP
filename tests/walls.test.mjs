@@ -95,6 +95,24 @@ test('corners and mixed-width T joints have a single cap; shifted openings clip 
   section(cut, 0.96)
 })
 
+test('wall skins keep light plaster down to the floor without flattening the height gradient', () => {
+  const plan = rectangle('Studio', 8, 6, 2)
+  const house = buildHouse({ plan, scene: evaluate(plan, defaults) })
+  const model = mesh()
+  drawWalls(model, house, ceiling, 2.18)
+  const { solid, materials } = model
+  const base = []
+  for (let i = 0; i < solid.length; i += triangleFloats) {
+    if (materials[i / triangleFloats] !== surface.plaster || solid[i + 2] !== 0) continue
+    const high = i + 2 * vertexFloats
+    if (solid[high + 2] !== ceiling) continue
+    base.push(solid[i + 3])
+    assert.ok(solid[high + 3] > solid[i + 3])
+  }
+  assert.ok(base.length && Math.min(...base) > 0.85)
+  assert.ok(Math.max(...base) - Math.min(...base) > 0.02)
+})
+
 test('acute turns bevel without spikes and a short reversed chord does not break the rim', () => {
   function span(x, y, u, v) {
     const w = Math.hypot(u - x, v - y)

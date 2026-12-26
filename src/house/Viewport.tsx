@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Gauge, Minus } from 'lucide-react'
 import { useViewport, type ViewportProps } from './useViewport.ts'
 import type { Backend } from './render.ts'
+import { useRayPreview } from './raytrace/useRayPreview.ts'
 
 const preference = 'voronoifp.fps.minimized'
 function minimized() {
@@ -12,7 +13,15 @@ function minimized() {
   }
 }
 
-export function RendererBadge({ backend, fps }: { backend: Backend; fps: number | null }) {
+export function RendererBadge({
+  backend,
+  fps,
+  trace,
+}: {
+  backend: Backend
+  fps: number | null
+  trace?: string
+}) {
   const [compact, minimize] = useState(minimized)
   const action = compact ? 'Show FPS' : 'Minimize FPS'
   function toggle() {
@@ -26,23 +35,23 @@ export function RendererBadge({ backend, fps }: { backend: Backend; fps: number 
   return (
     <div className="render-device floating">
       {!compact && (
-        <>
-          <span role="status" title="Active 3D renderer">
-            {backend}
-          </span>
-          <span
-            className="frame-rate"
-            title={fps === null ? 'Idle · frames render on demand' : 'Rendered frames per second'}
-          >
-            <strong>{fps ?? '—'}</strong> FPS
-          </span>
-        </>
+        <span role="status" title="Active 3D renderer">
+          {trace || backend}
+        </span>
+      )}
+      {!compact && !trace && (
+        <span
+          className="frame-rate"
+          title={fps === null ? 'Idle · frames render on demand' : 'Rendered frames per second'}
+        >
+          <strong>{fps ?? '—'}</strong> FPS
+        </span>
       )}
       <button
         type="button"
         aria-label={action}
         aria-expanded={!compact}
-        title={compact ? `${action} · ${backend}` : action}
+        title={compact ? `${action} · ${trace || backend}` : action}
         onClick={toggle}
       >
         {compact ? <Gauge /> : <Minus />}
@@ -53,6 +62,7 @@ export function RendererBadge({ backend, fps }: { backend: Backend; fps: number 
 
 export function Viewport(props: ViewportProps) {
   const { canvas, backend, ready, error, fps, gestures } = useViewport(props)
+  const { preview, trace } = useRayPreview(props, ready, canvas)
   return (
     <>
       <canvas
@@ -64,12 +74,13 @@ export function Viewport(props: ViewportProps) {
         aria-describedby="house-hint"
         {...gestures}
       />
+      {props.rayTracing && <canvas className="ray-preview" ref={preview} aria-hidden="true" hidden />}
       {error ? (
         <p className="house-error floating" role="alert">
           {error}
         </p>
       ) : ready ? (
-        <RendererBadge backend={backend} fps={fps} />
+        <RendererBadge backend={backend} fps={fps} trace={trace} />
       ) : (
         <div className="render-device floating">
           <span role="status" title="Active 3D renderer">

@@ -69,7 +69,7 @@ function skin(
   color: number,
   material: number,
   mapping: ReturnType<typeof courses>,
-  lightHeight = 1.8,
+  wallHeight?: number,
 ) {
   const { a, b } = edge
   const { mask, coords } = mapping(edge, material, low, high)
@@ -86,7 +86,7 @@ function skin(
     material,
     coords,
     mask,
-    lightHeight,
+    wallHeight,
   )
 }
 
@@ -131,9 +131,9 @@ export function drawWalls(model: Mesh, house: House, height: number, doorHeight:
   const full = edges.filter((e) => e.layers & 0b1000)
   const mapping = courses(full)
   for (const e of edges) {
-    const color = e.box.exterior ? style.facade : inside
-    const material =
-      e.box.exterior && e.front ? (residential ? surface.limestone : surface.stone) : surface.plaster
+    const outside = e.box.exterior && e.front
+    const color = outside ? style.facade : inside
+    const material = outside ? (residential ? surface.limestone : surface.stone) : surface.plaster
     // Merge consecutive intervals: one unbroken face on an ordinary pier.
     for (let i = 0; i < 4 && levels[i] < height; i++) {
       if (!(e.layers & (1 << i))) continue
@@ -149,7 +149,7 @@ export function drawWalls(model: Mesh, house: House, height: number, doorHeight:
     cap(model, reveal, levels[i], i === 2 ? inside : style.facade, surface.plaster, i > 1)
   }
   const top = cut ? edges.filter((e) => e.layers & 0b0010) : full
-  cap(model, top, height, cut ? 0x596367 : 0xe2dbcc, surface.plaster)
+  cap(model, top, height, cut ? 0xbab8ae : 0xe2dbcc, surface.plaster)
   const exterior = walls.filter((w) => w.exterior)
   const base = exterior.flatMap((w) => runs(w, w.door)).map((b) => ({ ...b, h: b.h + 0.08 }))
   band(model, base, -0.2, 0.19, 0x928675, true)

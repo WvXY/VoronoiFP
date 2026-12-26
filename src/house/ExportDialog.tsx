@@ -19,11 +19,20 @@ export function ExportDialog({ scene, aspect, capture, close }: Props) {
   const [surroundings, include] = useState(false)
   const [edge, setEdge] = useState(1920)
   const [look, setLook] = useState(scene.look)
+  const [trace, setTrace] = useState(!!scene.rayTracing)
+  const rayTracing = trace && look !== 'blueprint'
+  const [progress, setProgress] = useState(0)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const job = useRef<AbortController | null>(null)
   useLayoutEffect(() => () => job.current?.abort(), [])
   const layer = scene.section === 'Roof' ? 'Exterior' : scene.section
+  function buttonLabel() {
+    if (!busy) return image ? 'Render PNG' : 'Download GLB'
+    if (!image) return 'Preparing model…'
+    if (!rayTracing) return 'Rendering…'
+    return progress === 100 ? 'Encoding PNG…' : `Ray tracing ${progress}%`
+  }
   function choose(isImage: boolean) {
     setError('')
     setImage(isImage)
@@ -35,13 +44,19 @@ export function ExportDialog({ scene, aspect, capture, close }: Props) {
     job.current = controller
     setError('')
     setBusy(true)
+    setProgress(0)
     try {
       const name = `${scene.house.plan.name} ${layer}`
       if (image) {
-        if (!capture.current) throw new Error('The 3D view is not ready yet. Try again in a moment.')
-        const file = await imageFile({ ...scene, look }, imageSize(aspect, edge), capture.current, signal)
+        const file = await imageFile(
+          { ...scene, look, rayTracing },
+          imageSize(aspect, edge),
+          capture.current,
+          signal,
+          setProgress,
+        )
         signal.throwIfAborted()
-        download(file, filename(`${name} ${lighting[look].label}`, 'png'))
+        download(file, filename(`${name} ${lighting[look].label}${rayTracing ? ' ray traced' : ''}`, 'png'))
       } else {
         const { modelFile } = await import('./export/model.ts')
         signal.throwIfAborted()
@@ -107,6 +122,19 @@ export function ExportDialog({ scene, aspect, capture, close }: Props) {
                 </select>
               </label>
             </div>
+            <label className="export-option">
+              <input
+                type="checkbox"
+                checked={rayTracing}
+                disabled={busy || look === 'blueprint'}
+                onChange={(e) => setTrace(e.target.checked)}
+              />
+              Ray tracing{' '}
+              {look === 'blueprint'
+                ? '(unavailable in Blueprint)'
+                : '· reflections and detailed shadows (slower)'}
+            </label>
+            {busy && rayTracing && <progress aria-label="Ray tracing" max="100" value={progress} />}
           </>
         ) : (
           <>
@@ -115,7 +143,7 @@ export function ExportDialog({ scene, aspect, capture, close }: Props) {
               generated materials embedded in one GLB file.
             </p>
             {scene.house.site && (
-              <label className="include-site">
+              <label className="export-option">
                 <input
                   type="checkbox"
                   disabled={busy}
@@ -130,10 +158,9 @@ export function ExportDialog({ scene, aspect, capture, close }: Props) {
         {error && <p role="alert">{error}</p>}
         <button className="primary" onClick={save} disabled={busy}>
           {image ? <Camera /> : <Download />}
-          <span aria-live="polite">
-            {image ? (busy ? 'Rendering…' : 'Render PNG') : busy ? 'Preparing model…' : 'Download GLB'}
-          </span>
+          <span aria-live="polite">{buttonLabel()}</span>
         </button>
+        {image && busy && rayTracing && <button onClick={close}>Cancel render</button>}
       </div>
     </Modal>
   )

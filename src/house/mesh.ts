@@ -84,7 +84,7 @@ export function mesh(moving = false) {
     // Polygon edge i runs from vertex i to i+1. Joined surfaces can hide
     // subdivisions without suppressing the silhouette in Blueprint.
     edges = -1,
-    lightHeight = 1.8,
+    wallHeight?: number,
   ) {
     const buffer = isGlass(opacity) ? glass : solid
     const pitch = repeat[material] ?? 1
@@ -102,7 +102,11 @@ export function mesh(moving = false) {
         else if (length) uv.push((p.x * dx + p.y * dy) / (length * pitch), -z / pitch)
         else uv.push(p.x / pitch, p.y / pitch)
       }
-      const light = shade * (0.84 + 0.16 * Math.min(1, Math.max(0, z / lightHeight)))
+      const rise = Math.min(1, Math.max(0, z / (wallHeight ?? 1.8)))
+      const baked = shade * (0.84 + 0.16 * rise)
+      // Pale walls pick up diffuse room light. Keep the direction and height
+      // cues, but don't bake a deep shadow before the renderer adds its own.
+      const light = wallHeight ? 0.62 + 0.4 * baked : baked
       buffer.push(
         p.x,
         p.y,

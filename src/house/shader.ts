@@ -127,7 +127,10 @@ struct Surface {
                 + textureSampleCompareLevel(sunMap, sunFilter, shadowUV + q, z)
                 + textureSampleCompareLevel(sunMap, sunFilter, shadowUV - q, z));
   }
-  let ambient = 1.0 - scene.ground.w * (1.0 - lit);
+  // Skylight still reaches plaster and limestone in the sun's shadow.
+  let wall = s.tile == 3.0 || s.tile == 5.0;
+  let shadow = scene.ground.w * select(1.0, 0.52, wall && mode <= 1.0);
+  let ambient = 1.0 - shadow * (1.0 - lit);
   var rgb = color.rgb * (0.91 + 0.16 * facing);
   if (mode == 1.0) {
     rgb = color.rgb * mix(vec3f(0.85, 0.71, 0.78), vec3f(1.34, 1.01, 0.67), facing * lit) + vec3f(0.065, 0.025, 0.008);

@@ -14,6 +14,7 @@ import {
   Plus,
   RotateCcw,
   Rows2,
+  ScanLine,
   Shuffle,
   Sofa,
   Trees,
@@ -81,6 +82,7 @@ export default function BuildingView({
   const [exporting, setExporting] = useState(false)
   const [look, chooseLook] = useState<Look>('daylight')
   const [lights, switchLights] = useState(true)
+  const [rayTracing, setRayTracing] = useState(false)
   const [interior, chooseInterior] = useState<Interior>(defaultInterior)
   const { sky, horizon, ground } = lighting[look]
   const [scrubbing, setScrubbing] = useState(false)
@@ -98,6 +100,7 @@ export default function BuildingView({
     look,
     lights,
     moving,
+    rayTracing: rayTracing && look !== 'blueprint',
   }
   const panorama = view.surroundings && hasPanorama(look)
   const furnitureChoice = furnished && house.pieces.length > 0 && (
@@ -183,6 +186,24 @@ export default function BuildingView({
               ))}
             </select>
           </label>
+          <button
+            className="ray-toggle"
+            aria-label="Ray tracing"
+            aria-pressed={scene.rayTracing}
+            disabled={look === 'blueprint'}
+            title={
+              look === 'blueprint'
+                ? 'Ray tracing is unavailable in Blueprint'
+                : 'Ray tracing · refine the view when the camera stops'
+            }
+            onClick={() => {
+              setRayTracing((on) => !on)
+              if (walking) focusView()
+            }}
+          >
+            <ScanLine />
+            <span>Ray tracing</span>
+          </button>
           <button
             className="lamp-toggle"
             aria-label="Building lights"

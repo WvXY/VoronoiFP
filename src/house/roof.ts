@@ -252,6 +252,7 @@ function closeEdges(
           surface.limestone,
           coords,
           mask,
+          ceiling,
         )
       } else {
         model.face(

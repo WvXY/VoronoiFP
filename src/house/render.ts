@@ -38,6 +38,7 @@ export type Scene = {
   look: Look
   lights?: boolean
   moving?: boolean
+  rayTracing?: boolean
 }
 
 export type Capture = (scene: Scene, output: CanvasRenderingContext2D) => void
@@ -72,49 +73,50 @@ export async function renderer(
 // furnishings) survives even when a different backend must claim a new canvas.
 const covered = (section: Scene['section']) => section === 'Roof' || section === 'Walk'
 export function sceneRenderer(driver: Driver, materials: HTMLCanvasElement | null = null) {
-  let previous: Scene | undefined
-  let size = 0
+  const prepare = sceneLoader(driver.load, materials)
   return {
     draw(scene: Scene, target?: FrameSize) {
-      const { house, section, furnished, interior, roof, camera, look, moving } = scene
-      if (
-        !previous ||
-        previous.house !== house ||
-        previous.moving !== moving ||
-        previous.section !== section ||
-        previous.furnished !== furnished ||
-        previous.roof !== roof ||
-        previous.interior !== interior
-      ) {
-        const mesh = building(house, section, furnished, roof, interior, !!materials, true, moving)
-        const repaint =
-          !previous ||
-          previous.moving !== moving ||
-          // A pitch change replaces only the roof profile. Keep the floor
-          // atlas, which depends on walls, surroundings and furnishings.
-          previous.house.walls !== house.walls ||
-          previous.house.site !== house.site ||
-          previous.furnished !== furnished ||
-          previous.interior !== interior ||
-          covered(previous.section) !== covered(section)
-        const atlas = repaint
-          ? floorTexture(house, section === 'Walk' ? 'Roof' : section, furnished, interior, materials, moving)
-          : null
-        if (atlas) size = atlas.size
-        // Sample the same lamps and wall occlusion on a coarser grid in motion.
-        const field = repaint ? bakeLights(mesh.lights, house, size, moving ? 64 : undefined) : null
-        driver.load(
-          mesh,
-          atlas?.image ?? null,
-          size,
-          house.center,
-          roof === 'Flat' ? house.roof.flatTop : -1,
-          field,
-        )
-        previous = scene
-      }
-      driver.draw(camera, look, target, scene.lights)
+      prepare(scene)
+      driver.draw(scene.camera, scene.look, target, scene.lights)
     },
     dispose: driver.dispose,
+  }
+}
+
+// Raster and ray-traced frames share the same geometry, atlas and lamp rules.
+export function sceneLoader(load: Driver['load'], materials: HTMLCanvasElement | null) {
+  let previous: Scene | undefined
+  let size = 0
+  return (scene: Scene) => {
+    const { house, section, furnished, interior, roof, moving } = scene
+    if (
+      !previous ||
+      previous.house !== house ||
+      previous.moving !== moving ||
+      previous.section !== section ||
+      previous.furnished !== furnished ||
+      previous.roof !== roof ||
+      previous.interior !== interior
+    ) {
+      const mesh = building(house, section, furnished, roof, interior, !!materials, true, moving)
+      const repaint =
+        !previous ||
+        previous.moving !== moving ||
+        // A pitch change replaces only the roof profile. Keep the floor
+        // atlas, which depends on walls, surroundings and furnishings.
+        previous.house.walls !== house.walls ||
+        previous.house.site !== house.site ||
+        previous.furnished !== furnished ||
+        previous.interior !== interior ||
+        covered(previous.section) !== covered(section)
+      const atlas = repaint
+        ? floorTexture(house, section === 'Walk' ? 'Roof' : section, furnished, interior, materials, moving)
+        : null
+      if (atlas) size = atlas.size
+      // Sample the same lamps and wall occlusion on a coarser grid in motion.
+      const field = repaint ? bakeLights(mesh.lights, house, size, moving ? 64 : undefined) : null
+      load(mesh, atlas?.image ?? null, size, house.center, roof === 'Flat' ? house.roof.flatTop : -1, field)
+      previous = scene
+    }
   }
 }
