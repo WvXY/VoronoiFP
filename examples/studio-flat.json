@@ -1,0 +1,20 @@
+{
+  "plan": {
+    "name": "Studio Flat",
+    "buildingType": "apartment",
+    "outline": [
+      { "x": 0, "y": 0 },
+      { "x": 7, "y": 0 },
+      { "x": 7, "y": 4 },
+      { "x": 0, "y": 4 }
+    ],
+    "rooms": [
+      { "name": "Studio", "icon": "sofa", "color": "#b8ddc1", "target": 20 },
+      { "name": "Bathroom", "icon": "bath", "color": "#aed5f0", "target": 8 }
+    ],
+    "links": [[0, 1]],
+    "xy": [2.1, 2.24, 6.1, 1.76],
+    "owner": [0, 1]
+  },
+  "settings": { "area": 1, "wall": 0.2, "topology": 1, "lloyd": 0.1, "learningRate": 0.05, "iterations": 100 }
+}

@@ -28,6 +28,19 @@ test('the opening editor connects its navigation, inspectors and playback contro
   assert.equal(html.match(/class="room-row"/g).length, html.match(/aria-label="Connect /g).length)
 })
 
+test('the plan menu shows a thumbnail, hint and room count for each example', async () => {
+  const { ProjectMenu } = await load('app/ProjectActions')
+  const html = render(ProjectMenu, { menu: 'project', studio: { plan: { name: 'Modern House' } } })
+  const rows = [...html.matchAll(/<button class="example-plan( active)?">(.*?)<\/button>/gs)]
+  assert.equal(rows.length, 8)
+  for (const [, active, row] of rows) {
+    assert.match(row, /<svg .*<path .*<\/svg>.*<small>[^<]+<\/small>.*<small>\d+ rooms<\/small>/s)
+    assert.equal(Boolean(active), row.includes('Modern House'))
+  }
+  assert.match(rows[0][2], /Studio Flat.*2 rooms/s)
+  assert.match(rows.at(-1)[2], /Department Hall.*12 rooms/s)
+})
+
 test('room area comparisons show a signed difference and no misleading negative zero', async () => {
   const { roomArea } = await load('editor/rooms/Rooms')
   assert.equal(roomArea(12.14, 10, 'Current'), '12.1 m²')

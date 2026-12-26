@@ -1,6 +1,5 @@
-import { useRef } from 'react'
+import { useMemo, useRef } from 'react'
 import {
-  Building2,
   Check,
   ChevronDown,
   CircleHelp,
@@ -17,13 +16,13 @@ import {
   Table2,
   Waypoints,
 } from 'lucide-react'
-import departmentHall from '../../examples/department-hall.json?raw'
 import { Popover } from '../shared/ui/overlays.tsx'
-import { presetPreviews } from '../plans.ts'
+import { Thumbnail } from '../shared/drawing/Thumbnail.tsx'
+import { evaluate } from '../solver/optimize.ts'
+import { examplePlans, type ExamplePlan } from './examplePlans.ts'
 import { ResearchLinks } from './Help.tsx'
 import { SaveAs, SavedPlans } from './SavedPlans.tsx'
 import {
-  openProject,
   useProjectActions,
   useProjectMenu,
   type ActionProps,
@@ -32,11 +31,35 @@ import {
 
 export type { Menu } from './useProjectCommands.ts'
 
+function ExamplePlans({ current, load }: { current: string; load: (example: ExamplePlan) => void }) {
+  const examples = useMemo(
+    () => examplePlans().map((example) => ({ example, scene: evaluate(example.plan, example.settings) })),
+    [],
+  )
+  return examples.map(({ example, scene }) => {
+    const { plan, hint } = example
+    return (
+      <button
+        key={plan.name}
+        className={current === plan.name ? 'example-plan active' : 'example-plan'}
+        onClick={() => load(example)}
+      >
+        <Thumbnail view={{ plan, scene }} />
+        <span>
+          {plan.name}
+          <small>{hint}</small>
+        </span>
+        <small>{plan.rooms.length} rooms</small>
+      </button>
+    )
+  })
+}
+
 export function ProjectMenu(props: ProjectMenuProps) {
   const { studio, menu, open, close, refresh } = props
   const { plan } = studio
   const input = useRef<HTMLInputElement>(null)
-  const { notice, notify, upload, loadPreset, toggleProject, newPlan } = useProjectMenu(props)
+  const { notice, notify, upload, loadExample, toggleProject, newPlan } = useProjectMenu(props)
 
   return (
     <>
@@ -83,25 +106,7 @@ export function ProjectMenu(props: ProjectMenuProps) {
             </button>
             <hr />
             <div className="menu-title">Example plans</div>
-            {presetPreviews.map(({ name, points, viewBox, strokeWidth }, i) => (
-              <button
-                key={i}
-                className={plan.name === name ? 'active' : undefined}
-                onClick={() => loadPreset(i)}
-              >
-                <svg viewBox={viewBox} fill="none" stroke="currentColor">
-                  <polygon points={points} strokeWidth={strokeWidth} />
-                </svg>
-                {name}
-              </button>
-            ))}
-            <button
-              className={plan.name === 'Department Hall' ? 'active' : undefined}
-              onClick={() => openProject(departmentHall, studio, refresh)}
-            >
-              <Building2 />
-              Department Hall
-            </button>
+            <ExamplePlans current={plan.name} load={loadExample} />
             <button className="menu-help" onClick={() => open('help')}>
               <CircleHelp />
               Help &amp; shortcuts

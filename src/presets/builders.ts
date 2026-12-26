@@ -44,7 +44,7 @@ export function rectangle(name: string, width: number, height: number, count: nu
   return seedPlan({ name, outline, rooms, links: starLinks(rooms.length), xy: [], owner: [] }, 0, count * 4)
 }
 
-export function curvedOutline(count = 48): Point[] {
+export function curvedOutline(count = 48, width = 15): Point[] {
   const raw: Point[] = []
   for (let i = 0; i < count; i++) {
     const t = (i * 2 * Math.PI) / count
@@ -52,7 +52,7 @@ export function curvedOutline(count = 48): Point[] {
     raw.push({ x: r * Math.cos(t), y: r * Math.sin(t) * 0.92 })
   }
   const box = bounds(raw),
-    scale = 15 / box.width
+    scale = width / box.width
   const pts = raw.map((p) => ({
     x: +((p.x - box.x) * scale).toFixed(3),
     y: +((p.y - box.y) * scale).toFixed(3),

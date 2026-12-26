@@ -41,6 +41,26 @@
   scrollbar-width: thin;
   scrollbar-color: var(--track-bg) transparent;
 }
+.projects .example-plan {
+  height: 46px;
+  text-align: left;
+}
+.example-plan svg {
+  width: 34px;
+  height: 30px;
+}
+.example-plan small {
+  display: block;
+  font-size: 11px;
+  color: var(--subtle);
+}
+.example-plan span small {
+  margin-top: 3px;
+}
+.example-plan > small {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
 .export-menu,
 .speeds {
   right: 0;

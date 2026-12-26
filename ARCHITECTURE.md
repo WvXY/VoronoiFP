@@ -46,6 +46,8 @@ The [optimization chapter](src/guide/Optimization.tsx) separates the [figure](sr
 
 ## New plans and project files
 
+The [Example plans menu](src/app/examplePlans.ts) combines editable [project files](examples/) with a selection from the [preset catalog](src/plans.ts). Order the menu by increasing room and site counts without renumbering presets. Modern House opens with its replay; bundled projects keep their own settings and wall finish. The [example tests](tests/examples.test.mjs) check the opening and optimized layouts.
+
 [New plan](src/newPlan/NewPlan.tsx) owns an isolated three-step draft. [Boundary import](src/newPlan/boundary.ts) dispatches to [coordinate and SVG parsers](src/newPlan/formats/) before converting units and [normalizing the outline](src/newPlan/outline.ts). The [sketch model](src/newPlan/sketch.ts) handles corner edits and local undo independently of the editor.
 
 [Building programs](src/presets/buildings.ts) define each building type’s suggested size, seed, rooms, weights and links. [Room setup](src/newPlan/program.ts) fits targets and prepares graph-aware placement. The optional `buildingType` field survives edits, saved projects and exports. Older projects default to a house. [useStartPreview](src/newPlan/useStartPreview.ts) owns the cancellable [worker](src/newPlan/worker.ts). A result is usable only for its original request and must pass the same `validPlan` check as imported projects. Creating the plan makes one undoable edit; starting optimization reuses normal editor playback.

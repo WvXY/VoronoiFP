@@ -1,4 +1,3 @@
-import { bounds } from './solver/geometry.ts'
 import type { Plan } from './solver/optimize.ts'
 import { buildTemplate, polygon, sampleTemplate } from './presets/builders.ts'
 import { buildings, initialProgram } from './presets/buildings.ts'
@@ -44,14 +43,3 @@ export function preset(index: number): Plan {
 }
 
 export const presets = catalog.map(({ name }) => name)
-export const presetPreviews = catalog.map(({ name, outline }) => {
-  const box = bounds(outline),
-    span = Math.max(box.width, box.height),
-    size = span * 1.24
-  return {
-    name,
-    points: outline.map((p) => `${p.x},${p.y}`).join(' '),
-    viewBox: `${box.x - (size - box.width) / 2} ${box.y - (size - box.height) / 2} ${size} ${size}`,
-    strokeWidth: size * 0.082,
-  }
-})

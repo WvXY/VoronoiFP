@@ -1,0 +1,27 @@
+{
+  "plan": {
+    "name": "Small Office",
+    "buildingType": "office",
+    "outline": [
+      { "x": 0, "y": 0 },
+      { "x": 12, "y": 0 },
+      { "x": 12, "y": 9 },
+      { "x": 0, "y": 9 }
+    ],
+    "rooms": [
+      { "name": "Open Workspace", "icon": "workspace", "color": "#b8ddc1", "target": 46 },
+      { "name": "Reception", "icon": "reception", "color": "#fac39f", "target": 20 },
+      { "name": "Meeting Room", "icon": "meeting", "color": "#f5df95", "target": 24 },
+      { "name": "Private Office", "icon": "desk", "color": "#cfc4ef", "target": 18 }
+    ],
+    "links": [
+      [0, 1],
+      [0, 2],
+      [1, 2],
+      [0, 3]
+    ],
+    "xy": [6.2, 2.2, 6.4, 6, 10.1, 6.4, 2.3, 6.8, 2.5, 2.4, 9.5, 1.65],
+    "owner": [0, 0, 0, 1, 2, 3]
+  },
+  "settings": { "area": 1, "wall": 0.2, "topology": 1, "lloyd": 0.1, "learningRate": 0.05, "iterations": 150 }
+}

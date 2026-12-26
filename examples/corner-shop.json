@@ -1,0 +1,25 @@
+{
+  "plan": {
+    "name": "Corner Shop",
+    "buildingType": "shop",
+    "outline": [
+      { "x": 0, "y": 0 },
+      { "x": 10, "y": 0 },
+      { "x": 10, "y": 7 },
+      { "x": 2, "y": 7 },
+      { "x": 0, "y": 5 }
+    ],
+    "rooms": [
+      { "name": "Sales Floor", "icon": "retail", "color": "#b8ddc1", "target": 40 },
+      { "name": "Stockroom", "icon": "storage", "color": "#cfc4ef", "target": 16 },
+      { "name": "Checkout", "icon": "checkout", "color": "#fac39f", "target": 12 }
+    ],
+    "links": [
+      [0, 1],
+      [0, 2]
+    ],
+    "xy": [3.05, 1.9, 3.25, 5.2, 8.25, 1.55, 8.55, 5.4],
+    "owner": [0, 0, 1, 2]
+  },
+  "settings": { "area": 1, "wall": 0.2, "topology": 1, "lloyd": 0.1, "learningRate": 0.05, "iterations": 125 }
+}

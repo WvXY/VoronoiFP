@@ -23,8 +23,8 @@ export const templates: Template[] = [
     links: [
       [0, 1],
       [0, 2],
-      [0, 3],
       [0, 4],
+      [3, 4],
       [2, 3],
     ],
     pinned: [
@@ -37,13 +37,13 @@ export const templates: Template[] = [
       ],
     ],
     centers: [
-      [6.4, 4],
-      [8.8, 1.8],
-      [2.6, 2],
-      [1.8, 6.2],
+      [5.3, 4.5],
+      [8.8, 1.6],
+      [2, 2.5],
+      [1.6, 6.3],
     ],
-    sites: 36,
-    seed: 3,
+    sites: 11,
+    seed: 7,
   },
   {
     name: 'L-Shaped Villa',
@@ -361,7 +361,7 @@ export const templates: Template[] = [
   },
   {
     name: 'Curved Pavilion',
-    outline: curvedOutline(),
+    outline: curvedOutline(48, 18),
     rooms: [
       { name: 'Living Room', icon: 'sofa', color: colors[0], ratio: 34 },
       { name: 'Studio', icon: 'pen', color: colors[9], ratio: 22 },
@@ -380,14 +380,14 @@ export const templates: Template[] = [
       [2, 3],
     ],
     centers: [
-      [7.5, 5.2],
-      [2.6, 4.4],
-      [11.4, 3],
-      [12.2, 6.8],
-      [3.2, 7.8],
-      [7.6, 1.8],
+      [9, 6.2],
+      [3.1, 5.3],
+      [13.7, 3.6],
+      [14.6, 8.2],
+      [3.8, 9.4],
+      [9.1, 2.2],
     ],
-    sites: 48,
+    sites: 13,
     seed: 0,
   },
 ]

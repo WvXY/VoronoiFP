@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { readPlan, save, type ExportFormat } from '../files.ts'
-import { preset } from '../plans.ts'
 import type { Studio } from '../useStudio.ts'
+import type { ExamplePlan } from './examplePlans.ts'
 
 export type Menu = 'new' | 'project' | 'export' | 'help' | 'random' | 'rename' | 'save' | 'saved' | null
 
@@ -19,7 +19,7 @@ export function visibleSnapshot({ plan, doc, finished }: Studio, name?: string) 
   return { plan: name === undefined ? plan : { ...plan, name }, settings: doc.settings, finished }
 }
 
-// Files, bundled projects and browser copies all restore the same editable data.
+// Files and browser copies restore the same editable data.
 export function openProject(text: string, studio: Studio, refresh: () => void) {
   const { plan, settings, finished } = readPlan(text)
   studio.load(plan, settings, finished)
@@ -64,8 +64,9 @@ export function useProjectMenu(props: ProjectMenuProps) {
     return () => window.removeEventListener('keydown', shortcut)
   }, [pause, open])
 
-  function loadPreset(index: number) {
-    studio.load(index ? preset(index) : undefined)
+  function loadExample({ plan, settings, finished, replay }: ExamplePlan) {
+    // Only the opening example has a recorded timeline.
+    studio.load(replay ? undefined : plan, settings, finished)
     refresh()
   }
 
@@ -89,7 +90,7 @@ export function useProjectMenu(props: ProjectMenuProps) {
     notice,
     notify,
     upload,
-    loadPreset,
+    loadExample,
     toggleProject: () => pauseAndOpen(props, menu === 'project' ? null : 'project'),
     newPlan: () => pauseAndOpen(props, 'new'),
   }
