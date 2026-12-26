@@ -20,6 +20,17 @@ type Vertex = {
   t: number
 }
 const near = 0.03
+
+// Glass does not write depth. Give shared edges to just one triangle using
+// the top-left fill rule. Convert the same subpixel tolerance to barycentric
+// units on both sides, even when the triangles differ in size or winding.
+const edgeTolerance = 1e-8
+function glassEdge(dx: number, dy: number, area: number) {
+  const topLeft = dy === 0 ? dx > 0 : dy < 0
+  const bias = (edgeTolerance * Math.hypot(dx, dy)) / area
+  return topLeft ? -bias : bias
+}
+
 function intersect(a: Vertex, b: Vertex): Vertex {
   const t = (near - a.z) / (b.z - a.z)
   const mix = (x: number, y: number) => x + (y - x) * t
@@ -84,16 +95,20 @@ export function rasterize(
       by = horizon - (scale * b.y) / b.z
     const cx = width / 2 + (scale * c.x) / c.z,
       cy = horizon - (scale * c.y) / c.z
-    const x0 = Math.max(0, Math.ceil(Math.min(ax, bx, cx) - 0.5)),
-      x1 = Math.min(width - 1, Math.max(ax, bx, cx) - 0.5)
-    const y0 = Math.max(0, Math.ceil(Math.min(ay, by, cy) - 0.5)),
-      y1 = Math.min(height - 1, Math.max(ay, by, cy) - 0.5)
+    const glass = isGlass(opacity)
+    const pad = glass ? edgeTolerance : 0
+    const x0 = Math.max(0, Math.ceil(Math.min(ax, bx, cx) - 0.5 - pad)),
+      x1 = Math.min(width - 1, Math.max(ax, bx, cx) - 0.5 + pad)
+    const y0 = Math.max(0, Math.ceil(Math.min(ay, by, cy) - 0.5 - pad)),
+      y1 = Math.min(height - 1, Math.max(ay, by, cy) - 0.5 + pad)
     const area = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy)
     if (x0 > x1 || y0 > y1 || Math.abs(area) < 1e-7) return
     // Perspective-correct barycentric interpolation using reciprocal depth.
     const emitting = opacity > 1
     if (emitting) opacity = 1
-    const glass = isGlass(opacity)
+    const minL = glass ? glassEdge(cx - bx, cy - by, area) : -1e-8
+    const minM = glass ? glassEdge(ax - cx, ay - cy, area) : -1e-8
+    const maxLM = glass ? 1 - glassEdge(bx - ax, by - ay, area) : 1.00000001
     const plant = tile >= surface.tree
     const tileX = (tile % 4) * cell + inset,
       tileY = Math.floor(tile / 4) * cell + inset
@@ -104,7 +119,7 @@ export function rasterize(
           dy = y + 0.5 - cy
         const l = ((by - cy) * dx + (cx - bx) * dy) / area,
           m = ((cy - ay) * dx + (ax - cx) * dy) / area
-        if (l < -1e-8 || m < -1e-8 || l + m > 1.00000001) continue
+        if (l < minL || m < minM || l + m > maxLM) continue
         const p = l / a.z,
           q = m / b.z,
           r = (1 - l - m) / c.z

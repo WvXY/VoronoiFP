@@ -83,11 +83,51 @@ test('collapsed fan triangles leave no vertices or attributes, but vertical face
   m.face(wall, 0xffffff, 1, 1, surface.timber, coords)
   m.face(wall, 0xffffff, 1, 0.4)
   assert.deepEqual(m.materials, [surface.timber])
-  assert.equal(m.outlines.length, 1)
+  assert.deepEqual(m.outlines, [7])
   assert.deepEqual(m.uv, [0, 0, 2, 2, 0, 2])
   const upload = pack(m)
   assert.equal(upload.opaque, 3)
   assert.equal(upload.panes, 3)
+})
+
+test('tapered slabs retain the whole Blueprint perimeter without outlining the floor', () => {
+  for (const y of [0, 1]) {
+    const m = mesh()
+    // The first or last triangle of the strip collapses at the tip.
+    m.slab(
+      [
+        { x: 0, y },
+        { x: 2, y },
+        { x: 0, y: 1 - y },
+      ],
+      -0.2,
+      0,
+      0xffffff,
+      true,
+    )
+    assert.deepEqual(m.outlines, [5, 3, 5, 3, 5, 3, 0, 7])
+    const { bytes, opaque } = pack(m)
+    assert.equal(opaque, 24)
+    for (let i = 0; i < 3; i++) {
+      const edges = new Uint8Array(bytes, (opaque - 3 + i) * stride + vertexFloats * 4, 3)
+      assert.deepEqual(
+        [...edges],
+        [0, 1, 2].map((j) => (i === j ? 255 : 0)),
+      )
+    }
+  }
+})
+
+test('tapered faces respect the edge bits of the surviving boundary segments', () => {
+  const m = mesh()
+  const a = [{ x: 0, y: 0 }, 0],
+    b = [{ x: 2, y: 0 }, 0],
+    c = [{ x: 0, y: 1 }, 0]
+  m.face([a, a, b, c], 0xffffff, 1, 1, 0, undefined, 0b0010)
+  m.face([a, b, c, c], 0xffffff, 1, 1, 0, undefined, 0b1000)
+  m.face([a, a, b, c], 0xffffff, 1, 1, 0, undefined, 0b0001)
+  m.face([a, b, c, c], 0xffffff, 1, 1, 0, undefined, 0b0100)
+  assert.deepEqual(m.outlines, [4, 2, 0, 0])
 })
 
 test('material IDs and local coordinates stay aligned through the packed mesh and software cutouts', () => {

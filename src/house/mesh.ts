@@ -117,24 +117,35 @@ export function mesh(moving = false) {
         opacity,
       )
     }
+    const ink = opacity === 0 || material >= surface.tree ? 0 : edges
+    // A collapsed end of the fan can turn a diagonal into a perimeter edge.
+    // Ignore repeated points, but never ink over a deliberately hidden segment.
+    function boundary(from: number, to: number) {
+      if (!ink) return false
+      if (to === from + 1) return !!(ink & (1 << from))
+      for (let j = from; j < to; j++) {
+        if (ink & (1 << j)) continue
+        const [a, az] = points[j],
+          [b, bz] = points[(j + 1) % points.length]
+        if (Math.hypot(b.x - a.x, b.y - a.y, bz - az) > 1e-10) return false
+      }
+      return true
+    }
+    let last = 0
     for (let i = 2; i < points.length; i++) {
       if (collapsed(points[0], points[i - 1], points[i])) continue
-      // One bit per opposite edge. Hide the fan's internal diagonals and
-      // the artificial seams between trapezoids on the textured floor.
       if (buffer === solid) {
         materials.push(material)
-        outlines.push(
-          opacity === 0 || material >= surface.tree
-            ? 0
-            : ((edges >> (i - 1)) & 1) |
-                (i === points.length - 1 && edges & (1 << i) ? 2 : 0) |
-                (i === 2 && edges & 1 ? 4 : 0),
-        )
+        // One bit per opposite edge. Only the first and last surviving
+        // triangles can have visible edges incident to the fan origin.
+        outlines.push(((ink >> (i - 1)) & 1) | (!last && boundary(0, i - 1) ? 4 : 0))
+        last = i
       }
       vertex(0)
       vertex(i - 1)
       vertex(i)
     }
+    if (last && boundary(last, points.length)) outlines[outlines.length - 1] |= 2
   }
   function sides(
     ring: Point[],
