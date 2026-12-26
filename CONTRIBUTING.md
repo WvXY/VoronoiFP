@@ -22,7 +22,16 @@ Use the Node version in `.node-version`. [Run and test](README.md#run-and-test) 
 
 4. Describe what changed and how you checked it. Add screenshots for visible changes.
 
-- **Experiments:** a study is a self-contained folder. Follow [Add a study](src/experimental/studies/README.md#add-a-study).
-- **Door optimizer:** the files in `src/doors/flowportals/` are synced from [FlowPortals](https://github.com/WvXY/FlowPortals). Change them there, not here.
+The **door optimizer** in `src/doors/flowportals/` is synced from [FlowPortals](https://github.com/WvXY/FlowPortals). Change those files there, not here.
+
+## Contributor guides
+
+The guides work without an agent. The optional workspace skills pair each guide with a checklist and focused tests.
+
+- [Debug a 3D mesh](docs/mesh.md) — trace a triangular slab from faces to packed vertices. [Mesh skill](.agents/skills/voronoifp-mesh/SKILL.md)
+- [Diagnose a furniture fit](docs/furniture.md) — distinguish a missing piece from a blocked walkway. [Furniture skill](.agents/skills/voronoifp-furniture/SKILL.md)
+- [Add a study](src/experimental/studies/README.md#add-a-study) — build a removable panel and decide whether it needs a Floor plan switch. [Study skill](.agents/skills/voronoifp-study/SKILL.md)
+
+## License
 
 Contributions are accepted under the [MIT License](LICENSE). Name the source and license of any code, image or font you did not make yourself.
