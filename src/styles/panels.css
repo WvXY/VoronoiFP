@@ -304,6 +304,8 @@ button.icon.lock svg {
   justify-content: space-between;
 }
 .site-merge {
+  --switch-on: var(--accent);
+  --switch-thumb: white;
   display: grid;
   gap: 9px;
 }
@@ -311,31 +313,6 @@ button.icon.lock svg {
   display: flex;
   align-items: center;
   gap: 7px;
-}
-.site-merge input[role='switch'] {
-  appearance: none;
-  width: 34px;
-  height: 20px;
-  border-radius: 12px;
-  padding: 3px;
-  background: var(--switch-off, #cdd1d6);
-  transition: background 0.15s;
-}
-.site-merge input[role='switch']::before {
-  content: '';
-  display: block;
-  width: 14px;
-  height: 14px;
-  background: white;
-  border-radius: 50%;
-  box-shadow: 0 1px 3px #0002;
-  transition: transform 0.15s;
-}
-.site-merge input[role='switch']:checked {
-  background: var(--accent);
-}
-.site-merge input[role='switch']:checked::before {
-  transform: translateX(14px);
 }
 .site-count {
   font-size: 12px;

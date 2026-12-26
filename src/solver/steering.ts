@@ -1,5 +1,5 @@
 import { area, bounds, distance, type Point } from './geometry.ts'
-import { enabled } from './experiments.ts'
+import { enabled, experimentValue } from './experiments.ts'
 import { contactThreshold } from './metrics.ts'
 import type { Plan, Settings } from './model.ts'
 import { evaluate, powerCandidate } from './objective.ts'
@@ -34,10 +34,10 @@ export function projectMark(plan: Plan, settings: Settings): Mark | undefined {
   return {
     room,
     kind: options.fieldMode ?? 'Attract',
-    strength: options.fieldStrength ?? 1,
+    strength: experimentValue(options, 'fieldStrength'),
     at: {
-      x: box.x + (box.width * (options.fieldX ?? 50)) / 100,
-      y: box.y + (box.height * (options.fieldY ?? 50)) / 100,
+      x: box.x + (box.width * experimentValue(options, 'fieldX')) / 100,
+      y: box.y + (box.height * experimentValue(options, 'fieldY')) / 100,
     },
   }
 }
@@ -63,7 +63,7 @@ export function evolve(plan: Plan, settings: Settings, xy: number[], step: numbe
   const fixed = siteLocks(plan)
   if (fixed.every(Boolean)) return xy
   const rand = random(Math.imul(step, 2654435761))
-  const amplitude = (settings.experiments?.evolutionStrength ?? 1) * lr
+  const amplitude = experimentValue(settings.experiments, 'evolutionStrength') * lr
   const base = evaluate(plan, settings, xy)
   const threshold = contactThreshold(base.total)
   const contacts = plan.links.filter(([a, b]) => base.adjoining[a][b] >= threshold)

@@ -1,6 +1,7 @@
 import { resolveDoors } from '../../layout/openings.ts'
 import { example } from '../../plans.ts'
 import {
+  changesFinish,
   changesTrajectory,
   enabled,
   toggleExperiment,
@@ -102,13 +103,10 @@ export function updateWallFinish(doc: Project, change: WallFinishChange): Projec
 }
 
 function refitProject(doc: Project, settings: Settings): Project {
-  const a = doc.settings.experiments,
-    b = settings.experiments
   const refit =
     settings.wallStyle !== doc.settings.wallStyle ||
     settings.wallSmoothness !== doc.settings.wallSmoothness ||
-    enabled(a, 'curvature') !== enabled(b, 'curvature') ||
-    (enabled(b, 'curvature') && (a?.curveSteps !== b?.curveSteps || a?.curveBudget !== b?.curveBudget))
+    changesFinish(doc.settings.experiments, settings.experiments)
   const modeChanged = settings.wallMode !== doc.settings.wallMode
   if (!refit && (!modeChanged || !doc.frames.some((f) => f.doorLayout))) return { ...doc, settings }
 

@@ -1,4 +1,4 @@
-import { enabled } from './experiments.ts'
+import { enabled, experimentValue } from './experiments.ts'
 import { clamp } from './geometry.ts'
 import { defaultSmoothness, departmentDoorWidth, type Diagram, type Plan, type Settings } from './optimize.ts'
 import { fit } from './finishing/fit.ts'
@@ -31,8 +31,8 @@ export function straighten(
       if (!result) continue
       if (!curved || !enabled(settings.experiments, 'curvature')) return result
       const door = plan.buildingType === 'departmentStore' ? departmentDoorWidth : 1
-      const steps = clamp(Math.round(settings.experiments?.curveSteps ?? 20), 1, 60)
-      const budget = clamp(settings.experiments?.curveBudget ?? 80, 5, 100) / 100
+      const steps = clamp(Math.round(experimentValue(settings.experiments, 'curveSteps')), 1, 60)
+      const budget = clamp(experimentValue(settings.experiments, 'curveBudget'), 5, 100) / 100
       return refine(plan, raw, result, door, budget, steps).after.fit
     }
     return null

@@ -70,6 +70,42 @@ input[type='checkbox'] {
   cursor: pointer;
   margin: 0;
 }
+input.toggle[role='switch'] {
+  appearance: none;
+  flex: none;
+  width: 36px;
+  height: 21px;
+  border: 0;
+  border-radius: 12px;
+  padding: 3px;
+  background: var(--subtle);
+  transition: background 0.15s;
+}
+input.toggle[role='switch']::before {
+  content: '';
+  display: block;
+  width: 15px;
+  height: 15px;
+  background: var(--surface);
+  border-radius: 50%;
+  box-shadow: 0 1px 3px #0002;
+  transition: transform 0.15s;
+}
+input.toggle[role='switch']:checked {
+  background: var(--switch-on, var(--active-text));
+}
+input.toggle[role='switch']:checked::before {
+  background: var(--switch-thumb, var(--on-active));
+  transform: translateX(15px);
+}
+@media (forced-colors: active) {
+  input.toggle[role='switch'] {
+    appearance: auto;
+  }
+  input.toggle[role='switch']::before {
+    display: none;
+  }
+}
 .room-editor,
 .modal-form {
   display: flex;
@@ -203,4 +239,109 @@ a {
 :root[data-theme='dark'] .toast {
   background: #35404c;
   border: var(--line);
+}
+
+/* A shared frame keeps actions reachable while long settings lists scroll. */
+dialog.settings-dialog {
+  --inset: 22px;
+  width: min(620px, 95vw);
+  max-width: 100%;
+  max-height: 96dvh;
+  font-size: 13px;
+  color: var(--toolbar-text);
+}
+.settings-dialog > div {
+  display: flex;
+  flex-direction: column;
+  padding: var(--inset) 0 0;
+  max-height: 95dvh;
+}
+.settings-dialog .heading {
+  margin: 0 var(--inset) 4px;
+  color: var(--dark);
+}
+.settings-scope {
+  margin: 0 var(--inset) 16px;
+  overflow-wrap: anywhere;
+  color: var(--subtle);
+  line-height: 1.45;
+}
+.settings-scope strong {
+  color: var(--toolbar-text);
+  font-weight: 570;
+}
+.settings-scroll {
+  overflow: auto;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+  padding: 16px var(--inset) 20px;
+  border-block: var(--line);
+  background: var(--canvas);
+}
+.settings-actions {
+  display: flex;
+  align-items: center;
+  padding: 14px var(--inset);
+  gap: 6px;
+}
+.settings-actions p {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 1.4;
+  min-height: 2.8em;
+  color: var(--subtle);
+  font-variant-numeric: tabular-nums;
+}
+.settings-actions p.restart {
+  color: var(--warning);
+}
+.settings-actions svg {
+  width: 17px;
+  height: 17px;
+  flex: none;
+}
+.settings-actions button {
+  min-height: 38px;
+  padding: 0 11px;
+}
+.settings-actions .settings-apply {
+  background: var(--active-text);
+  color: var(--on-active);
+  padding-inline: 15px;
+  font-weight: 580;
+}
+.settings-actions .settings-apply:hover {
+  background: var(--active-hover);
+}
+@media (max-width: 660px) {
+  dialog.settings-dialog {
+    --inset: 14px;
+  }
+  .settings-actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    padding-block: 10px;
+    gap: 4px;
+  }
+  .settings-actions p {
+    flex: 1 0 100%;
+  }
+  .settings-actions button {
+    padding-inline: 7px;
+    font-size: 12px;
+  }
+  .settings-actions .settings-apply svg {
+    display: none;
+  }
+}
+@media (max-height: 480px) {
+  .settings-dialog > div {
+    max-height: none;
+  }
+  .settings-scroll {
+    overflow: visible;
+  }
 }

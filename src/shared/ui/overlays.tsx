@@ -1,5 +1,5 @@
 import { X } from 'lucide-react'
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
 
 export function Popover({
   className = '',
@@ -31,13 +31,18 @@ export function Popover({
     </div>
   )
 }
-export function Modal({ title, close, children }: { title: string; close: () => void; children: ReactNode }) {
+type ModalProps = { title: string; close: () => void; children: ReactNode; className?: string }
+export function Modal({ title, close, children, className }: ModalProps) {
   const ref = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
-    ref.current?.showModal()
+  useLayoutEffect(() => {
+    const dialog = ref.current!
+    dialog.showModal()
+    // Close before unmount so the browser can return focus to the opener.
+    return () => dialog.close()
   }, [])
   return (
     <dialog
+      className={className}
       ref={ref}
       onCancel={close}
       aria-label={title}

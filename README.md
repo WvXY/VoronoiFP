@@ -147,7 +147,9 @@ Use the moon or sun in the header to switch between dark and light. The adjacent
 
 ## Try experiments in Floor plan
 
-Open **Floor plan → Parameters → Experiments** to switch individual studies on for the current project. You can also flip **Floor plan** in an individual study. Everything starts off. Switches and Floor plan controls persist in autosave, named copies and editable JSON; they are independent of **Manage** (browser menu visibility) and temporary study inputs. Turning on a study does not apply an Experimental draft.
+Open **Floor plan → Parameters → Experiments** or **Experimental → Floor plan experiments** (the flask). Search by name or description, filter by effect, or choose **Enabled** to review just the active switches. Changes stay in the dialog until **Apply to Floor plan**. The footer tells you if applying will start a new timeline or refit walls. **Turn all off** keeps your tuning for later. Select any result in Parameters to reopen its settings.
+
+Everything starts off. Switches and controls persist in autosave, named copies and editable JSON. They are independent of the browser’s **Study menu** and temporary study inputs. In **Studies**, a check mark identifies an experiment enabled in Floor plan. The **Floor plan** switch toggles live checks immediately; optimization and finish changes open a review first. The settings button beside it opens that experiment without changing it. Neither action applies the Experimental draft.
 
 **Optimization & finish** changes the real run:
 
@@ -199,7 +201,7 @@ These are schematic checks. Entry access tests the requested connection graph fr
 
 ### Studies
 
-Select a preview, then open **Studies**. **Edit layout** returns to its editable input. On the same preview, switching panels preserves controls. **Reset studies** clears these controls, shared changes and pins. **Manage** lets you hide, rename or reorder entries within each group in this browser.
+Select a preview, then open **Studies**. **Edit layout** returns to its editable input. On the same preview, switching panels preserves controls. **Reset studies** clears these controls, shared changes and pins. **Study menu** lets you hide studies or **Customize names & order** within each group in this browser. **Save menu** commits those changes and clears the temporary edits and pins of newly hidden studies. **Cancel** keeps the original menu and session. Hiding a study does not turn off its Floor plan experiment.
 
 - **Space → Multi-floor stairs** compares two to six levels. Use **+** to add a floor, then select an upper level and choose a repeat, an open floor or an alternative from Layouts. **Find shared position** searches all levels together. Click either plan to move the entire stair, or change its angle, flight width and floor-to-floor height. The dashed landing stays solid. **Exploded stack** shows the matching slab cuts; **Section** shows both flights between landings.
 - The stair study starts without furniture. Turn on **Include furniture** to test a furnished fit. It checks each layout’s original partitions, door approaches and room routes, plus common fixed structures and reserved circulation. It does not use the Boundaries study’s material overrides. Red indicates a conflict, not a separate adjustment on one level. The bounded search can miss a valid position. This study does not save floors, change the 3D walkthrough or certify headroom, structure or egress.

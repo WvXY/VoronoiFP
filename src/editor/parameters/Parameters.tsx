@@ -128,6 +128,7 @@ export function Parameters({ studio: s, children }: { studio: Studio; children?:
               <input
                 type="checkbox"
                 role="switch"
+                className="toggle"
                 aria-label="Merge nearby sites"
                 disabled={weighted}
                 checked={!weighted && !!settings.mergeSites}

@@ -13,8 +13,10 @@ import { ProjectActions, ProjectMenu } from './ProjectActions.tsx'
 import { RenamePlan } from './ProjectDialogs.tsx'
 import { Randomize } from './Randomize.tsx'
 import { useWorkspace } from './useWorkspace.ts'
-import { Experiments } from './Experiments.tsx'
-import { toggleExperiment } from '../solver/experiments.ts'
+import { Experiments, ExperimentDialog } from './Experiments.tsx'
+import type { ExperimentRequest } from './ExperimentDialog.tsx'
+import { available } from './experimentCatalog.ts'
+import { isSolverExperiment, toggleExperiment, type ExperimentId } from '../solver/experiments.ts'
 
 const Doors = lazy(() => import('../doors/index.ts'))
 const Experimental = lazy(() => import('../experimental/Experimental.tsx'))
@@ -27,6 +29,17 @@ export function App() {
   const { active, page, navigation, actions, refresh, tour, capture } = workspace
   const { plan, scene } = studio
   const [seed, setSeed] = useState(42)
+  const [request, review] = useState<ExperimentRequest | null>(null)
+  const options = studio.doc.settings.experiments
+  function configure(target?: ExperimentId) {
+    studio.pause()
+    review({ target })
+  }
+  function toggle(id: ExperimentId) {
+    // A study preview must never silently branch the real run or refit its walls.
+    if (isSolverExperiment(id)) review({ target: id, toggle: true })
+    else studio.setExperiments(toggleExperiment(options, id))
+  }
   return (
     <>
       <WorkspaceHeader
@@ -60,7 +73,7 @@ export function App() {
       </WorkspaceHeader>
       {page === 'editor' ? (
         <Activity mode={tour ? 'hidden' : 'visible'}>
-          <Editor workspace={workspace} seed={seed} setSeed={setSeed} />
+          <Editor workspace={workspace} seed={seed} setSeed={setSeed} configure={configure} />
         </Activity>
       ) : (
         // Unlike Activity, hiding these workspaces keeps their search workers
@@ -80,11 +93,9 @@ export function App() {
                 mazeWalk={workspace.mazeWalk}
                 openMaze={workspace.openMaze}
                 settings={studio.doc.settings}
-                floorPlan={{
-                  options: studio.doc.settings.experiments,
-                  toggle: (id) =>
-                    studio.setExperiments(toggleExperiment(studio.doc.settings.experiments, id)),
-                }}
+                floorPlan={
+                  available.length ? { options, configure, toggle, configuring: !!request } : undefined
+                }
                 apply={workspace.apply}
               />
             )}
@@ -117,6 +128,15 @@ export function App() {
           />
         </LazyPanel>
       )}
+      {request && (
+        <ExperimentDialog
+          {...request}
+          plan={plan}
+          initial={options}
+          apply={studio.setExperiments}
+          close={() => review(null)}
+        />
+      )}
       <Learn pause={studio.pause} {...navigation} />
     </>
   )
@@ -126,7 +146,9 @@ function Editor({
   workspace,
   seed,
   setSeed,
+  configure,
 }: {
+  configure: (id?: ExperimentId) => void
   workspace: ReturnType<typeof useWorkspace>
   seed: number
   setSeed: (seed: number) => void
@@ -164,7 +186,7 @@ function Editor({
           className={'right ' + (panel === 'right' ? 'expanded' : '')}
         >
           <Parameters studio={studio}>
-            <Experiments studio={studio} />
+            <Experiments studio={studio} configure={configure} />
           </Parameters>
         </aside>
       </main>

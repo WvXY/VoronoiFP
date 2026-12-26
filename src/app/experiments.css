@@ -1,143 +1,287 @@
 .floor-experiments {
   border-top: var(--line);
   padding-top: 10px;
+  margin-top: 12px;
 }
-.floor-experiments > button,
+.experiment-launch,
 .floor-experiments h3 {
   display: flex;
   align-items: center;
   gap: 7px;
   width: 100%;
   color: var(--toolbar-text);
-  min-height: 32px;
+  min-height: 36px;
   font-size: 13px;
   font-weight: 560;
 }
-.floor-experiments > button span,
+.experiment-launch {
+  padding: 0 9px;
+  background: var(--canvas);
+  border: var(--line);
+}
+.experiment-launch span,
 .floor-experiments h3 span {
   margin-left: auto;
   font-size: 12px;
   color: var(--active-text);
   font-variant-numeric: tabular-nums;
 }
-.floor-experiments dl {
-  margin: 7px 0 0;
-  font-size: 12px;
-  display: grid;
-  gap: 9px;
-  line-height: 1.45;
-}
-.floor-experiments dt {
-  font-weight: 550;
-}
-.floor-experiments dd {
-  color: var(--subtle);
-  margin: 0;
-  overflow-wrap: anywhere;
-  font-variant-numeric: tabular-nums;
-}
 .floor-experiments h3 {
-  margin: 10px 0 0;
+  margin: 6px 0 0;
 }
-.floor-experiments dialog {
-  width: min(510px, 95vw);
+.experiment-readout {
+  width: 100%;
+  align-items: flex-start;
+  padding: 8px 4px;
+  white-space: normal;
+  font-size: 12px;
+  line-height: 1.45;
+  text-align: left;
 }
-.experiment-dialog {
-  display: grid;
-  gap: 14px;
-  color: var(--toolbar-text);
-  font-size: 13px;
+.experiment-readout svg {
+  width: 15px;
+  color: var(--active-text);
 }
-.experiment-dialog p {
-  line-height: 1.5;
-  color: var(--subtle);
+.experiment-readout span {
+  flex: 1;
+  overflow-wrap: anywhere;
 }
-.experiment-list {
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  max-height: min(56dvh, 590px);
-  padding: 2px 8px 2px 2px;
-  scrollbar-width: thin;
-}
-.experiment-list h3 {
-  margin: 0 0 6px;
-  font-size: 14px;
-  color: var(--dark);
-}
-.experiment-list section + section {
-  margin-top: 20px;
-}
-.experiment-option {
-  border-bottom: var(--line);
-  padding: 12px 2px;
-}
-.experiment-toggle {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  cursor: pointer;
-  font-weight: 560;
-}
-.experiment-toggle input {
-  flex: none;
-  margin-right: 3px;
-}
-.experiment-toggle small {
+.experiment-readout small {
   display: block;
   color: var(--subtle);
   font-size: 12px;
   font-weight: 420;
-  line-height: 1.45;
-  margin-top: 3px;
+  font-variant-numeric: tabular-nums;
 }
-.experiment-option[data-enabled='true'] .experiment-toggle {
+.experiment-readout svg:last-child {
+  color: var(--subtle);
+}
+dialog.experiment-dialog {
+  width: min(810px, 95vw);
+}
+.experiment-tools,
+.experiment-filters,
+.experiment-search {
+  display: flex;
+  align-items: center;
+}
+.experiment-tools {
+  gap: 10px;
+  justify-content: space-between;
+  margin: 0 var(--inset) 16px;
+}
+.experiment-filters {
+  padding: 3px;
+  background: var(--quiet);
+  border-radius: 9px;
+  gap: 2px;
+}
+.experiment-filters button {
+  min-height: 31px;
+  gap: 6px;
+  padding-inline: 11px;
+  font-size: 12.5px;
+}
+.experiment-filters button[aria-pressed='true'] {
+  background: var(--floating);
+  box-shadow: 0 1px 4px #17212a21;
+  color: var(--dark);
+}
+.experiment-filters span {
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+  border-radius: 6px;
+  padding: 2px 5px;
+  color: var(--on-active);
+  background: var(--active-text);
+}
+.experiment-search {
+  gap: 7px;
+  padding: 0 6px 0 10px;
+  min-width: 0;
+  border: 1px solid var(--control-border);
+  border-radius: 8px;
+  color: var(--subtle);
+}
+.experiment-search:focus-within {
+  outline: 2px solid var(--focus-ring);
+}
+.experiment-search input {
+  background: transparent;
+  color: var(--dark);
+  border: none;
+  outline: none;
+  min-width: 0;
+  width: 100%;
+  height: 35px;
+}
+.experiment-search button {
+  flex: none;
+  width: 26px;
+  height: 26px;
+}
+.experiment-list {
+  height: min(56dvh, 524px);
+  scrollbar-gutter: stable;
+}
+.experiment-single .experiment-list {
+  height: auto;
+}
+.experiment-back {
+  align-self: flex-start;
+  margin: -4px var(--inset) 10px;
+  color: var(--active-text);
+  min-height: 32px;
+}
+.experiment-list section + section {
+  margin-top: 22px;
+}
+.experiment-list h3 {
+  margin: 0 0 3px;
+  font-size: 14px;
+  font-weight: 620;
+  color: var(--dark);
+}
+.experiment-list p {
+  line-height: 1.45;
+  color: var(--subtle);
+  font-size: 12.5px;
+  margin-bottom: 11px;
+}
+.experiment-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 9px;
+}
+.experiment-option {
+  border: var(--line);
+  background: var(--surface);
+  border-radius: 10px;
+}
+.experiment-option:only-child {
+  grid-column: 1 / -1;
+}
+.experiment-toggle {
+  display: grid;
+  align-items: center;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 5px 9px;
+  padding: 13px;
+  cursor: pointer;
+  color: var(--dark);
+  font-weight: 595;
+  font-size: 13.5px;
+}
+.experiment-toggle svg {
+  color: var(--subtle);
+}
+.experiment-toggle small {
+  grid-column: 2 / -1;
+  font-size: 12px;
+  font-weight: 420;
+  line-height: 1.45;
+  color: var(--subtle);
+}
+.experiment-option:hover,
+.experiment-option[data-enabled='true'] {
+  border-color: color-mix(in srgb, var(--active-text) 45%, var(--border));
+}
+.experiment-option[data-enabled='true'] {
+  background: color-mix(in srgb, var(--active-soft) 52%, var(--surface));
+}
+.experiment-option[data-enabled='true'] .experiment-toggle :is(svg, span) {
   color: var(--active-text);
 }
 .experiment-config {
-  margin-top: 10px;
-  padding: 11px;
-  background: var(--canvas);
-  border-radius: 9px;
   display: grid;
   gap: 8px;
+  margin: 0 13px;
+  padding: 11px 0 13px;
+  border-top: var(--line);
 }
-.experiment-config label,
-.experiment-actions,
-.test-room {
+.experiment-config label {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  gap: 10px;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
 }
-.test-room {
-  margin-top: 10px;
-}
-.experiment-config select,
-.test-room select {
-  background: var(--control);
-  max-width: 60%;
-  border: var(--line);
+.experiment-config select {
   min-width: 0;
+  max-width: 64%;
   height: 32px;
-  border-radius: 7px;
-  padding: 0 5px;
+  background: var(--control);
+  border: 1px solid var(--control-border);
+  border-radius: 6px;
+  padding-inline: 6px;
 }
 .experiment-config .number {
-  width: 76px;
+  width: 72px;
 }
-.experiment-actions button:first-child {
-  height: 36px;
-  padding: 0 6px;
+.shared-checks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  border: var(--line);
+  border-radius: 9px;
+  background: var(--surface);
+  margin: 0 0 9px;
+  padding: 10px 13px;
 }
-.experiment-dialog .experiment-note {
-  color: var(--warning);
-  font-size: 12px;
+.shared-checks strong {
+  font-weight: 580;
 }
-@media (max-width: 480px) {
-  .floor-experiments dialog > div {
-    padding: 16px;
+.shared-checks select {
+  max-width: 180px;
+}
+.experiment-empty {
+  display: grid;
+  justify-items: center;
+  padding-top: 38px;
+}
+.experiment-empty button {
+  color: var(--active-text);
+  padding: 8px;
+}
+.experiment-single .shared-checks {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (max-width: 675px) {
+  .experiment-tools {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    gap: 8px;
+    margin-bottom: 10px;
   }
-  .experiment-actions .primary {
-    padding-inline: 10px;
+  .experiment-filters button {
+    flex: 1;
+    padding-inline: 4px;
+    font-size: 12px;
+  }
+  .experiment-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .shared-checks {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .shared-checks select {
+    max-width: 60%;
+  }
+}
+@media (max-width: 380px) {
+  .experiment-filters button {
+    white-space: normal;
+  }
+  .experiment-dialog .settings-actions button:first-of-type {
+    margin-right: auto;
+  }
+}
+@media (max-height: 480px) {
+  .experiment-list {
+    height: auto;
   }
 }

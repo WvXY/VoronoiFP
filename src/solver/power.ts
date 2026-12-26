@@ -1,3 +1,4 @@
+import { experimentRanges } from './experiments.ts'
 import { clamp } from './geometry.ts'
 import type { Moments, Plan, Settings } from './model.ts'
 import { powerCandidate } from './objective.ts'
@@ -19,8 +20,10 @@ export function initialPower(plan: Plan, settings: Settings) {
 }
 
 // Convert a length step to squared metres using a typical cell length.
-export function powerScale(total: number, sites: number, rate = 1) {
-  return Math.sqrt(total / sites) * (Number.isFinite(rate) ? clamp(rate, 0.1, 3) : 1)
+export function powerScale(total: number, sites: number, rate?: number) {
+  const [min, max, , initial] = experimentRanges.powerRate
+  const scale = rate !== undefined && Number.isFinite(rate) ? clamp(rate, min, max) : initial
+  return Math.sqrt(total / sites) * scale
 }
 
 const mix = (a: number[], b: number[], t: number) => a.map((v, i) => v + t * (b[i] - v))

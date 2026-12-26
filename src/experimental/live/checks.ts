@@ -2,6 +2,7 @@ import { assess, defaultBrief } from '../../layout/checks.ts'
 import {
   enabled,
   experimentKeys,
+  isSolverExperiment,
   experimentRanges,
   type ExperimentId,
   type NumericExperimentKey,
@@ -23,7 +24,9 @@ export async function liveChecks(
   scene: Layout,
   settings: Settings,
 ): Promise<Partial<Record<ExperimentId, string>>> {
-  const active = experimentKeys.filter((id) => enabled(settings.experiments, id) && path(id) in adapters)
+  const active = experimentKeys.filter(
+    (id) => !isSolverExperiment(id) && enabled(settings.experiments, id) && path(id) in adapters,
+  )
   if (!active.length) return {}
 
   const selected = settings.experiments?.checkRoom

@@ -17,7 +17,17 @@ import { preset, rectangle } from '../src/plans.ts'
 import { readPlan } from '../src/project/format.ts'
 import { dataFile } from '../src/project/export.ts'
 import { saveSnapshot, listSnapshots } from '../src/project/library.ts'
-import { experimentKeys, isSolverExperiment, toggleExperiment } from '../src/solver/experiments.ts'
+import {
+  changesFinish,
+  changesTrajectory,
+  experimentKeys,
+  experimentRanges,
+  experiments,
+  isExperiment,
+  isSolverExperiment,
+  sameExperiments,
+  toggleExperiment,
+} from '../src/solver/experiments.ts'
 import { defaults, evaluate, optimizer, recordTrajectory } from '../src/solver/optimize.ts'
 
 const plan = preset(0)
@@ -74,6 +84,46 @@ test('project switches start off, live checks preserve the real trajectory, and 
   assert.equal(reset.plan.powerWeights, undefined)
   assert.equal(reset.frames[0].loss, evaluate(reset.plan, defaults).loss)
   assert.equal(createProject(preset(1)).settings.experiments, undefined)
+})
+
+test('switch order, round trips and explicit defaults are not project changes', () => {
+  assert.equal(isExperiment('constructor'), false)
+  assert.ok(sameExperiments(undefined, { enabled: [] }))
+  const initial = { enabled: experimentKeys }
+  const explicit = {
+    enabled: [...experimentKeys].reverse(),
+    fieldRoom: 0,
+    fieldMode: 'Attract',
+    ...Object.fromEntries(Object.entries(experimentRanges).map(([key, range]) => [key, range[3]])),
+  }
+  assert.ok(sameExperiments(initial, explicit))
+  assert.ok(!changesTrajectory(initial, explicit))
+  assert.ok(!changesFinish(initial, explicit))
+  assert.ok(sameExperiments(options, toggleExperiment(toggleExperiment(options, 'power'), 'power')))
+  assert.ok(!sameExperiments(initial, { ...explicit, checkRoom: 0 }))
+  assert.ok(!sameExperiments(initial, { ...explicit, aisle: 1 }))
+  const doc = advance(updateExperiments(createProject(plan, settings), initial), 3)
+  assert.equal(updateExperiments(doc, explicit).frames, doc.frames)
+})
+
+test('each control affects only its active experiment; inactive tuning is still saved', () => {
+  const keys = experimentKeys.flatMap((id) => experiments[id].controls)
+  assert.deepEqual([...keys, 'aisle'].sort(), Object.keys(experimentRanges).sort())
+  for (const id of experimentKeys) {
+    const active = toggleExperiment(undefined, id)
+    const solve = ['fields', 'power', 'evolution'].includes(id)
+    assert.equal(changesTrajectory(undefined, active), solve, id)
+    assert.equal(changesFinish(undefined, active), id === 'curvature', id)
+    for (const key of experiments[id].controls) {
+      const tuned = { ...active, [key]: options[key] }
+      assert.ok(!sameExperiments(active, tuned), key)
+      assert.equal(changesTrajectory(active, tuned), solve, key)
+      assert.equal(changesFinish(active, tuned), id === 'curvature', key)
+      const off = toggleExperiment(tuned, id)
+      assert.ok(!sameExperiments(undefined, off), key)
+      assert.ok(!changesTrajectory(undefined, off) && !changesFinish(undefined, off), key)
+    }
+  }
 })
 
 test('the live solver steers only unlocked sites and evolution reports real accepted mutations', () => {
@@ -195,4 +245,22 @@ test('the Floor plan dialog and study switch share project IDs and expose active
   const active = { id: 'power', group: 'Geometry', title: 'Power diagrams' }
   const nav = render(StudyNavigation, { active, visible: [active], floorPlan: { options } })
   assert.match(nav, /aria-label="Use Power diagrams in Floor plan" checked=""/)
+  assert.match(nav, /Configure Power diagrams in Floor plan/)
+  assert.match(nav, /Enabled in Floor plan/)
+  assert.match(off, /Search experiments/)
+  assert.doesNotMatch(off, /Test room|Aisle width|Starts a new timeline/)
+  const start = { enabled: ['movement'] }
+  const review = (target) => render(ExperimentDialog, { plan, initial: start, target, toggle: true })
+  const power = review('power')
+  assert.match(power, /Weight rate.*Starts a new timeline.*Cancel.*Apply to Floor plan/s)
+  assert.equal(power.match(/role="switch"/g)?.length, 1)
+  assert.match(power, /All experiments/)
+  assert.doesNotMatch(power, /Turn all off|Search experiments|Visitors/)
+  assert.doesNotMatch(review('movement'), /Visitors|Starts a new timeline/)
+  assert.match(review('curvature'), /Refits walls and keeps the timeline/)
+  assert.match(review('visibility'), /Aisle width.*Test room.*Keeps the current timeline/s)
+  const single = render(ExperimentDialog, { plan, initial: start, target: 'movement' })
+  assert.match(single, /Aisle width.*Visitors/s)
+  assert.doesNotMatch(single, /Test room|Starts a new timeline/)
+  assert.deepEqual(start, { enabled: ['movement'] })
 })

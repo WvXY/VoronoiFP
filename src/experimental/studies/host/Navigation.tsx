@@ -1,17 +1,16 @@
 import { Fragment } from 'react'
 import {
-  ArrowDown,
-  ArrowUp,
   Boxes,
   ChevronRight,
+  CircleCheck,
+  FlaskConical,
   LayoutGrid,
+  ListFilter,
   Route,
   PencilLine,
   RotateCcw,
-  SlidersHorizontal,
+  Settings2,
 } from 'lucide-react'
-import { moveStudy, standard, type MenuStyle } from './customization.ts'
-import { Modal } from '../../../shared/ui/overlays.tsx'
 import type { StudyEntry } from '../catalog.ts'
 import {
   enabled,
@@ -21,49 +20,79 @@ import {
   type ExperimentSettings,
 } from '../../../solver/experiments.ts'
 
+export { StudyManager } from './StudyManager.tsx'
+
+export type FloorPlanLink = {
+  options?: ExperimentSettings
+  configure: (id?: ExperimentId) => void
+  configuring: boolean
+  toggle: (id: ExperimentId) => void
+}
+
 type TabsProps = {
   source: string
   tab: 'layouts' | 'studies' | 'maze'
   busy: boolean
   count: number
+  floorPlan?: FloorPlanLink
   onLayouts: () => void
   onStudies: () => void
   onMaze: () => void
-  onManage: () => void
+  onManage?: () => void
 }
 export function WorkspaceTabs({
   source,
   tab,
   busy,
   count,
+  floorPlan,
   onLayouts,
   onStudies,
   onMaze,
   onManage,
 }: TabsProps) {
+  const active = floorPlan?.options?.enabled.length ?? 0
   return (
     <nav className="study-tabs" aria-label="Experimental workspace">
-      <button aria-pressed={tab === 'layouts'} onClick={onLayouts}>
-        <LayoutGrid />
-        Layouts
-      </button>
-      <button aria-pressed={tab === 'studies'} disabled={busy} onClick={onStudies}>
-        <Boxes />
-        Studies <span>{count}</span>
-      </button>
-      <button aria-pressed={tab === 'maze'} disabled={busy} onClick={onMaze}>
-        <Route /> Maze
-      </button>
+      <div className="study-modes">
+        <button aria-pressed={tab === 'layouts'} onClick={onLayouts}>
+          <LayoutGrid /> Layouts
+        </button>
+        {(count > 0 || onManage) && (
+          <button aria-pressed={tab === 'studies'} disabled={busy} onClick={onStudies}>
+            <Boxes /> Studies <span className="study-count">{count}</span>
+          </button>
+        )}
+        <button aria-pressed={tab === 'maze'} disabled={busy} onClick={onMaze}>
+          <Route /> Maze
+        </button>
+      </div>
       <span className="study-source">{source}</span>
-      <button className="study-manage" onClick={onManage} aria-label="Manage studies">
-        <SlidersHorizontal />
-        <span className="manage-label">Manage</span>
-      </button>
+      {floorPlan && (
+        <button
+          className="study-experiments"
+          onClick={() => floorPlan.configure()}
+          aria-haspopup="dialog"
+          title="Configure Floor plan experiments"
+          aria-label={`Floor plan experiments: ${active} enabled`}
+        >
+          <FlaskConical /> <span className="study-action-label">Floor plan experiments</span>
+          <span className="study-count">{active}</span>
+        </button>
+      )}
+      {onManage && (
+        <button
+          onClick={onManage}
+          aria-label="Study menu: Manage studies"
+          title="Manage studies in this browser"
+          aria-haspopup="dialog"
+        >
+          <ListFilter /> <span className="study-action-label">Study menu</span>
+        </button>
+      )}
     </nav>
   )
 }
-
-export type FloorPlanLink = { options?: ExperimentSettings; toggle: (id: ExperimentId) => void }
 
 type NavigationProps = {
   floorPlan?: FloorPlanLink
@@ -78,132 +107,77 @@ export function StudyNavigation({ visible, active, choose, clear, edit, floorPla
   return (
     <>
       <nav className="study-menu" aria-label="Choose a study">
-        {visible.map((s, i) => (
-          <Fragment key={s.id}>
-            {s.group !== visible[i - 1]?.group && <h3>{s.group}</h3>}
-            <button title={s.description} onClick={() => choose(s.id)} aria-pressed={s.id === active.id}>
-              {s.title}
-              <ChevronRight />
-            </button>
-          </Fragment>
-        ))}
+        {visible.map((s, i) => {
+          const on = floorPlan && isExperiment(s.id) && enabled(floorPlan.options, s.id)
+          return (
+            <Fragment key={s.id}>
+              {s.group !== visible[i - 1]?.group && <h3>{s.group}</h3>}
+              <button
+                title={on ? `${s.description} Enabled in Floor plan.` : s.description}
+                onClick={() => choose(s.id)}
+                aria-pressed={s.id === id}
+              >
+                {s.title}
+                {on ? (
+                  <CircleCheck className="study-on" role="img" aria-label="Enabled in Floor plan" />
+                ) : (
+                  s.id === id && <ChevronRight />
+                )}
+              </button>
+            </Fragment>
+          )
+        })}
       </nav>
       <div className="study-top">
-        <h2>{active.title}</h2>
-        <select value={active.id} aria-label="Choose a study" onChange={(e) => choose(e.target.value)}>
+        <div className="study-title">
+          <h2>{active.title}</h2>
+          <span>{active.description}</span>
+        </div>
+        <select value={id} aria-label="Choose a study" onChange={(e) => choose(e.target.value)}>
           {visible.map((s) => (
             <option key={s.id} value={s.id}>
               {s.title}
             </option>
           ))}
         </select>
-        <span>{active.description}</span>
         {floorPlan && isExperiment(id) && (
-          <label
-            className="site-merge floor-switch"
-            title={
-              isSolverExperiment(id)
-                ? 'Enable this mode in Floor plan. Configure it in Parameters → Experiments.'
-                : 'Measure the current Floor plan in Parameters → Experiments. Does not change the solve.'
-            }
-          >
-            <input
-              type="checkbox"
-              role="switch"
-              aria-label={`Use ${active.title} in Floor plan`}
-              checked={enabled(floorPlan.options, id)}
-              onChange={() => floorPlan.toggle(id)}
-            />
-            Floor plan
-          </label>
+          <div className="study-project">
+            <label
+              className="floor-switch"
+              title={
+                isSolverExperiment(id)
+                  ? 'Review this change before applying it to Floor plan.'
+                  : 'Toggle a live check in Floor plan without changing the solve.'
+              }
+            >
+              <input
+                type="checkbox"
+                className="toggle"
+                role="switch"
+                aria-haspopup={isSolverExperiment(id) ? 'dialog' : undefined}
+                aria-label={`Use ${active.title} in Floor plan`}
+                checked={enabled(floorPlan.options, id)}
+                onChange={() => floorPlan.toggle(id)}
+              />
+              Floor plan
+            </label>
+            <button
+              aria-label={`Configure ${active.title} in Floor plan`}
+              title="Floor plan settings"
+              aria-haspopup="dialog"
+              onClick={() => floorPlan.configure(id)}
+            >
+              <Settings2 />
+            </button>
+          </div>
         )}
         <button className="study-edit" title="Edit the source and optimize it in Layouts" onClick={edit}>
-          <PencilLine />
-          Edit layout
+          <PencilLine /> Edit layout
         </button>
         <button title="Clear all temporary layers and restart all studies" onClick={clear}>
-          <RotateCcw />
-          Reset studies
+          <RotateCcw /> Reset studies
         </button>
       </div>
     </>
-  )
-}
-
-type ManagerProps = {
-  studies: StudyEntry[]
-  hidden: string[]
-  saved: boolean
-  configure: (hidden: string[]) => void
-  style: MenuStyle
-  customize: (next: MenuStyle) => void
-  close: () => void
-}
-export function StudyManager({ studies, hidden, saved, configure, close, style, customize }: ManagerProps) {
-  return (
-    <Modal title="Manage studies" close={close}>
-      <div className="study-preferences">
-        <p>
-          Show, rename or reorder studies within a group on this browser. Hiding a study clears its shared
-          edits. This never changes your editor plan.
-        </p>
-        <div>
-          <button onClick={() => configure([])}>Show all</button>
-          <button onClick={() => configure(studies.map((s) => s.id))}>Hide all</button>
-        </div>
-        <details className="study-menu-settings">
-          <summary>Customize names &amp; order</summary>
-          {studies.map((s, i) => (
-            <Fragment key={s.id}>
-              {s.group !== studies[i - 1]?.group && <h3>{s.group}</h3>}
-              <div>
-                <input
-                  type="text"
-                  maxLength={48}
-                  value={Object.hasOwn(style.names, s.id) ? style.names[s.id] : s.title}
-                  placeholder="Use default name"
-                  aria-label={`Study name: ${s.id}`}
-                  onChange={(e) => customize({ ...style, names: { ...style.names, [s.id]: e.target.value } })}
-                />
-                {([-1, 1] as const).map((d) => (
-                  <button
-                    key={d}
-                    aria-label={`Move ${s.title} ${d === -1 ? 'up' : 'down'}`}
-                    disabled={studies[i + d]?.group !== s.group}
-                    onClick={() => customize({ ...style, order: moveStudy(studies, s.id, d) })}
-                  >
-                    {d === -1 ? <ArrowUp /> : <ArrowDown />}
-                  </button>
-                ))}
-              </div>
-            </Fragment>
-          ))}
-          <button onClick={() => customize(standard)}>Restore names &amp; order</button>
-        </details>
-        {studies.map((s) => (
-          <label key={s.id}>
-            <input
-              type="checkbox"
-              checked={!hidden.includes(s.id)}
-              onChange={(e) =>
-                configure(e.target.checked ? hidden.filter((h) => h !== s.id) : [...hidden, s.id])
-              }
-            />
-            <span>
-              {s.title}
-              <small>{s.description}</small>
-            </span>
-          </label>
-        ))}
-        {!saved && (
-          <p role="status">
-            Preferences apply only until you close this workspace. Browser storage is unavailable.
-          </p>
-        )}
-        <button className="study-primary" onClick={close}>
-          Done
-        </button>
-      </div>
-    </Modal>
   )
 }

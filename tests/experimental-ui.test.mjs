@@ -56,6 +56,27 @@ test('study names and order persist separately from module IDs and never cross g
   assert.equal(writeMenu(custom, { setItem: blocked }), false)
 })
 
+test('study menu visibility and aliases are independent of project switches', async () => {
+  const { WorkspaceTabs, StudyManager, StudyNavigation } = await load('studies/host/Navigation')
+  const power = { id: 'power', title: 'Power diagrams', group: 'Geometry', description: 'Weights' }
+  const other = { id: 'custom', title: 'Custom', group: 'Space', description: 'Drop-in' }
+  const studies = [other, power]
+  const floorPlan = { options: { enabled: ['power'] } }
+  const tabs = render(WorkspaceTabs, { count: 0, floorPlan, onManage() {} })
+  assert.match(tabs, /Studies.*Floor plan experiments: 1 enabled.*Manage studies/s)
+  const style = { order: [], names: { power: 'Weights' } }
+  const menu = render(StudyManager, { studies, style, hidden: ['power'] })
+  assert.match(menu, /Show Custom in Studies" checked=""/)
+  assert.match(menu, /Show Weights in Studies/)
+  assert.equal(menu.match(/checked=""/g)?.length, 1)
+  assert.match(menu, /1 of 2 visible.*Cancel.*Save menu/s)
+  const visible = customizeMenu(studies, style)
+  const nav = (active) => render(StudyNavigation, { active, visible, floorPlan })
+  assert.match(nav(visible[1]), /Use Weights in Floor plan" checked=""/)
+  assert.doesNotMatch(nav(other), /role="switch"/)
+  assert.doesNotMatch(render(WorkspaceTabs, { count: 0 }), /Studies|Manage studies/)
+})
+
 test('layout workspace exposes editing, scoring, replay and study customization actions', async () => {
   const { Preview } = await load('layouts/Preview'),
     { BriefEditor } = await load('layouts/BriefEditor'),

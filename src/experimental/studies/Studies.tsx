@@ -38,9 +38,7 @@ export function Studies({
   const [id, choose] = useState('')
   const [hidden, setHidden] = useState(() => readHidden())
   const [style, setStyle] = useState(() => readMenu())
-  const [visibilitySaved, saveVisibility] = useState(true)
-  const [menuSaved, saveMenu] = useState(true)
-  const saved = visibilitySaved && menuSaved
+  const [saved, setSaved] = useState(true)
   const ordered = useMemo(() => customizeMenu(studies, style), [style])
   const visible = ordered.filter((s) => !hidden.includes(s.id))
   const active = visible.find((s) => s.id === id) ?? visible[0]
@@ -56,16 +54,18 @@ export function Studies({
     },
   }
 
-  function customize(next: MenuStyle) {
-    setStyle(next)
-    saveMenu(writeMenu(next))
-  }
-  function configure(next: string[]) {
+  function save(next: string[], menu: MenuStyle) {
     const removed = visible.filter((s) => next.includes(s.id))
     if (removed.length) remove(removed)
     if (studying && studies.every((s) => next.includes(s.id))) show('layouts')
+    // Reordering or revealing a study must not switch the current panel.
+    if (active && !next.includes(active.id)) choose(active.id)
     setHidden(next)
-    saveVisibility(writeHidden(next))
+    setStyle(menu)
+    const visibilitySaved = writeHidden(next)
+    const menuSaved = writeMenu(menu)
+    setSaved(visibilitySaved && menuSaved)
+    open(false)
   }
   return (
     <>
@@ -80,8 +80,14 @@ export function Studies({
           loadMaze(true)
           show('maze')
         }}
-        onManage={() => open(true)}
+        floorPlan={floorPlan}
+        onManage={studies.length ? () => open(true) : undefined}
       />
+      {!saved && (
+        <p className="study-storage-warning" role="status">
+          Browser storage unavailable. Some menu preferences will only last until you leave Experimental.
+        </p>
+      )}
       {active && (
         <main className="studies" hidden={!studying}>
           <StudyNavigation {...{ visible, active, choose, clear, floorPlan }} edit={() => show('layouts')} />
@@ -98,16 +104,15 @@ export function Studies({
       {tab === 'layouts' && children}
       {visited && (
         <Suspense fallback={<p role="status">Opening maze…</p>}>
-          <Maze plan={view.plan} visible={tab === 'maze'} suspended={manage} walkRef={mazeWalk} />
+          <Maze
+            plan={view.plan}
+            visible={tab === 'maze'}
+            suspended={manage || !!floorPlan?.configuring}
+            walkRef={mazeWalk}
+          />
         </Suspense>
       )}
-      {manage && (
-        <StudyManager
-          studies={ordered}
-          {...{ hidden, saved, configure, style, customize }}
-          close={() => open(false)}
-        />
-      )}
+      {manage && <StudyManager {...{ studies, hidden, style, save }} close={() => open(false)} />}
     </>
   )
 }
