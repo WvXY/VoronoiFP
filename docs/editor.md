@@ -23,18 +23,23 @@ Open the plan name → **New plan**. Changes in the setup dialog do not replace 
 
 ### Example plans
 
-Open the plan name → **Example plans**. Start with **Studio Flat** to see what one wall does, then work down the menu. Each example adds rooms and sites. You can also download the linked projects and use **Open project JSON**.
+![Duck with an office in its beak, Crescent Library with a curved promenade, and Lotus Conservatory with five gardens around a rotunda](images/example-plans.webp)
 
-| Example                                             | Rooms | Try this                                                                                             |
-| --------------------------------------------------- | ----: | ---------------------------------------------------------------------------------------------------- |
-| [Studio Flat](../examples/studio-flat.json)         |     2 | Press **Space** and watch the wall move toward the studio’s 20 m² target.                            |
-| [Corner Shop](../examples/corner-shop.json)         |     3 | Press **S** and move one of the two sites that form the sales floor.                                 |
-| [Small Office](../examples/small-office.json)       |     4 | Trace both paths from reception to the meeting room in **Connections**.                              |
-| City Apartment                                      |     5 | Change the bedroom target and optimize with the entry sites locked.                                  |
-| Curved Pavilion                                     |     6 | Compare **90°** and **Nearest wall** along the rounded outline.                                      |
-| Modern House                                        |     7 | Rewind from step 64, then replay the full 250-step run.                                              |
-| [Hospital Wing](../examples/hospital-wing.json)     |     8 | Open **Doors** and follow the routes from reception along the central corridor.                      |
-| [Department Hall](../examples/department-hall.json) |    12 | Compare **Curved**, **Angled** and **90°** partitions around the gallery on the same 5,164 m² floor. |
+Open the plan name → **Example plans**. Start with **Studio Flat** to see what one wall does, or jump to **Duck** for a nine-room house inside the 100-point outline from the [paper](../README.md#reference) and teaser. Each example adds rooms and sites. You can also download the linked projects and use **Open project JSON**.
+
+| Example                                                   | Rooms | Try this                                                                                             |
+| --------------------------------------------------------- | ----: | ---------------------------------------------------------------------------------------------------- |
+| [Studio Flat](../examples/studio-flat.json)               |     2 | Press **Space** and watch the wall move toward the studio’s 20 m² target.                            |
+| [Corner Shop](../examples/corner-shop.json)               |     3 | Press **S** and move one of the two sites that form the sales floor.                                 |
+| [Small Office](../examples/small-office.json)             |     4 | Trace both paths from reception to the meeting room in **Connections**.                              |
+| City Apartment                                            |     5 | Change the bedroom target and optimize with the entry sites locked.                                  |
+| Curved Pavilion                                           |     6 | Compare **90°** and **Nearest wall** along the rounded outline.                                      |
+| Modern House                                              |     7 | Rewind from step 64, then replay the full 250-step run.                                              |
+| [Hospital Wing](../examples/hospital-wing.json)           |     8 | Open **Doors** and follow the routes from reception along the central corridor.                      |
+| [Duck](../examples/duck.json)                             |     9 | Press **S** and move one of the two office sites in the beak. Watch the wall with the dining room.   |
+| [Crescent Library](../examples/crescent-library.json)     |    10 | Change the promenade’s target area and see how the reading rooms adapt along the arc.                |
+| [Lotus Conservatory](../examples/lotus-conservatory.json) |    11 | In **Doors**, compare the route around the five gardens with a shortcut through the rotunda.         |
+| [Department Hall](../examples/department-hall.json)       |    12 | Compare **Curved**, **Angled** and **90°** partitions around the gallery on the same 5,164 m² floor. |
 
 ### Edit and replay
 

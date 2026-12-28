@@ -32,12 +32,15 @@ test('the plan menu shows a thumbnail, hint and room count for each example', as
   const { ProjectMenu } = await load('app/ProjectActions')
   const html = render(ProjectMenu, { menu: 'project', studio: { plan: { name: 'Modern House' } } })
   const rows = [...html.matchAll(/<button class="example-plan( active)?">(.*?)<\/button>/gs)]
-  assert.equal(rows.length, 8)
+  assert.equal(rows.length, 11)
   for (const [, active, row] of rows) {
     assert.match(row, /<svg .*<path .*<\/svg>.*<small>[^<]+<\/small>.*<small>\d+ rooms<\/small>/s)
     assert.equal(Boolean(active), row.includes('Modern House'))
   }
   assert.match(rows[0][2], /Studio Flat.*2 rooms/s)
+  assert.match(rows[7][2], /Duck.*9 rooms/s)
+  assert.match(rows[8][2], /Crescent Library.*10 rooms/s)
+  assert.match(rows[9][2], /Lotus Conservatory.*11 rooms/s)
   assert.match(rows.at(-1)[2], /Department Hall.*12 rooms/s)
 })
 
