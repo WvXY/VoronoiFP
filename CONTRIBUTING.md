@@ -8,19 +8,18 @@ Open an [issue](https://github.com/WvXY/VoronoiFP/issues) with the steps, what y
 
 ## Change the code
 
-Use the Node version in `.node-version`. [Run and test](README.md#run-and-test) covers setup, and [ARCHITECTURE.md](ARCHITECTURE.md#where-to-make-a-change) shows where each part lives.
+Use the [pinned Node version](.node-version) and `npm ci`. [Run and test](README.md#run-and-test) covers setup, [the development guide](docs/development.md) explains configuration, fast test loops and release checks, and [the architecture map](ARCHITECTURE.md#where-to-make-a-change) shows where each part lives.
 
 1. For a large change, open an issue first to agree on the approach.
 2. Create a branch and keep the change to one subject. Add tests for solver, geometry or project format changes.
 3. Before opening a pull request, run:
 
    ```sh
-   npx prettier --write .
-   npm test
-   npm run build
+   npm run check
    ```
 
-4. Describe what changed and how you checked it. Add screenshots for visible changes.
+4. If formatting fails, use `npm run format` or run Prettier on the affected files only, review the diff and rerun the check. Update [the guides](README.md#documentation) when changing a default, a file format or a workflow.
+5. Describe what changed and how you checked it. Add screenshots for visible changes.
 
 The **door optimizer** in `src/doors/flowportals/` is synced from [FlowPortals](https://github.com/WvXY/FlowPortals). Change those files there, not here.
 

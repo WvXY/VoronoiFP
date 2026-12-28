@@ -1,17 +1,11 @@
 import { useState } from 'react'
 import { Gauge, Minus } from 'lucide-react'
+import { readPreference, writePreference } from '../shared/preferences.ts'
 import { useViewport, type ViewportProps } from './useViewport.ts'
 import type { Backend } from './render.ts'
 import { useRayPreview } from './raytrace/useRayPreview.ts'
 
 const preference = 'voronoifp.fps.minimized'
-function minimized() {
-  try {
-    return localStorage.getItem(preference) === 'true'
-  } catch {
-    return false
-  }
-}
 
 export function RendererBadge({
   backend,
@@ -22,15 +16,11 @@ export function RendererBadge({
   fps: number | null
   trace?: string
 }) {
-  const [compact, minimize] = useState(minimized)
+  const [compact, minimize] = useState(() => readPreference(preference) === true)
   const action = compact ? 'Show FPS' : 'Minimize FPS'
   function toggle() {
     minimize(!compact)
-    try {
-      localStorage.setItem(preference, String(!compact))
-    } catch {
-      // The control still works when storage is disabled.
-    }
+    writePreference(preference, !compact)
   }
   return (
     <div className="render-device floating">

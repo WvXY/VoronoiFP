@@ -3,7 +3,17 @@ import { readPlan, save, type ExportFormat } from '../files.ts'
 import type { Studio } from '../useStudio.ts'
 import type { ExamplePlan } from './examplePlans.ts'
 
-export type Menu = 'new' | 'project' | 'export' | 'help' | 'random' | 'rename' | 'save' | 'saved' | null
+export type Menu =
+  | 'new'
+  | 'project'
+  | 'export'
+  | 'help'
+  | 'random'
+  | 'rename'
+  | 'save'
+  | 'saved'
+  | 'preferences'
+  | null
 
 export type ActionProps = {
   studio: Studio

@@ -13,6 +13,7 @@ import {
   Waypoints,
   X,
 } from 'lucide-react'
+import { LayerMemory, type LayerMemoryProps } from '../../shared/ui/LayerMemory.tsx'
 import { Popover } from '../../shared/ui/overlays.tsx'
 import { percent } from '../../shared/ui/numbers.tsx'
 import type { Mode } from '../fields.ts'
@@ -45,12 +46,23 @@ type Props = {
   choose: (mode: Mode | null) => void
   layers: LayersState
   change: (layers: LayersState) => void
+  memory: LayerMemoryProps
   available: boolean
   hasTrace: boolean
   focused: boolean
   focus: () => void
 }
-export function MapTools({ mode, choose, layers, change, available, hasTrace, focused, focus }: Props) {
+export function MapTools({
+  mode,
+  choose,
+  layers,
+  change,
+  memory,
+  available,
+  hasTrace,
+  focused,
+  focus,
+}: Props) {
   const [open, show] = useState(false)
   function toggle(key: Exclude<keyof LayersState, 'opacity'>, disabled = false) {
     return (
@@ -136,6 +148,7 @@ export function MapTools({ mode, choose, layers, change, available, hasTrace, fo
                   {mode !== 'heat' && <label>Arrows to entrance {toggle('arrows')}</label>}
                 </>
               )}
+              <LayerMemory {...memory} />
             </Popover>
           )}
         </div>

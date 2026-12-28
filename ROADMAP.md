@@ -6,11 +6,11 @@ The original 11 **first experiments** and a whole-plan power diagram study are a
 
 ## Try, edit or remove
 
-- To try a feature on the actual solver, turn on **Floor plan** in a study or open [Floor plan → Parameters → Experiments](README.md#try-experiments-in-floor-plan). These per-project switches are off by default. Analysis checks measure sampled frames; only controls labeled **Optimization & finish** affect the run or the fitted walls.
+- To try a feature on the actual solver, turn on **Floor plan** in a study or open [Floor plan → Parameters → Experiments](docs/experiments.md#try-experiments-in-floor-plan). These per-project switches are off by default. Analysis checks measure sampled frames; only controls labeled **Optimization & finish** affect the run or the fitted walls.
 
-- Start in [Layouts](README.md#experimental-workspace-not-part-of-the-2024-paper). Drag rooms, partitions, sites or furniture. Use **Customize → Use settings → Optimize** for an animated run. Scrub to an intermediate frame and choose **Use frame as draft** to branch from it.
+- Start in [Layouts](docs/experiments.md#experimental-workspace-not-part-of-the-2024-paper). Drag rooms, partitions, sites or furniture. Use **Customize → Use settings → Optimize** for an animated run. Scrub to an intermediate frame and choose **Use frame as draft** to branch from it.
 - Choose a preview and open **Studies**. Click the study map to interact, drag to pan, and use **Edit layout** to change its input. Spatial fields, Curve optimization and Design evolution have step controls. Analysis overlays are not additional optimizer terms.
-- Choose the **3D** tab from Floor plan, Doors or a Layouts preview to [walk through the model](README.md#explore-in-3d). Try changing the furniture or entrance in Layouts and reopening the walkthrough. Study-only overlays are not part of the model.
+- Choose the **3D** tab from Floor plan, Doors or a Layouts preview to [walk through the model](docs/doors-and-3d.md#explore-in-3d). Try changing the furniture or entrance in Layouts and reopening the walkthrough. Study-only overlays are not part of the model.
 - Use **Study menu** to hide prototypes or **Customize names & order** to change the list, then **Save menu** to keep these preferences in this browser. Edit a study’s own `manifest.ts` to change the defaults. For a project-wide switch, change `excluded` in [catalog.ts](src/experimental/studies/catalog.ts). You can also add or remove a study folder without editing the host. See the [module guide](src/experimental/studies/README.md).
 - **Pin results for comparison** keeps the displayed values for that study and preview, not a saved plan. Keep the same input settings when comparing. Material changes, reserved routes, structures and moved furniture are shared between compatible studies. Local controls are retained between panels for the same preview. **Reset studies** clears controls, shared changes and pins. Returning to Floor plan discards the Experimental session; visiting 3D preserves it.
 
@@ -66,7 +66,7 @@ The last two measures answer different questions. Visitor simulation counts time
 ### Weighted partitions
 
 - [x] **P12 · Power diagrams** — Compare raw Voronoi and power cells at fixed site positions. Adjust room or site weights and use a damped Newton solve to fit target areas. **First test:** on a 10 × 6 m rectangle with sites (2, 3) and (8, 3), a weight difference of 24 m² moves the wall from x = 5 to x = 7, changing 30/30 m² to 42/18 m². [Open Power diagrams source](src/experimental/studies/power/index.tsx)
-- [x] **P12 · Differentiable optimization** — Compare ordinary Voronoi Adam with joint position/weight updates and with Adam differentiated through an area-balancing solve. Replay loss, room errors, empty cells and missing links. [Gradient checks](src/experimental/studies/power/gradient.test.mjs) compare analytic derivatives with finite differences, including rebalancing after position changes. [Try the 50 m² Living Room example](README.md#power-diagrams)
+- [x] **P12 · Differentiable optimization** — Compare ordinary Voronoi Adam with joint position/weight updates and with Adam differentiated through an area-balancing solve. Replay loss, room errors, empty cells and missing links. [Gradient checks](src/experimental/studies/power/gradient.test.mjs) compare analytic derivatives with finite differences, including rebalancing after position changes. [Try the 50 m² Living Room example](docs/experiments.md#power-diagrams)
 
 ## Prototype limits and next steps
 

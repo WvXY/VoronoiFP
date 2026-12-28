@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react'
 import { deleteSite, translateSites } from '../../layout/siteEdits.ts'
+import { useLayers } from '../../shared/useLayers.ts'
 import { layers } from '../../shared/drawing/Drawing.tsx'
 import type { Point } from '../../solver/geometry.ts'
 import type { Plan } from '../../solver/model.ts'
@@ -40,7 +41,7 @@ export function useCanvasInput(
 ) {
   const { plan, scene } = studio
   const [tool, setTool] = useState<Tool>('select')
-  const [view, update] = useState(layers)
+  const { layers: view, change: update, memory } = useLayers('editor', layers)
   const [open, show] = useState(false)
   const [corner, pick] = useState(-1)
   const [cursor, setCursor] = useState('default')
@@ -215,6 +216,11 @@ export function useCanvasInput(
   }
   const showLayers =
     tool === 'sites' ? { ...view, labels: false, cells: true, sites: true, openings: false } : view
+  function toggleLayer(key: keyof typeof layers) {
+    if (tool === 'sites') choose('select')
+    // Change only the clicked switch; the sites tool temporarily overrides four layers.
+    update({ ...view, [key]: !showLayers[key] })
+  }
   return {
     camera,
     corner,
@@ -222,7 +228,7 @@ export function useCanvasInput(
     view,
     showLayers,
     cursor: tool === 'select' ? cursor : tool === 'pan' ? 'grab' : 'crosshair',
-    toolbar: { tool, choose, showLayers, update, open, show },
+    toolbar: { tool, choose, showLayers, toggleLayer, memory, open, show },
     handlers: {
       onDoubleClick: doubleClick,
       onPointerDown: down,

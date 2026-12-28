@@ -1,14 +1,10 @@
 import type { ReactNode } from 'react'
 import { BookOpen, Box, DoorOpen, DraftingCompass, FlaskConical } from 'lucide-react'
 import { ThemeSwitch } from '../ThemeSwitch.tsx'
+import type { navigationFor, Workspace } from '../workspaces.ts'
 
-export type Workspace = 'editor' | 'doors' | '3d' | 'experimental'
-export type Navigation = {
-  edit: () => void
-  doors: () => void
-  view3d: () => void
-  explore: () => void
-}
+export type { Workspace }
+export type Navigation = ReturnType<typeof navigationFor>
 type WorkspaceProps = Navigation & { active: Workspace | 'learn' }
 
 export function WorkspaceSwitch({ active, edit, doors, view3d, explore }: WorkspaceProps) {

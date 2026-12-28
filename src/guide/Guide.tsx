@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { ArrowLeft, ArrowRight, BookOpen, ChevronRight } from 'lucide-react'
-import { WorkspaceHeader, type Workspace } from '../shared/ui/WorkspaceSwitch.tsx'
+import { WorkspaceHeader } from '../shared/ui/WorkspaceSwitch.tsx'
+import { navigationFor, workspaceHref, type Workspace } from '../shared/workspaces.ts'
 import { guidePlan } from './examples.ts'
 import { Gradient } from './Gradient.tsx'
 import { Optimization } from './Optimization.tsx'
@@ -47,7 +48,7 @@ export function Guide({ close }: { close?: CloseGuide } = {}) {
   }
   function switchTo(destination: Workspace) {
     if (close) close(destination)
-    else location.assign(destination === 'editor' ? '../' : `../#${destination}`)
+    else location.assign(workspaceHref(destination))
   }
   useEffect(() => {
     nav.current?.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
@@ -60,10 +61,7 @@ export function Guide({ close }: { close?: CloseGuide } = {}) {
     <div className="guide-shell">
       <WorkspaceHeader
         active="learn"
-        edit={() => switchTo('editor')}
-        doors={() => switchTo('doors')}
-        view3d={() => switchTo('3d')}
-        explore={() => switchTo('experimental')}
+        {...navigationFor(switchTo)}
         context={<span className="workspace-caption">From points to floor plans</span>}
       >
         {close && (

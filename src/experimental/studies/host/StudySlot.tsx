@@ -1,22 +1,7 @@
-import { Activity, Component, Suspense, memo, useEffect, useState, type ReactNode } from 'react'
+import { Activity, memo, useEffect, useState } from 'react'
+import { AsyncPanel } from '../../../shared/ui/AsyncPanel.tsx'
 import type { studies } from '../registry.ts'
 import type { StudyProps, StudyView } from '../types.ts'
-
-class StudyError extends Component<{ children: ReactNode }> {
-  state = { failed: false }
-  static getDerivedStateFromError() {
-    return { failed: true }
-  }
-  render() {
-    return this.state.failed ? (
-      <p className="study-message" role="alert">
-        This study could not run. Reset the session or choose another study. Your editor plan is unchanged.
-      </p>
-    ) : (
-      this.props.children
-    )
-  }
-}
 
 // Keep controls for visited studies on this preview, but suspend their timers
 // and workers. Avoid recomputing every hidden study on each map interaction.
@@ -37,17 +22,21 @@ export function StudySlot({ entry, active, data }: PanelProps) {
   if (!active && visited !== data.report) return null
   return (
     <Activity mode={active ? 'visible' : 'hidden'}>
-      <StudyError>
-        <Suspense
-          fallback={
-            <p className="study-message" role="status">
-              Opening {entry.title}…
-            </p>
-          }
-        >
-          <Panel entry={entry} active={active} data={data} />
-        </Suspense>
-      </StudyError>
+      <AsyncPanel
+        failure={
+          <p className="study-message" role="alert">
+            This study could not run. Reset the session or choose another study. Your editor plan is
+            unchanged.
+          </p>
+        }
+        loading={
+          <p className="study-message" role="status">
+            Opening {entry.title}…
+          </p>
+        }
+      >
+        <Panel entry={entry} active={active} data={data} />
+      </AsyncPanel>
     </Activity>
   )
 }

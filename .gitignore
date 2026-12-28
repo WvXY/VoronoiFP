@@ -1,6 +1,22 @@
+# Dependencies, build output and local tooling
 node_modules/
 dist/
+coverage/
+*.tsbuildinfo
+npm-debug.log*
 .wrangler/
-*.local
 voronoi-fp-pages.zip
 .VSCodeCounter/
+
+# Local overrides are never required to run the app.
+*.local
+.env
+.env.*
+!.env.example
+
+
+# Local overrides are never required to run the app.
+*.local
+.env
+.env.*
+!.env.example

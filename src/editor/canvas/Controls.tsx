@@ -10,6 +10,7 @@ import {
   Plus,
   VectorSquare,
 } from 'lucide-react'
+import { LayerMemory, type LayerMemoryProps } from '../../shared/ui/LayerMemory.tsx'
 import { Popover } from '../../shared/ui/overlays.tsx'
 import type { Layers } from '../../shared/drawing/Drawing.tsx'
 import type { useViewport } from './useViewport.ts'
@@ -30,11 +31,12 @@ type ToolbarProps = {
   tool: Tool
   choose: (tool: Tool) => void
   showLayers: Layers
-  update: (view: Layers) => void
+  toggleLayer: (key: keyof Layers) => void
+  memory: LayerMemoryProps
   open: boolean
   show: (open: boolean) => void
 }
-export function Toolbar({ tool, choose, showLayers, update, open, show }: ToolbarProps) {
+export function Toolbar({ tool, choose, showLayers, toggleLayer, memory, open, show }: ToolbarProps) {
   const modes = [
     <MousePointer2 fill="currentColor" />,
     <Hand />,
@@ -88,16 +90,10 @@ export function Toolbar({ tool, choose, showLayers, update, open, show }: Toolba
               {(Object.keys(options) as (keyof Layers)[]).map((key) => (
                 <label key={key}>
                   {options[key]}
-                  <input
-                    type="checkbox"
-                    checked={showLayers[key]}
-                    onChange={() => {
-                      if (tool === 'sites') choose('select')
-                      update({ ...showLayers, [key]: !showLayers[key] })
-                    }}
-                  />
+                  <input type="checkbox" checked={showLayers[key]} onChange={() => toggleLayer(key)} />
                 </label>
               ))}
+              <LayerMemory {...memory} />
             </Popover>
           )}
         </div>

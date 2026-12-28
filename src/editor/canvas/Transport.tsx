@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ChevronDown, Pause, Play, RotateCcw, StepBack, StepForward } from 'lucide-react'
+import { playbackSpeeds } from '../../shared/playbackSettings.ts'
 import { percent } from '../../shared/ui/numbers.tsx'
 import { Popover } from '../../shared/ui/overlays.tsx'
 import type { Studio } from '../../useStudio.ts'
@@ -59,7 +60,7 @@ export function Transport({ studio: s }: { studio: Studio }) {
         </button>
         {open && (
           <Popover className="speeds" close={() => show(false)}>
-            {[0.25, 0.5, 1, 2, 4, 10].map((speed) => (
+            {playbackSpeeds.map((speed) => (
               <button
                 className={s.speed === speed ? 'active' : ''}
                 key={speed}

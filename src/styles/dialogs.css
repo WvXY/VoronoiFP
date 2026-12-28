@@ -77,6 +77,32 @@
   left: -95px;
   min-width: 194px;
 }
+.preferences label,
+.preference-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.preferences select {
+  background: var(--control);
+  border: var(--line);
+  border-radius: 7px;
+  padding: 8px;
+  min-width: 90px;
+}
+.preference-actions {
+  flex-wrap: wrap;
+}
+.preference-actions button {
+  padding: 10px 14px;
+}
+.layer-menu p {
+  width: 178px;
+  padding: 5px 11px;
+  font-size: 12px;
+  color: var(--mute);
+}
 .layer-menu label,
 .lock-input {
   display: flex;

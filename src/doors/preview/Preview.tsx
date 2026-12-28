@@ -4,6 +4,7 @@ import type { Source } from '../../house/model.ts'
 import { assess, defaultBrief } from '../../layout/checks.ts'
 import { resolveDoors } from '../../layout/openings.ts'
 import { Drawing, layers as drawingLayers } from '../../shared/drawing/Drawing.tsx'
+import { useLayers } from '../../shared/useLayers.ts'
 import { Footprint } from '../../shared/drawing/Footprint.tsx'
 import type { DoorLayout, Plan } from '../../solver/model.ts'
 import type { Layout } from '../../solver/straighten.ts'
@@ -43,7 +44,7 @@ export function Preview({
   children?: ReactNode
 }) {
   const [mode, choose] = useState<Mode | null>(null)
-  const [layers, change] = useState(initialLayers)
+  const { layers, change, memory } = useLayers('doors', initialLayers)
   const [single, expand] = useState<Side | null>(null)
   useEffect(() => expand(null), [comparison])
   const { view, trials = [] } = trace ?? {}
@@ -120,7 +121,7 @@ export function Preview({
     <section className="door-preview" aria-label="Door placement preview">
       <div className="door-toolbar">
         <MapTools
-          {...{ layers, change, choose, focused, focus }}
+          {...{ layers, change, memory, choose, focused, focus }}
           mode={before ? mode : null}
           available={!!before}
           hasTrace={!!trials.length}

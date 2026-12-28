@@ -1,4 +1,5 @@
 import { Pause, Play, Repeat, RotateCcw } from 'lucide-react'
+import { playbackSpeeds } from '../shared/playbackSettings.ts'
 import { percent } from '../shared/ui/numbers.tsx'
 
 // Doors and Experimental provide snapshots, not an editable trajectory.
@@ -80,7 +81,7 @@ export function OptimizationPlayback({
           focusView()
         }}
       >
-        {[0.25, 0.5, 1, 2, 4, 10].map((value) => (
+        {playbackSpeeds.map((value) => (
           <option key={value} value={value}>
             {value}×
           </option>

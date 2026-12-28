@@ -1,3 +1,4 @@
+import { readPreference, writePreference } from '../../../shared/preferences.ts'
 import type { StudyEntry } from '../catalog.ts'
 
 // Titles and order are presentation preferences, never module IDs. Keep
@@ -6,33 +7,28 @@ const key = 'voronoifp.studies.menu.v1'
 export type MenuStyle = { order: string[]; names: Record<string, string> }
 export const standard: MenuStyle = { order: [], names: {} }
 export function readMenu(storage?: Pick<Storage, 'getItem'>): MenuStyle {
-  try {
-    const data = JSON.parse((storage ?? localStorage).getItem(key) ?? 'null')
-    if (
-      !Array.isArray(data?.order) ||
-      !data.order.every((id: unknown) => typeof id === 'string') ||
-      !data.names ||
-      typeof data.names !== 'object' ||
-      Array.isArray(data.names)
-    )
-      return standard
-    const names = Object.fromEntries(
-      Object.entries(data.names).filter(
-        (pair): pair is [string, string] => typeof pair[1] === 'string' && pair[1].length <= 48,
-      ),
-    )
-    return { order: data.order, names }
-  } catch {
+  const data = readPreference(key, storage)
+  if (
+    !data ||
+    typeof data !== 'object' ||
+    !('order' in data) ||
+    !('names' in data) ||
+    !Array.isArray(data.order) ||
+    !data.order.every((id: unknown) => typeof id === 'string') ||
+    !data.names ||
+    typeof data.names !== 'object' ||
+    Array.isArray(data.names)
+  )
     return standard
-  }
+  const names = Object.fromEntries(
+    Object.entries(data.names).filter(
+      (pair): pair is [string, string] => typeof pair[1] === 'string' && pair[1].length <= 48,
+    ),
+  )
+  return { order: data.order, names }
 }
 export function writeMenu(style: MenuStyle, storage?: Pick<Storage, 'setItem'>) {
-  try {
-    ;(storage ?? localStorage).setItem(key, JSON.stringify(style))
-    return true
-  } catch {
-    return false
-  }
+  return writePreference(key, style, storage)
 }
 export function customizeMenu<T extends StudyEntry>(studies: T[], style: MenuStyle): T[] {
   const rank = (id: string) => {

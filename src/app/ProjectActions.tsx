@@ -13,6 +13,7 @@ import {
   Plus,
   Save,
   Shuffle,
+  Settings2,
   Table2,
   Waypoints,
 } from 'lucide-react'
@@ -20,6 +21,7 @@ import { Popover } from '../shared/ui/overlays.tsx'
 import { Thumbnail } from '../shared/drawing/Thumbnail.tsx'
 import { evaluate } from '../solver/optimize.ts'
 import { examplePlans, type ExamplePlan } from './examplePlans.ts'
+import { Preferences } from './Preferences.tsx'
 import { ResearchLinks } from './Help.tsx'
 import { SaveAs, SavedPlans } from './SavedPlans.tsx'
 import {
@@ -104,6 +106,9 @@ export function ProjectMenu(props: ProjectMenuProps) {
               <FolderOpen />
               Open project JSON
             </button>
+            <button aria-haspopup="dialog" onClick={() => open('preferences')}>
+              <Settings2 /> Preferences
+            </button>
             <hr />
             <div className="menu-title">Example plans</div>
             <ExamplePlans current={plan.name} load={loadExample} />
@@ -115,6 +120,7 @@ export function ProjectMenu(props: ProjectMenuProps) {
           </Popover>
         )}
       </div>
+      {menu === 'preferences' && <Preferences studio={studio} close={close} />}
       {menu === 'save' && <SaveAs {...{ studio, close, notify }} />}
       {menu === 'saved' && <SavedPlans {...{ studio, close, refresh, notify }} />}
       {notice && (

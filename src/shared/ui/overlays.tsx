@@ -40,8 +40,8 @@ export function Popover({
     </div>
   )
 }
-type ModalProps = { title: string; close: () => void; children: ReactNode; className?: string }
-export function Modal({ title, close, children, className }: ModalProps) {
+
+export function useModal() {
   const ref = useRef<HTMLDialogElement>(null)
   useLayoutEffect(() => {
     const dialog = ref.current!
@@ -49,6 +49,12 @@ export function Modal({ title, close, children, className }: ModalProps) {
     // Close before unmount so the browser can return focus to the opener.
     return () => dialog.close()
   }, [])
+  return ref
+}
+
+type ModalProps = { title: string; close: () => void; children: ReactNode; className?: string }
+export function Modal({ title, close, children, className }: ModalProps) {
+  const ref = useModal()
   return (
     <dialog
       className={className}

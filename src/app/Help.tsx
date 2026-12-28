@@ -74,6 +74,11 @@ export function Help({ close }: { close: () => void }) {
           an editable project for backup, a boundary for a new plan, or a room area table for a spreadsheet.
         </p>
         <p>
+          <b>Set preferences.</b> Open the plan name → Preferences to change theme, playback speed or whether
+          optimization loops when you enter 3D. Choose Layers → Remember layers separately in Floor plan and
+          Doors. These choices stay in this browser, not in the editable project.
+        </p>
+        <p>
           <b>Explore in 3D.</b> Open the 3D tab after Floor plan or Doors. Exterior lets you compare clay,
           slate and flat roofs. Drag to orbit and scroll or pinch to zoom. Choose Walls or Cutaway to see
           inside, change the furniture style or shuffle the arrangement. Use the tree button to show or hide

@@ -1,4 +1,5 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
+import { useModal } from '../shared/ui/overlays.tsx'
 import { ArrowLeft, ArrowRight, Check, Play, X } from 'lucide-react'
 import { defaults, type BuildingType, type Settings } from '../solver/model.ts'
 import { buildings, type Program } from '../presets/buildings.ts'
@@ -14,7 +15,7 @@ const steps = ['Boundary', 'Rooms & graph', 'Preview']
 
 type Props = { studio: Studio; close: () => void; refresh: () => void }
 export default function NewPlan({ studio, close, refresh }: Props) {
-  const modal = useRef<HTMLDialogElement>(null)
+  const modal = useModal()
   const [page, go] = useState(0)
   const [type, choose] = useState<BuildingType>('house')
   const [customName, rename] = useState<string | null>(null)
@@ -46,12 +47,6 @@ export default function NewPlan({ studio, close, refresh }: Props) {
   const planName = name.trim()
   const blocked =
     !planName || !!(page === 0 ? boundary.error : page === 1 ? programError(program) : issue || !plan)
-
-  useLayoutEffect(() => {
-    const dialog = modal.current!
-    dialog.showModal()
-    return () => dialog.close()
-  }, [])
 
   function selectBuilding(next: BuildingType) {
     const previous = buildings[type]

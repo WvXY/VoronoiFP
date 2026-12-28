@@ -31,8 +31,9 @@ export function createAppearance(win: Window) {
     apply()
     try {
       win.localStorage.setItem(key, mode)
+      return true
     } catch {
-      /* Keep the in-memory choice. */
+      return false // Keep the in-memory choice.
     }
   }
   function systemChanged() {

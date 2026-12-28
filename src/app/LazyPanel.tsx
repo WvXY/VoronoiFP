@@ -1,4 +1,5 @@
-import { Component, Suspense, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
+import { AsyncPanel } from '../shared/ui/AsyncPanel.tsx'
 import { Modal } from '../shared/ui/overlays.tsx'
 
 type Props = {
@@ -10,15 +11,15 @@ type Props = {
 
 // A tab left open during deployment may request a chunk that no longer
 // exists. Keep the editor mounted and let the user decide when to reload.
-export class LazyPanel extends Component<Props> {
-  state = { failed: false }
-  static getDerivedStateFromError() {
-    return { failed: true }
-  }
-  render() {
-    const { name, close, overlay, children } = this.props
-    if (this.state.failed) {
-      return (
+export function LazyPanel({ name, close, overlay, children }: Props) {
+  return (
+    <AsyncPanel
+      loading={
+        <p className={overlay ? 'toast' : 'block'} role="status">
+          Opening {name}…
+        </p>
+      }
+      failure={
         <Modal title={`Could not open ${name}`} close={close}>
           <div className="modal-form">
             <p role="alert">
@@ -30,13 +31,9 @@ export class LazyPanel extends Component<Props> {
             </button>
           </div>
         </Modal>
-      )
-    }
-    const loading = (
-      <p className={overlay ? 'toast' : 'block'} role="status">
-        Opening {name}…
-      </p>
-    )
-    return <Suspense fallback={loading}>{children}</Suspense>
-  }
+      }
+    >
+      {children}
+    </AsyncPanel>
+  )
 }

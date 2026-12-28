@@ -10,10 +10,12 @@ import {
 import { straighten } from './straighten.ts'
 import { randomize } from './randomize.ts'
 
+export type RandomizeRequest = { plan: Plan; settings: Settings; seed: number; count: number }
+
 type Work =
   | { plan: Plan; settings: Settings; start: number; moments?: Moments }
   | { steps: number }
-  | { plan: Plan; settings: Settings; seed: number; count: number }
+  | RandomizeRequest
 let advance: ReturnType<typeof optimizer>
 let remaining: number
 let finish: (frame: Frame) => ReturnType<typeof straighten>

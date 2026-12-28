@@ -1,11 +1,11 @@
 import { lazy, useEffect, useState } from 'react'
 import { LazyPanel } from './LazyPanel.tsx'
-import type { Navigation, Workspace } from '../shared/ui/WorkspaceSwitch.tsx'
+import type { Navigate, Workspace } from '../shared/workspaces.ts'
 import { guideOpen } from '../guide/chapters.ts'
 
 const Guide = lazy(() => import('../guide/EmbeddedGuide.tsx'))
 
-export function Learn({ pause, edit, doors, view3d, explore }: Navigation & { pause: () => void }) {
+export function Learn({ pause, visit }: { visit: Navigate; pause: () => void }) {
   const [open, show] = useState(() => guideOpen(globalThis.location?.hash ?? ''))
   useEffect(() => {
     function sync() {
@@ -20,10 +20,7 @@ export function Learn({ pause, edit, doors, view3d, explore }: Navigation & { pa
   function close(destination?: Workspace) {
     history.replaceState(history.state, '', location.pathname + location.search)
     show(false)
-    if (destination === 'editor') edit()
-    if (destination === 'doors') doors()
-    if (destination === '3d') view3d()
-    if (destination === 'experimental') explore()
+    if (destination) visit(destination)
   }
   if (!open) return null
   return (

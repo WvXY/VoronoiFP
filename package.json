@@ -9,10 +9,17 @@
     "url": "git+https://github.com/WvXY/VoronoiFP.git"
   },
   "type": "module",
+  "engines": {
+    "node": "^22.16.0 || >=24.0.0"
+  },
   "scripts": {
     "dev": "vite",
     "sync:flowportals": "node scripts/sync-flowportals.mjs",
-    "build": "tsc --noEmit && vite build",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "tsc --noEmit",
+    "check": "npm run format:check && npm test && npm run build",
+    "build": "npm run typecheck && vite build",
     "preview": "vite preview",
     "test": "node --experimental-strip-types --test tests/*.test.mjs"
   },

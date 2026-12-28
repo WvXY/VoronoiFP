@@ -4,14 +4,9 @@ import { limits } from '../solver/limits.ts'
 import { Modal } from '../shared/ui/overlays.tsx'
 import type { Randomized } from '../solver/randomize.ts'
 import { useWorkerTask } from '../shared/useWorkerTask.ts'
-import type { Plan, Settings } from '../solver/optimize.ts'
+import { createSolverWorker } from '../shared/solverWorker.ts'
+import type { RandomizeRequest } from '../solver/worker.ts'
 import type { Studio } from '../useStudio.ts'
-
-type RandomizeRequest = { plan: Plan; settings: Settings; seed: number; count: number }
-
-function createWorker() {
-  return new Worker(new URL('../solver/worker.ts', import.meta.url), { type: 'module' })
-}
 
 // Trial runs happen in a worker, so the page stays responsive. Closing the
 // dialog unmounts it, which cancels a search in progress.
@@ -33,7 +28,7 @@ export function Randomize({
   const { plan, doc } = studio
   const [count, setCount] = useState(plan.owner.length),
     [busy, setBusy] = useState(false)
-  const { run } = useWorkerTask<RandomizeRequest, Randomized>(createWorker)
+  const { run } = useWorkerTask<RandomizeRequest, Randomized>(createSolverWorker)
   const pinned = plan.owner.filter((id) => plan.rooms[id].locked).length,
     minCount = pinned + plan.rooms.filter((r) => !r.locked).length
 

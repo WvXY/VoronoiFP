@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react'
 import { FileUp } from 'lucide-react'
+import boundaryExample from '../../examples/house-boundary.csv?raw'
 import { maxBytes, type Boundary, type Unit } from './boundary.ts'
 
-const example = 'x,y\n0,0\n14,0\n14,7\n9,7\n9,10\n0,10'
+const example = boundaryExample.trim()
 
 type Update = (patch: Partial<Boundary>) => void
 
