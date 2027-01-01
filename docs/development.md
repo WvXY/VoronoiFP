@@ -53,6 +53,10 @@ npm run check
 
 `npm test` also discovers study tests through [the study loader](../tests/studies.test.mjs). Do not edit the [synced door optimizer](../src/doors/flowportals/README.md) locally. For feature-specific walkthroughs see [a removable study](../src/experimental/studies/README.md#add-a-study), [a missing mesh face](mesh.md) or [a blocked furniture fit](furniture.md).
 
+## Benchmark the solver and 3D view
+
+Run `npm run bench` on an idle machine. The [benchmark](../scripts/benchmark.mjs) replays Modern House to frame 64 and times each stage separately, using the preceding stage's output. Compare medians on the same machine and Node version, and check that the piece, triangle and light counts match. The CPU and ray previews use a constant floor texel without a material atlas. These are not browser frame rates: the benchmark excludes canvas painting, GPU work and worker transfers.
+
 ## Preview and release checks
 
 Run `npm run build` if you haven't just run the full check. Then `npm run preview` serves the built files. Use the printed address, not `file://`.

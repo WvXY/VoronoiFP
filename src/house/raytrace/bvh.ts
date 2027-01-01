@@ -50,6 +50,9 @@ type Triangle = ReturnType<typeof triangle>
 type Axis = keyof Vec
 type Node = { min: Vec; max: Vec } & ({ leaves: Triangle[] } | { axis: Axis; left: Node; right: Node })
 
+function component(v: Vec, axis: Axis) {
+  return axis === 'x' ? v.x : axis === 'y' ? v.y : v.z
+}
 function extend(min: Vec, max: Vec, a: Vec, b: Vec) {
   min.x = Math.min(min.x, a.x)
   min.y = Math.min(min.y, a.y)
@@ -58,48 +61,69 @@ function extend(min: Vec, max: Vec, a: Vec, b: Vec) {
   max.y = Math.max(max.y, b.y)
   max.z = Math.max(max.z, b.z)
 }
-function split(triangles: Triangle[], depth = 0): Node {
+function split(triangles: Triangle[], scratch: Triangle[], start: number, end: number, depth = 0): Node {
   const min = { x: Infinity, y: Infinity, z: Infinity },
     max = { x: -Infinity, y: -Infinity, z: -Infinity }
-  const lo = { ...min },
-    hi = { ...max }
-  for (const t of triangles) {
+  const lo = { x: Infinity, y: Infinity, z: Infinity },
+    hi = { x: -Infinity, y: -Infinity, z: -Infinity }
+  let largest = 0
+  for (let i = start; i < end; i++) {
+    const t = triangles[i]
     extend(min, max, t.min, t.max)
     extend(lo, hi, t.center, t.center)
+    largest = Math.max(largest, t.extent)
   }
-  if (triangles.length <= 5 || depth >= 40) return { min, max, leaves: triangles }
+  const count = end - start
+  if (count <= 5 || depth >= 40) return { min, max, leaves: triangles.slice(start, end) }
   const dx = hi.x - lo.x,
     dy = hi.y - lo.y,
     dz = hi.z - lo.z
   const axis = dx > dy && dx > dz ? 'x' : dy > dz ? 'y' : 'z'
-  const middle = (lo[axis] + hi[axis]) / 2
-  const left: Triangle[] = [],
-    right: Triangle[] = []
+  const middle = (component(lo, axis) + component(hi, axis)) / 2
   // Isolate the horizon plane, floor and long roof courses before splitting
   // by position. Otherwise a distant ground hit visits deep interior nodes.
   const limit = Math.max(max.x - min.x, max.y - min.y, max.z - min.z) * 0.55
-  for (const t of triangles) (t.extent > limit ? right : left).push(t)
-  if (right.length > left.length / 4 || !right.length) {
-    left.length = right.length = 0
-    for (const t of triangles) (t.center[axis] < middle ? left : right).push(t)
-    if (!left.length || !right.length) return { min, max, leaves: triangles }
+  // Switch to a position split if more than a fifth would be isolated.
+  let large = 0
+  if (largest > limit) {
+    for (let i = start; i < end && large <= count / 5; i++) if (triangles[i].extent > limit) large++
   }
-  return { min, max, axis, left: split(left, depth + 1), right: split(right, depth + 1) }
+  const bySize = large > 0 && large <= count / 5
+  // Stable partition: equal-distance hits must keep their original order.
+  // Write left in place and reuse the same right-hand storage at every depth.
+  let pivot = start,
+    right = 0
+  for (let i = start; i < end; i++) {
+    const t = triangles[i]
+    if (bySize ? t.extent <= limit : component(t.center, axis) < middle) triangles[pivot++] = t
+    else scratch[right++] = t
+  }
+  if (pivot === start || pivot === end) return { min, max, leaves: triangles.slice(start, end) }
+  for (let i = 0; i < right; i++) triangles[pivot + i] = scratch[i]
+  return {
+    min,
+    max,
+    axis,
+    left: split(triangles, scratch, start, pivot, depth + 1),
+    right: split(triangles, scratch, pivot, end, depth + 1),
+  }
 }
 
 // Finite reciprocals keep rays on a box face from producing 0 * Infinity.
 const inverse = (v: number) => (v === 0 ? 1e30 : 1 / v)
 function overlaps({ min, max }: Node, o: Vec, inv: Vec, near: number, far: number) {
-  const x0 = (min.x - o.x) * inv.x,
-    x1 = (max.x - o.x) * inv.x
-  const y0 = (min.y - o.y) * inv.y,
-    y1 = (max.y - o.y) * inv.y
-  const z0 = (min.z - o.z) * inv.z,
-    z1 = (max.z - o.z) * inv.z
-  return (
-    Math.max(near, Math.min(x0, x1), Math.min(y0, y1), Math.min(z0, z1)) <=
-    Math.min(far, Math.max(x0, x1), Math.max(y0, y1), Math.max(z0, z1))
-  )
+  // The ray sign picks the entering and exiting faces. Reject a miss in
+  // plan before testing height, keeping exact boundary hits on flat boxes.
+  const x0 = ((inv.x > 0 ? min : max).x - o.x) * inv.x,
+    x1 = ((inv.x > 0 ? max : min).x - o.x) * inv.x
+  const y0 = ((inv.y > 0 ? min : max).y - o.y) * inv.y,
+    y1 = ((inv.y > 0 ? max : min).y - o.y) * inv.y
+  near = Math.max(near, x0, y0)
+  far = Math.min(far, x1, y1)
+  if (near > far) return false
+  const z0 = ((inv.z > 0 ? min : max).z - o.z) * inv.z,
+    z1 = ((inv.z > 0 ? max : min).z - o.z) * inv.z
+  return z0 <= far && z1 >= near
 }
 
 export type Hit = { triangle: Triangle; distance: number; u: number; v: number }
@@ -113,7 +137,7 @@ export function bvh(buffer: ArrayBuffer, materials?: ImageData) {
     bytes = new Uint8Array(buffer)
   const triangles = []
   for (let i = 0; i < data.length; i += 3 * step) triangles.push(triangle(data, bytes, i))
-  const root = split(triangles),
+  const root = split(triangles, [], 0, triangles.length),
     stack: Node[] = []
   function attribute({ triangle, u, v }: Hit, offset: number) {
     const j = triangle.i + offset

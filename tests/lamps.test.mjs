@@ -54,6 +54,26 @@ test('light fades with distance and height, stops at walls and passes through th
   assert.equal(at(doorway, 9, -1), 0)
 })
 
+test('light spans include grazing jambs and clip oblique walls on both sides of a lamp', () => {
+  // One metre per pixel, with the lamp at the middle pixel. The first wall
+  // starts at a jamb on the lamp's row and runs along x = 1.125. The
+  // diagonal extends just past (-2.5, 0) and (0, -2.5).
+  const center = { x: 0, y: 0 }
+  const lamp = { at: center, z: 1, range: 12, power: 2, kind: 'Bedside' }
+  const bake = (barriers) => bakeLights([lamp], { center, barriers, style: { ceiling: 3 } }, 11, 11).pixels
+  const shaded = bake([
+    { center: { x: 1.125, y: -3 }, w: 6, cos: Math.cos(1.5 * Math.PI), sin: -1 },
+    { center: { x: -1.25, y: -1.25 }, w: 3.6, cos: Math.SQRT1_2, sin: -Math.SQRT1_2 },
+  ])
+  const expected = bake([])
+  for (let y = -5; y <= 5; y++)
+    for (let x = -5; x <= 5; x++) {
+      const i = 4 * ((y + 5) * 11 + x + 5)
+      if ((x > 1.125 && y <= 0) || (x <= 0 && y <= 0 && x + y < -2.5)) expected.fill(0, i, i + 4)
+    }
+  assert.deepEqual(shaded, expected)
+})
+
 test('night lamps warm the software view without changing depth or technical styles', () => {
   const geometry = building(house, 'Cutaway', true)
   const field = bakeLights(geometry.lights, house, 42)

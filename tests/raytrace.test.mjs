@@ -65,6 +65,37 @@ test('BVH finds the closest visible surface from either side and honors the near
   assert.ok(Math.abs(cast(eye, north, 0.03, 0.4, true).distance - 0.3) < 1e-6)
 })
 
+test('rays from every octant can hit the boundary of a flat box', () => {
+  const m = mesh()
+  wall(m, 0, 0xffffff)
+  const { cast } = bvh(pack(m).bytes)
+  for (const x of [-1, 1])
+    for (const y of [-1, 1])
+      for (const z of [-1, 1]) {
+        const eye = { x: -x * 3, y: -y, z: 1.5 - z * 2.5 }
+        assert.equal(cast(eye, { x, y, z }).distance, 1)
+        assert.equal(cast(eye, { x, y, z }, 0, 0.99), undefined)
+        assert.equal(cast(eye, { x, y, z: -z }), undefined)
+      }
+})
+
+test('BVH partitions keep the first surface at equal depth even when centers coincide', () => {
+  const m = mesh()
+  for (let i = 0; i < 8; i++) {
+    wall(m, -12, i ? 0x00ff00 : 0xff0000)
+    wall(m, -1, i ? 0xff0000 : 0x00ff00)
+  }
+  const { cast, attribute } = bvh(pack(m).bytes)
+  const eye = { x: 0, y: 0, z: 1.5 },
+    north = { x: 0, y: -1, z: 0 }
+  const near = cast(eye, north),
+    far = cast(eye, north, 2)
+  assert.equal(near.distance, 1)
+  assert.equal(attribute(near, 3), 0)
+  assert.equal(far.distance, 12)
+  assert.equal(attribute(far, 4), 0)
+})
+
 test('a 4K atlas resolves the same cutout UVs for the camera and sun', () => {
   const m = mesh()
   wall(m, -1, 0xffffff, 1, surface.tree)

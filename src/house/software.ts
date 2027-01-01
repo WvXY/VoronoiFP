@@ -98,9 +98,9 @@ export function rasterize(
     const glass = isGlass(opacity)
     const pad = glass ? edgeTolerance : 0
     const x0 = Math.max(0, Math.ceil(Math.min(ax, bx, cx) - 0.5 - pad)),
-      x1 = Math.min(width - 1, Math.max(ax, bx, cx) - 0.5 + pad)
+      x1 = Math.min(width - 1, Math.floor(Math.max(ax, bx, cx) - 0.5 + pad))
     const y0 = Math.max(0, Math.ceil(Math.min(ay, by, cy) - 0.5 - pad)),
-      y1 = Math.min(height - 1, Math.max(ay, by, cy) - 0.5 + pad)
+      y1 = Math.min(height - 1, Math.floor(Math.max(ay, by, cy) - 0.5 + pad))
     const area = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy)
     if (x0 > x1 || y0 > y1 || Math.abs(area) < 1e-7) return
     // Perspective-correct barycentric interpolation using reciprocal depth.
@@ -113,12 +113,35 @@ export function rasterize(
     const tileX = (tile % 4) * cell + inset,
       tileY = Math.floor(tile / 4) * cell + inset
     if (plant && !materials) return
-    for (let y = y0; y <= y1; y++)
-      for (let x = x0; x <= x1; x++) {
-        const dx = x + 0.5 - cx,
-          dy = y + 0.5 - cy
-        const l = ((by - cy) * dx + (cx - bx) * dy) / area,
-          m = ((cy - ay) * dx + (ax - cx) * dy) / area
+    const dl = by - cy,
+      dm = cy - ay,
+      dn = ay - by
+    let left: number, right: number
+    // Round outwards and leave nearly horizontal edges to the pixel test.
+    // It still owns shared edges, including glass ties, in either winding.
+    function clip(slope: number, limit: number) {
+      if (Math.abs(slope) < edgeTolerance) return
+      const x = cx - 0.5 + limit / slope
+      if (slope * area > 0) left = Math.max(left, Math.floor(x))
+      else right = Math.min(right, Math.ceil(x))
+    }
+    for (let y = y0; y <= y1; y++) {
+      const dy = y + 0.5 - cy,
+        rowL = (cx - bx) * dy,
+        rowM = (ax - cx) * dy
+      left = x0
+      right = x1
+      // Solve the three barycentric inequalities for x once per row. For
+      // small bounding boxes, just testing the pixels costs less than setup.
+      if (x1 - x0 > 16) {
+        clip(dl, minL * area - rowL)
+        clip(dm, minM * area - rowM)
+        clip(dn, rowL + rowM - maxLM * area)
+      }
+      for (let x = left; x <= right; x++) {
+        const dx = x + 0.5 - cx
+        const l = (dl * dx + rowL) / area,
+          m = (dm * dx + rowM) / area
         if (l < minL || m < minM || l + m > maxLM) continue
         const p = l / a.z,
           q = m / b.z,
@@ -182,6 +205,7 @@ export function rasterize(
         }
         data[i + 3] = glass ? 255 * opacity + (1 - opacity) * data[i + 3] : 255
       }
+    }
   }
   for (const buffer of [model.solid, model.glass])
     for (let i = 0; i < buffer.length; i += triangleFloats) {

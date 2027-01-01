@@ -14,6 +14,7 @@
   },
   "scripts": {
     "dev": "vite",
+    "bench": "node --experimental-strip-types scripts/benchmark.mjs",
     "sync:flowportals": "node scripts/sync-flowportals.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

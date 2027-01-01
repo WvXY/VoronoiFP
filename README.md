@@ -69,6 +69,7 @@ Open the address that Vite prints. The editor lives at `/` and the standalone in
 | `npm run typecheck`                          | Type-check the application and Vite configuration without writing output |
 | `npm run format:check`                       | Report formatting problems; `npm run format` fixes them                  |
 | `npm test`                                   | Run the tests                                                            |
+| `npm run bench`                              | Time the Modern House replay and CPU stages of the 3D view in Node       |
 | `npm run build`                              | Type-check and build into `dist/`                                        |
 | `npm run preview`                            | Serve the finished build locally                                         |
 | `npm run sync:flowportals -- ../FlowPortals` | [Update the FlowPortals engine](src/doors/flowportals/README.md)         |
